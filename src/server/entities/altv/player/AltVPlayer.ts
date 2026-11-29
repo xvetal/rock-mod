@@ -6,6 +6,7 @@ import {
 } from "../../common/player/IPlayer";
 import { AltVEntity, type IAltVEntityOptions } from "../entity/AltVEntity";
 import { type AltVVehicle } from "../vehicle/AltVVehicle";
+import { VehicleSeat } from "../../common/vehicle/IVehicle";
 import { RockMod } from "../../../RockMod";
 import Player = AltVServer.Player;
 import Vehicle = AltVServer.Vehicle;
@@ -113,7 +114,9 @@ export class AltVPlayer extends AltVEntity<Player> implements IPlayer {
   }
 
   public get seat(): number {
-    return this.mpEntity.seat;
+    // alt:V numbers seats from the driver at 1, and 0 means on foot.
+    const seat = this.mpEntity.seat;
+    return seat > 0 ? seat - 1 : VehicleSeat.NONE;
   }
 
   public get weapon(): number {
@@ -265,7 +268,7 @@ export class AltVPlayer extends AltVEntity<Player> implements IPlayer {
       throw new Error(`Multiplayer vehicle with id ${vehicle.id} not found`);
     }
 
-    return this.mpEntity.setIntoVehicle(mpVehicle, seat ?? 0);
+    return this.mpEntity.setIntoVehicle(mpVehicle, (seat ?? VehicleSeat.DRIVER) + 1);
   }
 
   public ejectFromVehicle(): void {
