@@ -6,6 +6,7 @@ import {
 } from "../../common/player/IPlayer";
 import { VIMPEntity } from "../entity/VIMPEntity";
 import { type VIMPVehicle } from "../vehicle/VIMPVehicle";
+import { fromVimpSeat, toVimpSeat } from "../vehicle/VIMPSeat";
 import { BaseObjectType, type IServerToClientEvents } from "../../../../shared";
 import { type IClientRPCList } from "../../../../shared/net/common/rpc/types";
 import { type IVector3D, Vector3D } from "../../../../shared/common/utils/math/Vectors";
@@ -158,7 +159,7 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
   }
 
   public get seat(): number {
-    return this._vimpPlayer.seat;
+    return fromVimpSeat(this._vimpPlayer.seat);
   }
 
   public get weapon(): number {
@@ -329,8 +330,8 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     // they leave the speaker's streaming range.
   }
 
-  public putIntoVehicle(vehicle: VIMPVehicle, seat?: number): void {
-    this._vimpPlayer.putIntoVehicle(vehicle.id, seat);
+  public putIntoVehicle(vehicle: VIMPVehicle, seat = 0): void {
+    this._vimpPlayer.putIntoVehicle(vehicle.id, toVimpSeat(seat));
   }
 
   public ejectFromVehicle(): void {
