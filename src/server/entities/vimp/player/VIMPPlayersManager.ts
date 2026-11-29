@@ -1,6 +1,7 @@
 import { type IPlayersManager } from "../../common/player/IPlayersManager";
 import { VIMPEntitiesManager } from "../entity/VIMPEntitiesManager";
 import { VIMPPlayer } from "./VIMPPlayer";
+import { fromVimpSeat } from "../vehicle/VIMPSeat";
 import { type VIMPNetManager } from "../../../net/vimp/VIMPNetManager";
 import { ServerInternalEventName } from "../../../net/common/events/types";
 import { RockMod } from "../../../RockMod";
@@ -120,7 +121,7 @@ export class VIMPPlayersManager extends VIMPEntitiesManager<VIMPPlayer> implemen
         const vehicle = RockMod.instance.vehicles.findByID(vimpVehicle.id);
         if (!player || !vehicle) return;
 
-        net.events.emitInternal(ServerInternalEventName.PlayerEnterVehicle, player, vehicle, seat);
+        net.events.emitInternal(ServerInternalEventName.PlayerEnterVehicle, player, vehicle, fromVimpSeat(seat));
       },
       playerExitVehicle: (vimpPlayer, vimpVehicle) => {
         const player = this.findByID(vimpPlayer.id);

@@ -70,6 +70,7 @@ export interface IPlayer extends IEntity {
   get ip(): string;
   get serial(): string;
   get vehicle(): IVehicle | null;
+  /** Server-side seat: driver 0, passengers from 1, `VehicleSeat.NONE` when on foot. */
   get seat(): number;
   get weapon(): number;
   get weaponAmmo(): number;
@@ -124,6 +125,7 @@ export interface IPlayer extends IEntity {
   setHealthRecharge(multiplier: number): boolean;
   enableVoiceTo(player: IPlayer): void;
   disableVoiceTo(player: IPlayer): void;
+  /** Seats the player; `seat` uses the server-side numbering of `seat`, driver by default. */
   putIntoVehicle(vehicle: IVehicle, seat?: number): void;
   ejectFromVehicle(): void;
   setCustomization(data: ICustomization): void;
