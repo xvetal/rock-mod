@@ -7,7 +7,6 @@ import {
 import { VIMPEntity } from "../entity/VIMPEntity";
 import { type VIMPVehicle } from "../vehicle/VIMPVehicle";
 import { fromVimpSeat, toVimpSeat } from "../vehicle/VIMPSeat";
-import { VehicleSeat } from "../../common/vehicle/IVehicle";
 import { BaseObjectType, type IServerToClientEvents } from "../../../../shared";
 import { type IClientRPCList } from "../../../../shared/net/common/rpc/types";
 import { type IVector3D, Vector3D } from "../../../../shared/common/utils/math/Vectors";
@@ -160,8 +159,6 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
   }
 
   public get seat(): number {
-    // A disconnected player's snapshot may report -1 (the driver) for "no seat".
-    if (!this._vimpPlayer.vehicle) return VehicleSeat.NONE;
     return fromVimpSeat(this._vimpPlayer.seat);
   }
 
