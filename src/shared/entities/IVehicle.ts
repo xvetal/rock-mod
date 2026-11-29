@@ -1,6 +1,6 @@
 export enum VehicleSeat {
   NONE = 255,
-  DRIVER,
+  DRIVER = 0,
   PASSENGER_1,
   PASSENGER_2,
   PASSENGER_3,
