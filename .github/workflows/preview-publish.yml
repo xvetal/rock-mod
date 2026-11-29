@@ -1,0 +1,69 @@
+name: Preview Publish
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-publish
+  cancel-in-progress: false
+
+env:
+  PREVIEW_REGISTRY: https://npm.2-29-28-150.sslip.io/
+  PREVIEW_NAME: '@ccmp/rock-mod'
+  # prepare (husky) не нужен в CI
+  HUSKY: '0'
+
+jobs:
+  publish-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require preview branch
+        if: github.ref != 'refs/heads/preview'
+        run: |
+          echo "::error::Preview publish must be run from refs/heads/preview, got ${GITHUB_REF}"
+          exit 1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          registry-url: https://npm.2-29-28-150.sslip.io/
+          scope: '@ccmp'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Set preview name and version
+        id: meta
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          base=$(node -p "require('./package.json').version")
+          if ! [[ "$base" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Unexpected package.json version: ${base}"
+            exit 1
+          fi
+          version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))-preview.${RUN_NUMBER}"
+          npm pkg set "name=${PREVIEW_NAME}"
+          npm version "$version" --no-git-tag-version
+          echo "name=$(node -p "require('./package.json').name")" >> "$GITHUB_OUTPUT"
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Publish
+        run: npm publish --tag preview --registry "$PREVIEW_REGISTRY"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.CCMP_NPM_PUBLISH_TOKEN }}
+      - name: Summary
+        env:
+          PKG_NAME: ${{ steps.meta.outputs.name }}
+          PKG_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          {
+            echo "### Published preview package"
+            echo ""
+            echo "- Name: \`${PKG_NAME}\`"
+            echo "- Version: \`${PKG_VERSION}\`"
+            echo "- Dist-tag: \`preview\`"
+            echo "- Install: \`npm i ${PKG_NAME}@${PKG_VERSION}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
