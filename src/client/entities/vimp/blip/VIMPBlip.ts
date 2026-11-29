@@ -8,8 +8,17 @@ const notImplemented = (memberName: string): never => {
   throw new Error(`VIMPBlip.${memberName}: not implemented`);
 };
 
+// Свойства метки VIMP только для чтения: внешний вид меняем нативами по handle и помним заданное для геттеров
 export class VIMPBlip implements IBlip {
   private _destroyed = false;
+
+  private _sprite: number | null = null;
+
+  private _color: number | null = null;
+
+  private _alpha: number | null = null;
+
+  private _rotation: number | null = null;
 
   public constructor(
     private readonly _vimpBlip: VimpBlip,
@@ -77,15 +86,15 @@ export class VIMPBlip implements IBlip {
   }
 
   public get sprite(): IBlipSprite {
-    return this._vimpBlip.sprite as IBlipSprite;
+    return (this._sprite ?? this._vimpBlip.sprite) as IBlipSprite;
   }
 
   public get color(): number {
-    return this._vimpBlip.color;
+    return this._color ?? this._vimpBlip.color;
   }
 
   public get alpha(): number {
-    return this._vimpBlip.alpha;
+    return this._alpha ?? this._vimpBlip.alpha;
   }
 
   public get scale(): number {
@@ -105,7 +114,7 @@ export class VIMPBlip implements IBlip {
   }
 
   public get rotation(): number {
-    return this._vimpBlip.rotation;
+    return this._rotation ?? this._vimpBlip.rotation;
   }
 
   public getVariable(name: string): unknown | null {
@@ -145,23 +154,34 @@ export class VIMPBlip implements IBlip {
     return vimp.entities.getStreamSyncedMetaKeys(vimp.entities.ENTITY_TYPE.Blip, remoteId);
   }
 
-  public setSprite(_value: IBlipSprite): void {
-    notImplemented("setSprite");
+  public setSprite(value: IBlipSprite): void {
+    this._sprite = value as number;
+    this._withHandle((handle) => vimp.natives.hud.setBlipSprite(handle, value as number));
   }
 
-  public setColor(_value: IBlipColor): void {
-    notImplemented("setColor");
+  public setColor(value: IBlipColor): void {
+    this._color = value as number;
+    this._withHandle((handle) => vimp.natives.hud.setBlipColour(handle, value as number));
   }
 
-  public setAlpha(_value: number): void {
-    notImplemented("setAlpha");
+  public setAlpha(value: number): void {
+    this._alpha = value;
+    this._withHandle((handle) => vimp.natives.hud.setBlipAlpha(handle, value));
   }
 
-  public setShowHeadingIndicator(_value: boolean): void {
-    notImplemented("setShowHeadingIndicator");
+  public setShowHeadingIndicator(value: boolean): void {
+    this._withHandle((handle) => vimp.natives.hud.showHeadingIndicatorOnBlip(handle, value));
   }
 
-  public setRotation(_value: number): void {
-    notImplemented("setRotation");
+  public setRotation(value: number): void {
+    this._rotation = value;
+    this._withHandle((handle) => vimp.natives.hud.setBlipRotation(handle, Math.round(value)));
+  }
+
+  // Метка ещё не на карте (handle 0) или уже уничтожена — менять нечего
+  private _withHandle(apply: (handle: number) => void): void {
+    if (!this.isExists) return;
+    const handle = this._vimpBlip.handle;
+    if (handle) apply(handle);
   }
 }
