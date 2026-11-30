@@ -144,12 +144,14 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     return this._vimpPlayer.health <= 0;
   }
 
+  // VIMP does not expose the player's address yet; an empty value keeps callers that list players working.
   public get ip(): string {
-    return notImplemented("VIMPPlayer.ip");
+    return "";
   }
 
   public get serial(): string {
-    return notImplemented("VIMPPlayer.serial");
+    const identity = this._vimpPlayer.identity;
+    return identity?.hwid ?? identity?.id ?? "";
   }
 
   public get vehicle(): VIMPVehicle | null {
@@ -242,7 +244,9 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
   }
 
   public setHealth(value: number): void {
-    this._vimpPlayer.health = MathClamp(value, 0, 100);
+    // VIMP truncates fractions, so a living player below 1 HP would be killed outright.
+    const health = MathClamp(value, 0, 100);
+    this._vimpPlayer.health = health > 0 && health < 1 ? 1 : health;
   }
 
   public setArmour(value: number): void {
