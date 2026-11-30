@@ -62,7 +62,8 @@ export class VIMPVehicle implements IVehicle {
   }
 
   public get position(): Vector3D {
-    const { x, y, z } = this._vimpVehicle.position;
+    const handle = this._streamedHandle();
+    const { x, y, z } = handle ? vimp.natives.entity.getEntityCoords(handle, true) : this._vimpVehicle.position;
     return new Vector3D(x, y, z);
   }
 
@@ -95,7 +96,8 @@ export class VIMPVehicle implements IVehicle {
   }
 
   public get heading(): number {
-    return this._vimpVehicle.heading;
+    const handle = this._streamedHandle();
+    return handle ? vimp.natives.entity.getEntityHeading(handle) : this._vimpVehicle.heading;
   }
 
   public setHeading(heading: number): void {
@@ -107,12 +109,14 @@ export class VIMPVehicle implements IVehicle {
   }
 
   public get rotation(): Vector3D {
-    const { x, y, z } = this._vimpVehicle.rotation;
+    const handle = this._streamedHandle();
+    const { x, y, z } = handle ? vimp.natives.entity.getEntityRotation(handle, 2) : this._vimpVehicle.rotation;
     return new Vector3D(x, y, z);
   }
 
   public get forwardVector(): Vector3D {
-    const { x, y, z } = this._vimpVehicle.forwardVector;
+    const handle = this._streamedHandle();
+    const { x, y, z } = handle ? vimp.natives.entity.getEntityForwardVector(handle) : this._vimpVehicle.forwardVector;
     return new Vector3D(x, y, z);
   }
 
@@ -435,6 +439,14 @@ export class VIMPVehicle implements IVehicle {
 
   public getModelMaxSpeed(): number {
     return this._vimpVehicle.getModelMaxSpeed();
+  }
+
+  /** Хендл машины в мире или 0: у удалённой машины VIMP отдаёт координаты с момента появления. */
+  private _streamedHandle(): number {
+    const handle = this.handle;
+    return handle && vimp.natives.entity.doesEntityExist(handle) && vimp.natives.entity.isEntityAVehicle(handle)
+      ? handle
+      : 0;
   }
 
   private _normalizeHandle(value: number): number {
