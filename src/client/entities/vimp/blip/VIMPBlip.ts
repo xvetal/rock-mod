@@ -20,6 +20,8 @@ export class VIMPBlip implements IBlip {
 
   private _rotation: number | null = null;
 
+  private _position: Vector3D | null = null;
+
   public constructor(
     private readonly _vimpBlip: VimpBlip,
     private readonly _onDestroy: (blip: VIMPBlip) => void = () => {},
@@ -53,6 +55,7 @@ export class VIMPBlip implements IBlip {
   }
 
   public get position(): Vector3D {
+    if (this._position) return this._position;
     const { x, y, z } = this._vimpBlip.position;
     return new Vector3D(x, y, z);
   }
@@ -61,8 +64,9 @@ export class VIMPBlip implements IBlip {
     return this._vimpBlip.dimension;
   }
 
-  public setPosition(_value: IVector3D): void {
-    notImplemented("setPosition");
+  public setPosition(value: IVector3D): void {
+    this._position = new Vector3D(value.x, value.y, value.z);
+    this._withHandle((handle) => vimp.natives.hud.setBlipCoords(handle, value.x, value.y, value.z));
   }
 
   public setDimension(_value: number): void {
@@ -70,15 +74,15 @@ export class VIMPBlip implements IBlip {
   }
 
   public setCoords(
-    _xPos: number,
-    _yPos: number,
-    _zPos: number,
+    xPos: number,
+    yPos: number,
+    zPos: number,
     _xAxis: boolean,
     _yAxis: boolean,
     _zAxis: boolean,
     _clearArea: boolean,
   ): void {
-    notImplemented("setCoords");
+    this.setPosition(new Vector3D(xPos, yPos, zPos));
   }
 
   public get name(): string {
