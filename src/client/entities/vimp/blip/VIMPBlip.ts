@@ -22,6 +22,11 @@ export class VIMPBlip implements IBlip {
 
   private _position: Vector3D | null = null;
 
+  /** VIMP position at the moment of the last setPosition: when VIMP moves the blip itself, its value wins again. */
+  private _positionBase: IVector3D | null = null;
+
+  private _headingIndicator: boolean | null = null;
+
   public constructor(
     private readonly _vimpBlip: VimpBlip,
     private readonly _onDestroy: (blip: VIMPBlip) => void = () => {},
@@ -55,8 +60,11 @@ export class VIMPBlip implements IBlip {
   }
 
   public get position(): Vector3D {
-    if (this._position) return this._position;
     const { x, y, z } = this._vimpBlip.position;
+    const base = this._positionBase;
+    if (this._position && base && base.x === x && base.y === y && base.z === z) return this._position;
+    this._position = null;
+    this._positionBase = null;
     return new Vector3D(x, y, z);
   }
 
@@ -65,6 +73,8 @@ export class VIMPBlip implements IBlip {
   }
 
   public setPosition(value: IVector3D): void {
+    const { x, y, z } = this._vimpBlip.position;
+    this._positionBase = new Vector3D(x, y, z);
     this._position = new Vector3D(value.x, value.y, value.z);
     this._withHandle((handle) => vimp.natives.hud.setBlipCoords(handle, value.x, value.y, value.z));
   }
@@ -174,12 +184,26 @@ export class VIMPBlip implements IBlip {
   }
 
   public setShowHeadingIndicator(value: boolean): void {
+    this._headingIndicator = value;
     this._withHandle((handle) => vimp.natives.hud.showHeadingIndicatorOnBlip(handle, value));
   }
 
   public setRotation(value: number): void {
     this._rotation = value;
     this._withHandle((handle) => vimp.natives.hud.setBlipRotation(handle, Math.round(value)));
+  }
+
+  /** Re-applies what was set while the blip had no map handle; called when the blip streams in. */
+  public reapply(): void {
+    this._withHandle((handle) => {
+      const hud = vimp.natives.hud;
+      if (this._position) hud.setBlipCoords(handle, this._position.x, this._position.y, this._position.z);
+      if (this._sprite !== null) hud.setBlipSprite(handle, this._sprite);
+      if (this._color !== null) hud.setBlipColour(handle, this._color);
+      if (this._alpha !== null) hud.setBlipAlpha(handle, this._alpha);
+      if (this._rotation !== null) hud.setBlipRotation(handle, Math.round(this._rotation));
+      if (this._headingIndicator !== null) hud.showHeadingIndicatorOnBlip(handle, this._headingIndicator);
+    });
   }
 
   // Метка ещё не на карте (handle 0) или уже уничтожена — менять нечего
