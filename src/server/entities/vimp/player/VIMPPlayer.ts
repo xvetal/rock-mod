@@ -150,8 +150,7 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
   }
 
   public get serial(): string {
-    const identity = this._vimpPlayer.identity;
-    return identity?.hwid ?? identity?.id ?? "";
+    return this._vimpPlayer.identity?.hwid ?? "";
   }
 
   public get vehicle(): VIMPVehicle | null {
@@ -246,7 +245,7 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
   public setHealth(value: number): void {
     // VIMP truncates fractions, so a living player below 1 HP would be killed outright.
     const health = MathClamp(value, 0, 100);
-    this._vimpPlayer.health = health > 0 && health < 1 ? 1 : health;
+    this._vimpPlayer.health = health > 0 && health < 1 && !this.isDead ? 1 : health;
   }
 
   public setArmour(value: number): void {
