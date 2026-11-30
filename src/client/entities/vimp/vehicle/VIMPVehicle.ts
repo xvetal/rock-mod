@@ -110,8 +110,13 @@ export class VIMPVehicle implements IVehicle {
 
   public get rotation(): Vector3D {
     const handle = this._streamedHandle();
-    const { x, y, z } = handle ? vimp.natives.entity.getEntityRotation(handle, 2) : this._vimpVehicle.rotation;
-    return new Vector3D(x, y, z);
+    if (handle) {
+      const { x, y, z } = vimp.natives.entity.getEntityRotation(handle, 2);
+      return new Vector3D(x, y, z);
+    }
+    // The game reports angles in -180..180; VIMP keeps 0..360, so the value would jump on stream-in.
+    const { x, y, z } = this._vimpVehicle.rotation;
+    return new Vector3D(x, y, z > 180 ? z - 360 : z);
   }
 
   public get forwardVector(): Vector3D {
