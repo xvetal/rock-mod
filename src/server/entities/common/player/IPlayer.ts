@@ -67,7 +67,9 @@ export interface IPlayer extends IEntity {
   get collisionEnabled(): boolean;
   setCollision(enabled: boolean, keepPhysics: boolean): void;
   get frozen(): boolean;
+  /** Player address; an empty string means the platform does not report it, so never group or ban by it. */
   get ip(): string;
+  /** Hardware serial; an empty string means the platform does not report it. */
   get serial(): string;
   get vehicle(): IVehicle | null;
   /** Server-side seat: driver 0, passengers from 1, `VehicleSeat.NONE` when on foot. */
