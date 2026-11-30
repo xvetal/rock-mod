@@ -197,6 +197,7 @@ export class VIMPBlipsManager implements IBlipsManager {
     vimp.on("blipStreamIn", (vimpBlip: VimpBlip | null) => {
       if (!vimpBlip) return;
       const blip = this._register(vimpBlip);
+      blip.reapply();
       this._events.emitInternal(ClientInternalEventName.EntityStreamIn, blip);
     });
 
