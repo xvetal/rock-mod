@@ -441,12 +441,14 @@ export class VIMPVehicle implements IVehicle {
     return this._vimpVehicle.getModelMaxSpeed();
   }
 
-  /** Хендл машины в мире или 0: у удалённой машины VIMP отдаёт координаты с момента появления. */
+  /**
+   * Game handle while the vehicle is streamed in, otherwise 0. VIMP keeps the spawn coordinates for the
+   * vehicle the local player drives, so coordinates are read from the game whenever it is in the world.
+   */
   private _streamedHandle(): number {
+    if (this._destroyed) return 0;
     const handle = this.handle;
-    return handle && vimp.natives.entity.doesEntityExist(handle) && vimp.natives.entity.isEntityAVehicle(handle)
-      ? handle
-      : 0;
+    return handle && vimp.natives.entity.doesEntityExist(handle) ? handle : 0;
   }
 
   private _normalizeHandle(value: number): number {
