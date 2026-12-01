@@ -144,9 +144,10 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     return this._vimpPlayer.health <= 0;
   }
 
-  // VIMP does not expose the player's address yet; an empty value keeps callers that list players working.
   public get ip(): string {
-    return "";
+    const player = this._vimpPlayer;
+    const ip = "ip" in player ? player.ip : undefined;
+    return typeof ip === "string" ? ip : "";
   }
 
   public get serial(): string {
