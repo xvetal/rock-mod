@@ -30,6 +30,8 @@ export class VIMPBlip implements IBlip {
 
   private _headingIndicator: boolean | null = null;
 
+  private _route: { enabled: boolean; colour: number | undefined } | null = null;
+
   public constructor(
     private readonly _vimpBlip: VimpBlip,
     private readonly _onDestroy: (blip: VIMPBlip) => void = () => {},
@@ -197,6 +199,19 @@ export class VIMPBlip implements IBlip {
     if (Number.isFinite(value)) this._setStyle("rotation", Math.round(value));
   }
 
+  public setRoute(enabled: boolean, colour?: number): void {
+    this._route = { enabled, colour };
+    if (this.isExists && this.handle) this._applyRoute(this.handle);
+  }
+
+  // Route colour only applies once the route is on
+  private _applyRoute(handle: number): void {
+    const route = this._route;
+    if (!route) return;
+    vimp.natives.hud.setBlipRoute(handle, route.enabled);
+    if (route.enabled && route.colour !== undefined) vimp.natives.hud.setBlipRouteColour(handle, route.colour);
+  }
+
   private _setStyle(key: Style, value: number): void {
     if (!this.isExists) return;
     if (this.remoteId === null) {
@@ -257,6 +272,7 @@ export class VIMPBlip implements IBlip {
       hud.endTextCommandSetBlipName(handle);
     }
     if (this._headingIndicator !== null) hud.showHeadingIndicatorOnBlip(handle, this._headingIndicator);
+    if (this._route?.enabled) this._applyRoute(handle);
   }
 
   public onServerUpdate(fields: readonly string[]): void {
@@ -271,7 +287,11 @@ export class VIMPBlip implements IBlip {
   /** Restores client overrides that still match the server state after stream-in. */
   public reapply(): void {
     const handle = this.handle;
-    if (!this.isExists || this.remoteId === null || !handle) return;
+    if (!this.isExists || !handle) return;
+    if (this.remoteId === null) {
+      if (this._route?.enabled) this._applyRoute(handle);
+      return;
+    }
     const hud = vimp.natives.hud;
     const moved = this._remotePosition();
     if (moved) hud.setBlipCoords(handle, moved.x, moved.y, moved.z);
@@ -285,5 +305,6 @@ export class VIMPBlip implements IBlip {
       if (value !== undefined) this._drawStyle(handle, key, value);
     }
     if (this._headingIndicator !== null) hud.showHeadingIndicatorOnBlip(handle, this._headingIndicator);
+    if (this._route?.enabled) this._applyRoute(handle);
   }
 }

@@ -47,4 +47,8 @@ export class RockSandboxBlip extends RockSandboxWorldObject implements IBlip {
   public setRotation(_value: number): void {
     return rockSandboxNotImplemented("client", "RockSandboxBlip.setRotation");
   }
+
+  public setRoute(_enabled: boolean, _colour?: number): void {
+    return rockSandboxNotImplemented("client", "RockSandboxBlip.setRoute");
+  }
 }
