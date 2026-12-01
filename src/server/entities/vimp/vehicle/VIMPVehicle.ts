@@ -281,7 +281,9 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   }
 
   private _setCompatibilityMeta(key: string, value: unknown): void {
-    this._vimpVehicle.setStreamSyncedMeta(key, value);
+    // Meta is JSON-encoded, and RGBA keeps its channels in private fields behind getters.
+    const serializable = value instanceof RGBA ? { r: value.r, g: value.g, b: value.b, a: value.a } : value;
+    this._vimpVehicle.setStreamSyncedMeta(key, serializable);
   }
 
   private _toRgba(value: IRGBA): RGBA {
