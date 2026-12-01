@@ -17,4 +17,17 @@ export class VIMPCursorManager implements ICursorManager {
     const position = vimp.cursor.getPosition();
     return new Vector2D(position.x, position.y);
   }
+
+  public setPosition(x: number, y: number): boolean {
+    // No cursor setter in the VIMP API; the game native takes 0..1 screen coordinates.
+    try {
+      const { x: width, y: height } = vimp.natives.graphics.getActualScreenResolution();
+      if (width <= 0 || height <= 0) {
+        return false;
+      }
+      return vimp.natives.pad.setCursorPosition(x / width, y / height);
+    } catch {
+      return false;
+    }
+  }
 }
