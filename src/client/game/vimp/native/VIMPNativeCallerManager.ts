@@ -84,6 +84,12 @@ export class VIMPNativeCallerManager implements INativeCallerManager {
     return VIMPNativeCallerManager._adaptResult(result);
   }
 
+  /** VIMP already returns floats as numbers. */
+  public callNativeFloat(hash: string, ...args: unknown[]): number {
+    const result = this.callNative(hash, ...args);
+    return typeof result === "number" ? result : Number(result) || 0;
+  }
+
   private _resolve(key: string, originalHash: string): ResolvedNative {
     const entry: NativeDispatchEntry | undefined = NATIVE_DISPATCH[key];
     if (!entry) {
