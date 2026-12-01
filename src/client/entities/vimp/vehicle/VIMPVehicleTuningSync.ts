@@ -3,8 +3,6 @@
 import { type IRGB } from "@shared/common/utils";
 import { type VIMPVehicle } from "./VIMPVehicle";
 
-const VEHICLE_ENTITY_TYPE = 1;
-
 const META_KEYS = {
   wheelType: "rockMod:wheelType",
   mods: "rockMod:vehicleMods",
@@ -36,23 +34,15 @@ const TOGGLE_MOD_MIN = 17;
 
 const TOGGLE_MOD_MAX = 22;
 
+const STOCK_MOD_INDEX = -1;
+
 const NEON_SIDES = 4;
 
 interface IAppliedTuning {
-  handle: number;
+  readonly handle: number;
   readonly mods: Map<number, number>;
   readonly values: Map<TuningMetaKey, string>;
-}
-
-interface IStreamSyncedMetaChange {
-  entityType: number;
-  entityId: number;
-  key: string;
-  newValue: unknown;
-}
-
-interface IVIMPMetaEventsApi {
-  on(event: "streamSyncedMetaChange", callback: (payload: IStreamSyncedMetaChange) => void): void;
+  readonly stock: Map<TuningMetaKey, number>;
 }
 
 /** Applies tuning that the server keeps in `rockMod:*` stream-synced meta to streamed vehicles. */
@@ -60,17 +50,16 @@ export class VIMPVehicleTuningSync {
   private readonly _applied = new Map<number, IAppliedTuning>();
 
   public constructor(private readonly _findByRemoteId: (remoteId: number) => VIMPVehicle | null) {
-    (vimp as unknown as IVIMPMetaEventsApi).on("streamSyncedMetaChange", (payload) => {
-      if (payload?.entityType !== VEHICLE_ENTITY_TYPE || !TUNING_META_KEYS.has(payload.key)) return;
+    vimp.on("streamSyncedMetaChange", (payload) => {
+      if (payload?.entityType !== vimp.entities.ENTITY_TYPE.Vehicle || !TUNING_META_KEYS.has(payload.key)) return;
       const vehicle = this._findByRemoteId(payload.entityId);
       if (vehicle) this._applyKey(vehicle, payload.key as TuningMetaKey, payload.newValue);
     });
   }
 
   public applyAll(vehicle: VIMPVehicle): void {
-    if (vehicle.remoteId === null) return;
     for (const key of APPLY_ORDER) {
-      this._applyKey(vehicle, key, this._readMeta(vehicle.remoteId, key));
+      this._applyKey(vehicle, key, vehicle.getSyncedMeta(key));
     }
   }
 
@@ -80,104 +69,163 @@ export class VIMPVehicleTuningSync {
 
   private _applyKey(vehicle: VIMPVehicle, key: TuningMetaKey, value: unknown): void {
     const state = this._getState(vehicle);
-    if (!state || value === undefined || value === null) return;
+    if (!state) return;
+    const cleared = value === undefined || value === null;
 
     switch (key) {
       case META_KEYS.mods:
-        this._applyMods(vehicle, state, value);
+        this._applyMods(vehicle, state, cleared ? {} : value);
         return;
       case META_KEYS.wheelType:
-        this._applyNumber(state, key, value, (wheelType) => {
-          vehicle.setWheelType(wheelType);
-          for (const modType of WHEEL_MOD_TYPES) state.mods.delete(modType);
-          this._applyMods(vehicle, state, this._readMeta(vehicle.remoteId as number, META_KEYS.mods));
-        });
+        this._applyStockable(
+          state,
+          key,
+          value,
+          () => vehicle.wheelType,
+          (wheelType) => {
+            vehicle.setWheelType(wheelType);
+            for (const modType of WHEEL_MOD_TYPES) state.mods.delete(modType);
+            this._applyMods(vehicle, state, vehicle.getSyncedMeta(META_KEYS.mods) ?? {});
+          },
+        );
         return;
       case META_KEYS.windowTint:
-        this._applyNumber(state, key, value, (tint) => vehicle.setWindowTint(tint));
+        this._applyStockable(
+          state,
+          key,
+          value,
+          () => vehicle.windowTint,
+          (tint) => vehicle.setWindowTint(tint),
+        );
         return;
       case META_KEYS.customPrimaryColor:
-        this._applyColor(state, key, value, (color) => vehicle.setCustomPrimaryColour(color));
+        if (cleared) {
+          this._reset(state, key, () => vimp.natives.vehicle.clearVehicleCustomPrimaryColour(state.handle));
+        } else {
+          this._applyColor(state, key, value, (color) => vehicle.setCustomPrimaryColour(color));
+        }
         return;
       case META_KEYS.customSecondaryColor:
-        this._applyColor(state, key, value, (color) => vehicle.setCustomSecondaryColour(color));
+        if (cleared) {
+          this._reset(state, key, () => vimp.natives.vehicle.clearVehicleCustomSecondaryColour(state.handle));
+        } else {
+          this._applyColor(state, key, value, (color) => vehicle.setCustomSecondaryColour(color));
+        }
         return;
       case META_KEYS.neonColor:
-        this._applyColor(state, key, value, (color) => vehicle.setNeonLightsColour(color));
+        if (cleared) {
+          state.values.delete(key);
+        } else {
+          this._applyColor(state, key, value, (color) => vehicle.setNeonLightsColour(color));
+        }
         return;
       case META_KEYS.neonEnabled:
-        this._applyValue(state, key, String(Boolean(value)), () => {
-          for (let side = 0; side < NEON_SIDES; side += 1) vehicle.setNeonLightEnabled(side, Boolean(value));
-        });
+        if (cleared) {
+          this._reset(state, key, () => this._setNeon(vehicle, false));
+        } else {
+          this._apply(state, key, String(Boolean(value)), () => this._setNeon(vehicle, Boolean(value)));
+        }
         return;
       default:
         return;
     }
   }
 
+  // Mod types missing from the meta map go back to stock.
   private _applyMods(vehicle: VIMPVehicle, state: IAppliedTuning, value: unknown): void {
     if (!value || typeof value !== "object") return;
+    const desired = new Map<number, number>();
     for (const [rawType, rawIndex] of Object.entries(value as Record<string, unknown>)) {
       const modType = Math.trunc(Number(rawType));
       const modIndex = Math.trunc(Number(rawIndex));
-      if (!Number.isFinite(modType) || !Number.isFinite(modIndex) || state.mods.get(modType) === modIndex) continue;
+      if (Number.isFinite(modType) && Number.isFinite(modIndex)) desired.set(modType, modIndex);
+    }
+    for (const modType of state.mods.keys()) {
+      if (!desired.has(modType)) desired.set(modType, STOCK_MOD_INDEX);
+    }
 
-      if (modType >= TOGGLE_MOD_MIN && modType <= TOGGLE_MOD_MAX) {
-        vehicle.toggleMod(modType, modIndex >= 0);
-      } else {
-        vehicle.setMod(modType, modIndex);
-      }
-      state.mods.set(modType, modIndex);
+    for (const [modType, modIndex] of desired) {
+      if (state.mods.get(modType) === modIndex) continue;
+      const applied = this._call(() => {
+        if (modType >= TOGGLE_MOD_MIN && modType <= TOGGLE_MOD_MAX) {
+          vehicle.toggleMod(modType, modIndex >= 0);
+        } else {
+          vehicle.setMod(modType, modIndex);
+        }
+      });
+      if (applied) state.mods.set(modType, modIndex);
     }
   }
 
-  private _applyNumber(
+  // Numeric keys remember the game's own value before the first change and restore it when cleared.
+  private _applyStockable(
     state: IAppliedTuning,
     key: TuningMetaKey,
     value: unknown,
+    readCurrent: () => number,
     apply: (value: number) => void,
   ): void {
+    if (value === undefined || value === null) {
+      const stock = state.stock.get(key);
+      if (stock !== undefined) this._reset(state, key, () => apply(stock));
+      return;
+    }
+
     const numeric = Math.trunc(Number(value));
     if (!Number.isFinite(numeric)) return;
-    this._applyValue(state, key, String(numeric), () => apply(numeric));
+    if (!state.stock.has(key)) state.stock.set(key, readCurrent());
+    this._apply(state, key, String(numeric), () => apply(numeric));
   }
 
   private _applyColor(state: IAppliedTuning, key: TuningMetaKey, value: unknown, apply: (color: IRGB) => void): void {
     const color = this._toColor(value);
     if (!color) return;
-    this._applyValue(state, key, `${color.r},${color.g},${color.b}`, () => apply(color));
+    this._apply(state, key, `${color.r},${color.g},${color.b}`, () => apply(color));
   }
 
-  private _applyValue(state: IAppliedTuning, key: TuningMetaKey, signature: string, apply: () => void): void {
+  private _apply(state: IAppliedTuning, key: TuningMetaKey, signature: string, apply: () => void): void {
     if (state.values.get(key) === signature) return;
-    apply();
-    state.values.set(key, signature);
+    if (this._call(apply)) state.values.set(key, signature);
+  }
+
+  private _reset(state: IAppliedTuning, key: TuningMetaKey, reset: () => void): void {
+    if (!state.values.has(key)) return;
+    if (this._call(reset)) state.values.delete(key);
+  }
+
+  private _setNeon(vehicle: VIMPVehicle, enabled: boolean): void {
+    for (let side = 0; side < NEON_SIDES; side += 1) vehicle.setNeonLightEnabled(side, enabled);
+  }
+
+  private _call(action: () => void): boolean {
+    try {
+      action();
+      return true;
+    } catch (error) {
+      console.warn("[VIMPVehicleTuningSync] failed to apply vehicle tuning:", error);
+      return false;
+    }
   }
 
   // A fresh handle means the game entity was recreated, so everything is applied again.
   private _getState(vehicle: VIMPVehicle): IAppliedTuning | null {
     const remoteId = vehicle.remoteId;
     const handle = vehicle.handle;
-    if (remoteId === null || handle === 0) return null;
+    if (remoteId === null || handle === 0 || !vimp.natives.entity.doesEntityExist(handle)) return null;
 
     let state = this._applied.get(remoteId);
     if (!state || state.handle !== handle) {
-      state = { handle, mods: new Map(), values: new Map() };
+      state = { handle, mods: new Map(), values: new Map(), stock: new Map() };
       this._applied.set(remoteId, state);
     }
     return state;
   }
 
-  private _readMeta(remoteId: number, key: string): unknown {
-    return vimp.entities.getStreamSyncedMeta(VEHICLE_ENTITY_TYPE, remoteId, key);
-  }
-
-  // The server may serialize colours as `{ r, g, b }` or with underscored private fields.
   private _toColor(value: unknown): IRGB | null {
     if (!value || typeof value !== "object") return null;
     const source = value as Record<string, unknown>;
     const channel = (name: string): number | null => {
-      const numeric = Number(source[name] ?? source[`_${name}`]);
+      const numeric = Number(source[name]);
       return Number.isFinite(numeric) ? Math.max(0, Math.min(255, Math.trunc(numeric))) : null;
     };
     const r = channel("r");
