@@ -1,3 +1,5 @@
+import { type IServerLifecycle, createServerLifecycle } from "../../lifecycle";
+import { getRockSandbox } from "../../internal/getRockSandbox";
 import { type IManagersFactory } from "../common/IManagersFactory";
 import { type IServerCapabilities } from "../../capabilities/ICapabilities";
 import { type INetManager } from "../../net/common/INetManager";
@@ -68,5 +70,9 @@ export class RockSandboxManagersFactory implements IManagersFactory {
         weaponShotCheck: false,
       }),
     });
+  }
+
+  public createLifecycle(): IServerLifecycle {
+    return createServerLifecycle(() => getRockSandbox().markReady());
   }
 }

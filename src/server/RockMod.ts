@@ -12,6 +12,7 @@ import { type IUtilsManager } from "./utils";
 import { type IManagersFactory } from "./factories/common/IManagersFactory";
 import { type IWorldManager } from "./world";
 import { type IServerCapabilities } from "./capabilities/ICapabilities";
+import { type IServerLifecycle } from "./lifecycle";
 
 type MultiplayerType = "RageMP" | "AltV" | "Mock" | "VIMP" | "RockSandbox";
 
@@ -91,6 +92,8 @@ export class RockMod {
 
   private readonly _capabilities: IServerCapabilities;
 
+  private readonly _lifecycle: IServerLifecycle;
+
   public get net(): INetManager {
     return this._net;
   }
@@ -136,6 +139,14 @@ export class RockMod {
     return this._capabilities;
   }
 
+  /**
+   * Tells the platform that the application finished starting and may accept players.
+   * Call once after full initialisation, never from `create()`; returns `false` on a repeated call.
+   */
+  public markReady(): boolean {
+    return this._lifecycle.markReady();
+  }
+
   protected constructor(managersFactory: IManagersFactory) {
     this._net = managersFactory.createNetManager();
     this._blips = managersFactory.createBlipsManager();
@@ -148,5 +159,6 @@ export class RockMod {
     this._vehicles = managersFactory.createVehiclesManager();
     this._world = managersFactory.createWorldManager();
     this._capabilities = managersFactory.createCapabilities();
+    this._lifecycle = managersFactory.createLifecycle();
   }
 }
