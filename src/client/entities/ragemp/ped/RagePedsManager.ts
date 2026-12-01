@@ -23,6 +23,23 @@ export class RagePedsManager extends RageEntitiesManager<RagePed> implements IPe
     return ped;
   }
 
+  // A server ped arrives through streaming without being registered here; adopt it from the RageMP pool.
+  public override findByRemoteID(remoteId: number): RagePed | null {
+    const registered = super.findByRemoteID(remoteId);
+    if (registered && !registered.isExists) {
+      this.unregisterBaseObject(registered);
+    } else if (registered) {
+      return registered;
+    }
+
+    const mpPed = mp.peds.atRemoteId(remoteId);
+    if (!mpPed || !mp.peds.exists(mpPed)) {
+      return null;
+    }
+
+    return this.registerById(mpPed.id);
+  }
+
   public syncWithMpPool(): void {
     for (const mpPed of mp.peds.toArray()) {
       this.registerById(mpPed.id);
