@@ -88,12 +88,13 @@ test("late callbacks for an old player leave the next owner of that ID registere
 test("a repeated quit inside a listener or a throwing listener cannot strand a player", (t) => {
   const { handlers, emitted, players } = setup(t);
   const native = { id: 3, type: "player" };
+  const nestedQuit = { id: 3, type: "player" };
   handlers.playerJoin(native);
   const player = players.getByID(3);
   handlers[events.PlayerQuit] = () => {
     delete handlers[events.PlayerQuit];
     assert.equal(players.getByID(3), player);
-    handlers.playerQuit(native, "timeout", "");
+    handlers.playerQuit(nestedQuit, "timeout", "");
     throw Error("listener failed");
   };
   emitted.length = 0;
@@ -103,6 +104,12 @@ test("a repeated quit inside a listener or a throwing listener cannot strand a p
     emitted.map(([name]) => name),
     [events.PlayerQuit, events.EntityDestroyed, events.PlayerDisconnected],
   );
+  handlers.playerJoin({ id: 3, type: "player" });
+  const next = players.getByID(3);
+  emitted.length = 0;
+  handlers.playerQuit(nestedQuit, "timeout", "");
+  assert.equal(players.findByID(3), next);
+  assert.deepEqual(emitted, []);
 });
 
 test("duplicate object destruction cannot unregister a new object with the same ID", (t) => {

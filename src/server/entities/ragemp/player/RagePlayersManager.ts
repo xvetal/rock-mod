@@ -77,8 +77,8 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
           return;
         }
 
-        if (leaving.has(player)) return;
         sessions.set(mpPlayer, player);
+        if (leaving.has(player)) return;
         leaving.add(player);
         try {
           net.events.emitInternal(ServerInternalEventName.PlayerQuit, player, exitType, reason);
