@@ -1,3 +1,4 @@
+import { type IServerLifecycle, createServerLifecycle } from "../../lifecycle";
 import { type IManagersFactory } from "../common/IManagersFactory";
 import { type IServerCapabilities, type IServerCombatCapabilities } from "../../capabilities/ICapabilities";
 import { getVIMPCombatCapabilities } from "../../entities/vimp/player/VIMPCombatApi";
@@ -59,5 +60,9 @@ export class VIMPManagersFactory implements IManagersFactory {
         return getVIMPCombatCapabilities();
       },
     });
+  }
+
+  public createLifecycle(): IServerLifecycle {
+    return createServerLifecycle(() => vimp.markReady());
   }
 }
