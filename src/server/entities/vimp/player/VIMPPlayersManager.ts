@@ -7,6 +7,7 @@ import { ServerInternalEventName } from "../../../net/common/events/types";
 import { RockMod } from "../../../RockMod";
 import type { PlayerDeath, PlayerDeathCause } from "@vimp-mp/types/server";
 import { detectVIMPCombatCapabilities } from "./VIMPCombatApi";
+import { toSlotLimit } from "../../common/player/toSlotLimit";
 
 /** GTA death-cause hashes (joaat), as RAGE reports them when no weapon is involved. */
 const DEATH_CAUSE_HASH: Partial<Record<PlayerDeathCause, number>> = {
@@ -26,6 +27,12 @@ export class VIMPPlayersManager extends VIMPEntitiesManager<VIMPPlayer> implemen
       baseObjectsType: "player",
     });
     this._init(net);
+  }
+
+  /** Read from `vimp.players.maxPlayers` once the server exposes it; `null` until then. */
+  public get maxPlayers(): number | null {
+    const players = vimp.players;
+    return "maxPlayers" in players ? toSlotLimit(players.maxPlayers) : null;
   }
 
   public getByName(name: string): VIMPPlayer {

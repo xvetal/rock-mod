@@ -29,6 +29,11 @@ export class RockSandboxPlayersManager
     return player;
   }
 
+  /** The sandbox API has no slot limit. */
+  public get maxPlayers(): number | null {
+    return null;
+  }
+
   public getByName(name: string): RockSandboxPlayer {
     const player = this.findByName(name);
     if (player === null) {
