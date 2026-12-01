@@ -27,6 +27,8 @@ export class VIMPBlip implements IBlip {
 
   private _headingIndicator: boolean | null = null;
 
+  private _route: { enabled: boolean; colour: number | undefined } | null = null;
+
   public constructor(
     private readonly _vimpBlip: VimpBlip,
     private readonly _onDestroy: (blip: VIMPBlip) => void = () => {},
@@ -193,6 +195,11 @@ export class VIMPBlip implements IBlip {
     this._withHandle((handle) => vimp.natives.hud.setBlipRotation(handle, Math.round(value)));
   }
 
+  public setRoute(enabled: boolean, colour?: number): void {
+    this._route = { enabled, colour };
+    this._withHandle((handle) => this._applyRoute(handle));
+  }
+
   /** Re-applies what was set while the blip had no map handle; called when the blip streams in. */
   public reapply(): void {
     this._withHandle((handle) => {
@@ -203,7 +210,16 @@ export class VIMPBlip implements IBlip {
       if (this._alpha !== null) hud.setBlipAlpha(handle, this._alpha);
       if (this._rotation !== null) hud.setBlipRotation(handle, Math.round(this._rotation));
       if (this._headingIndicator !== null) hud.showHeadingIndicatorOnBlip(handle, this._headingIndicator);
+      if (this._route?.enabled) this._applyRoute(handle);
     });
+  }
+
+  // Route colour only applies once the route is on
+  private _applyRoute(handle: number): void {
+    const route = this._route;
+    if (!route) return;
+    vimp.natives.hud.setBlipRoute(handle, route.enabled);
+    if (route.enabled && route.colour !== undefined) vimp.natives.hud.setBlipRouteColour(handle, route.colour);
   }
 
   // Метка ещё не на карте (handle 0) или уже уничтожена — менять нечего

@@ -65,4 +65,10 @@ export class RageBlip extends RageWorldObject<EntityMp> implements IBlip {
   public setRotation(value: number): void {
     this._blipEntity.setRotation(value);
   }
+
+  public setRoute(enabled: boolean, colour?: number): void {
+    this._blipEntity.setRoute(enabled);
+    // Route colour only applies once the route is on
+    if (enabled && colour !== undefined) this._blipEntity.setRouteColour(colour);
+  }
 }
