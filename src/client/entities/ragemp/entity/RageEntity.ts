@@ -167,8 +167,9 @@ export abstract class RageEntity<T extends EntityMp> extends RageWorldObject<T> 
     return new Vector3D(rotation.x, rotation.y, rotation.z);
   }
 
-  private _hasValidHandle(): boolean {
-    return typeof this.handle === "number" && this.handle > 0;
+  protected _hasValidHandle(): boolean {
+    const handle = this.handle;
+    return typeof handle === "number" && handle > 0;
   }
 
   private _isVectorLike(value: unknown): value is IVector3D {
