@@ -5,6 +5,7 @@ import { RockMod } from "../../../RockMod";
 import { Vector3D } from "../../../../shared/common/utils/math/Vectors";
 import { BaseObjectType } from "../../../../shared";
 import { ServerInternalEventName } from "../../../net/common/events/types";
+import { toSlotLimit } from "../../common/player/toSlotLimit";
 
 export interface IMockPlayerConnectOptions {
   id?: number;
@@ -21,11 +22,21 @@ export interface IMockPlayerConnectOptions {
 export class MockPlayersManager extends MockEntitiesManager<MockPlayer> implements IPlayersManager {
   private _nextId: number;
 
+  private _maxPlayers: number | null = null;
+
   public constructor() {
     super({
       baseObjectsType: "player",
     });
     this._nextId = 0;
+  }
+
+  public get maxPlayers(): number | null {
+    return this._maxPlayers;
+  }
+
+  public setMaxPlayers(value: number | null): void {
+    this._maxPlayers = value === null ? null : toSlotLimit(value);
   }
 
   public getByName(name: string): MockPlayer {
