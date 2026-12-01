@@ -11,6 +11,8 @@ const META_KEYS = {
   customSecondaryColor: "rockMod:customSecondaryColor",
   neonEnabled: "rockMod:neonEnabled",
   neonColor: "rockMod:neonColor",
+  pearlescentColor: "rockMod:pearlescentColor",
+  wheelColor: "rockMod:wheelColor",
 } as const;
 
 type TuningMetaKey = (typeof META_KEYS)[keyof typeof META_KEYS];
@@ -24,6 +26,8 @@ const APPLY_ORDER: readonly TuningMetaKey[] = [
   META_KEYS.customSecondaryColor,
   META_KEYS.neonColor,
   META_KEYS.neonEnabled,
+  META_KEYS.pearlescentColor,
+  META_KEYS.wheelColor,
 ];
 
 const TUNING_META_KEYS = new Set<string>(APPLY_ORDER);
@@ -125,6 +129,24 @@ export class VIMPVehicleTuningSync {
         } else {
           this._apply(state, key, String(Boolean(value)), () => this._setNeon(vehicle, Boolean(value)));
         }
+        return;
+      case META_KEYS.pearlescentColor:
+        this._applyStockable(
+          state,
+          key,
+          value,
+          () => vehicle.getExtraColours().pearlescentColor,
+          (colour) => vehicle.setExtraColours(colour, vehicle.getExtraColours().wheelColor),
+        );
+        return;
+      case META_KEYS.wheelColor:
+        this._applyStockable(
+          state,
+          key,
+          value,
+          () => vehicle.getExtraColours().wheelColor,
+          (colour) => vehicle.setExtraColours(vehicle.getExtraColours().pearlescentColor, colour),
+        );
         return;
       default:
         return;

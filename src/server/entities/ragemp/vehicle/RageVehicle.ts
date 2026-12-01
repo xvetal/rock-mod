@@ -12,9 +12,11 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
   public get indicatorMode(): VehicleIndicatorMode {
     throw new Error("Vehicle.indicatorMode is only available on RockSandbox");
   }
+
   public get indicatorPhaseOn(): boolean {
     throw new Error("Vehicle.indicatorPhaseOn is only available on RockSandbox");
   }
+
   public setIndicatorMode(mode: VehicleIndicatorMode): void {
     void mode;
     throw new Error("Vehicle.setIndicatorMode is only available on RockSandbox");
@@ -23,6 +25,7 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
   public get headlightMode(): VehicleHeadlightMode {
     throw new Error("Vehicle.headlightMode is only available on RockSandbox");
   }
+
   public setHeadlightMode(mode: VehicleHeadlightMode): void {
     void mode;
     throw new Error("Vehicle.setHeadlightMode is only available on RockSandbox");
@@ -167,6 +170,14 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
 
   public setWheelType(wheelType: number): void {
     this.mpEntity.wheelType = wheelType;
+  }
+
+  public setPearlescentColor(colorIndex: number): void {
+    this.mpEntity.pearlescentColor = colorIndex;
+  }
+
+  public setWheelColor(colorIndex: number): void {
+    this.mpEntity.wheelColor = colorIndex;
   }
 
   public setPlateType(plateType: number): void {

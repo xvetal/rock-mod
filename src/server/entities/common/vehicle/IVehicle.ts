@@ -60,6 +60,8 @@ export interface IVehicle extends IEntity {
   setNeonColor(r: number, g: number, b: number): void;
   setWindowTint(tintType: number): void;
   setWheelType(wheelType: number): void;
+  setPearlescentColor(colorIndex: number): void;
+  setWheelColor(colorIndex: number): void;
   setPlateType(plateType: number): void;
   explode(): void;
   repair(): void;
