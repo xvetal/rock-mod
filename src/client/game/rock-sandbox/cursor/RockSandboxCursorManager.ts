@@ -14,4 +14,9 @@ export class RockSandboxCursorManager implements ICursorManager {
     const { x, y } = getRockSandbox().cursor.getPosition();
     return new Vector2D(x, y);
   }
+
+  public setPosition(_x: number, _y: number): boolean {
+    // The sandbox SDK exposes no cursor setter.
+    return false;
+  }
 }
