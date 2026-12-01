@@ -5,7 +5,10 @@ import { RockMod } from "../../../RockMod";
 import { type BaseObjectType, type IBaseObjectDto, ServerToClientEventName } from "../../../../shared";
 import { ServerInternalEventName } from "../../../net/common/events/types";
 
-export interface IRageBaseObjectsManagerOptions extends IBaseObjectsManagerOptions {}
+export interface IRageBaseObjectsManagerOptions extends IBaseObjectsManagerOptions {
+  /** The manager unregisters its objects itself, so `entityDestroyed` must not. */
+  ownsRemoval?: boolean;
+}
 
 export abstract class RageBaseObjectsManager<T extends RageBaseObject<EntityMp>>
   implements IBaseObjectsManager<RageBaseObject<EntityMp>>
@@ -29,9 +32,18 @@ export abstract class RageBaseObjectsManager<T extends RageBaseObject<EntityMp>>
     this._baseObjectsType = options.baseObjectsType;
     this._iterator = new RageBaseObjectsIterator(this._baseObjects);
 
+    if (options.ownsRemoval) {
+      return;
+    }
+
     mp.events.add("entityDestroyed", (mpEntity) => {
-      if (mpEntity.type === this._baseObjectsType) {
-        const baseObject = this.getByID(mpEntity.id);
+      if (mpEntity.type !== this._baseObjectsType) {
+        return;
+      }
+
+      // The id may already belong to a new entity, or the object may be gone after a manual destroy.
+      const baseObject = this.findByID(mpEntity.id);
+      if (baseObject?.isSameEntity(mpEntity)) {
         this.unregisterBaseObject(baseObject);
       }
     });
