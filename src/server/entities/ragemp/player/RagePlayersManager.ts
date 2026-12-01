@@ -56,6 +56,8 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
   }
 
   private _init(net: RageNetManager): void {
+    const sessions = new WeakMap<PlayerMp, RagePlayer>();
+    const leaving = new WeakSet<RagePlayer>();
     net.events.onInternal({
       playerJoin: (mpPlayer) => {
         mpPlayer.isExists = (): boolean => mp.players.exists(mpPlayer);
@@ -63,19 +65,27 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
           mpEntity: mpPlayer,
         });
 
+        sessions.set(mpPlayer, player);
         this.registerBaseObject(player);
         net.events.emitInternal(ServerInternalEventName.PlayerConnected, player);
       },
       playerQuit: (mpPlayer, exitType, reason) => {
-        const player = this.findByID(mpPlayer.id);
+        // RAGE may deliver the quit through a different wrapper for the same player.
+        const player = sessions.get(mpPlayer) ?? this.findByID(mpPlayer.id);
         if (!player) {
           console.warn(`[rock-mod] playerQuit for unregistered player ${mpPlayer.id}`);
           return;
         }
 
-        net.events.emitInternal(ServerInternalEventName.PlayerQuit, player, exitType, reason);
-        this.unregisterBaseObject(player);
-        net.events.emitInternal(ServerInternalEventName.PlayerDisconnected, player);
+        if (leaving.has(player)) return;
+        sessions.set(mpPlayer, player);
+        leaving.add(player);
+        try {
+          net.events.emitInternal(ServerInternalEventName.PlayerQuit, player, exitType, reason);
+        } finally {
+          this.unregisterBaseObject(player);
+          net.events.emitInternal(ServerInternalEventName.PlayerDisconnected, player);
+        }
       },
       playerDeath: (mpPlayer, reason, killer) => {
         const player = this.getByID(mpPlayer.id);
