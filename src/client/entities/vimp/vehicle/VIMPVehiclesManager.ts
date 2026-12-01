@@ -7,6 +7,7 @@ import { type IVehicle } from "../../common/vehicle/IVehicle";
 import { type IVehicleCreateOptions, type IVehiclesManager } from "../../common/vehicle/IVehiclesManager";
 import { type IWorldObjectsIterator } from "../../common/worldObject/IWorldObjectsIterator";
 import { VIMPVehicle, type IVIMPNativeVehicle } from "./VIMPVehicle";
+import { VIMPVehicleTuningSync } from "./VIMPVehicleTuningSync";
 
 interface IVIMPVehiclesApi {
   readonly all: IVIMPNativeVehicle[];
@@ -50,9 +51,16 @@ export class VIMPVehiclesManager implements IVehiclesManager {
       this._filter((vehicle) => vehicle.position.isInRange(center, range)),
   };
 
+  private readonly _tuning = new VIMPVehicleTuningSync(
+    (remoteId) => this.findByRemoteID(remoteId) as VIMPVehicle | null,
+  );
+
   public constructor() {
     this._registerLifecycleEvents();
     this.syncWithMpPool();
+    for (const vehicle of this._vehicles.values()) {
+      this._tuning.applyAll(vehicle);
+    }
   }
 
   public create(options: IVehicleCreateOptions): IVehicle {
@@ -201,18 +209,21 @@ export class VIMPVehiclesManager implements IVehiclesManager {
       if (!vimpVehicle) return;
       const vehicle = this._findRegistered(vimpVehicle) ?? this._register(vimpVehicle);
       RockMod.instance.net.events.emitInternal(ClientInternalEventName.EntityDestroyed, vehicle);
+      this._tuning.forget(vehicle);
       this._unregister(vehicle);
     });
 
     eventsApi.on("vehicleStreamIn", (vimpVehicle) => {
       if (!vimpVehicle) return;
       const vehicle = this._register(vimpVehicle);
+      this._tuning.applyAll(vehicle);
       RockMod.instance.net.events.emitInternal(ClientInternalEventName.EntityStreamIn, vehicle);
     });
 
     eventsApi.on("vehicleStreamOut", (vimpVehicle) => {
       if (!vimpVehicle) return;
       const vehicle = this._findRegistered(vimpVehicle) ?? this._register(vimpVehicle);
+      this._tuning.forget(vehicle);
       RockMod.instance.net.events.emitInternal(ClientInternalEventName.EntityStreamOut, vehicle);
     });
   }
