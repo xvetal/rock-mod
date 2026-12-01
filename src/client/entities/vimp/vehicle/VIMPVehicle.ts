@@ -13,6 +13,8 @@ type VimpVehicleWithNumberPlateType = VimpVehicle & {
 };
 
 export class VIMPVehicle implements IVehicle {
+  private static readonly _noModKit = 65535;
+
   public get indicatorMode(): VehicleIndicatorMode {
     throw new Error("Vehicle.indicatorMode is only available on RockSandbox");
   }
@@ -411,11 +413,26 @@ export class VIMPVehicle implements IVehicle {
   }
 
   public setModColor1(paintType: number, color: number, p3: number): void {
+    // Like setMod, needs a mod kit; without one the game ignores the paint.
+    const handle = this.handle;
+    if (handle !== 0 && vimp.natives.vehicle.getVehicleModKit(handle) === VIMPVehicle._noModKit) {
+      vimp.natives.vehicle.setVehicleModKit(handle, 0);
+    }
     this._vimpVehicle.setModColor1(paintType, color, p3);
   }
 
   public setExtraColours(pearlescentColor: number, wheelColor: number): void {
     this._vimpVehicle.setExtraColours(pearlescentColor, wheelColor);
+  }
+
+  public getExtraColours(): { pearlescentColor: number; wheelColor: number } {
+    const handle = this.handle;
+    if (handle === 0 || !vimp.natives.entity.doesEntityExist(handle)) {
+      return { pearlescentColor: 0, wheelColor: 0 };
+    }
+
+    const colours = vimp.natives.vehicle.getVehicleExtraColours(handle);
+    return { pearlescentColor: colours.pearlescentcolor, wheelColor: colours.wheelcolor };
   }
 
   public setHeadlightColor(colorIndex: number): void {

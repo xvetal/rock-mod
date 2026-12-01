@@ -14,9 +14,11 @@ export class MockVehicle extends MockEntity implements IVehicle {
   public get indicatorMode(): VehicleIndicatorMode {
     throw new Error("Vehicle.indicatorMode is only available on RockSandbox");
   }
+
   public get indicatorPhaseOn(): boolean {
     throw new Error("Vehicle.indicatorPhaseOn is only available on RockSandbox");
   }
+
   public setIndicatorMode(mode: VehicleIndicatorMode): void {
     void mode;
     throw new Error("Vehicle.setIndicatorMode is only available on RockSandbox");
@@ -25,6 +27,7 @@ export class MockVehicle extends MockEntity implements IVehicle {
   public get headlightMode(): VehicleHeadlightMode {
     throw new Error("Vehicle.headlightMode is only available on RockSandbox");
   }
+
   public setHeadlightMode(mode: VehicleHeadlightMode): void {
     void mode;
     throw new Error("Vehicle.setHeadlightMode is only available on RockSandbox");
@@ -61,6 +64,10 @@ export class MockVehicle extends MockEntity implements IVehicle {
   private _windowTint: number;
 
   private _wheelType: number;
+
+  private _pearlescentColor = 0;
+
+  private _wheelColor = 0;
 
   private _plateType: number;
 
@@ -122,6 +129,14 @@ export class MockVehicle extends MockEntity implements IVehicle {
 
   public get wheelType(): number {
     return this._wheelType;
+  }
+
+  public get pearlescentColor(): number {
+    return this._pearlescentColor;
+  }
+
+  public get wheelColor(): number {
+    return this._wheelColor;
   }
 
   public get plateType(): number {
@@ -222,6 +237,14 @@ export class MockVehicle extends MockEntity implements IVehicle {
 
   public setWheelType(wheelType: number): void {
     this._wheelType = wheelType;
+  }
+
+  public setPearlescentColor(colorIndex: number): void {
+    this._pearlescentColor = colorIndex;
+  }
+
+  public setWheelColor(colorIndex: number): void {
+    this._wheelColor = colorIndex;
   }
 
   public setPlateType(plateType: number): void {
