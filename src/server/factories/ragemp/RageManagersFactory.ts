@@ -55,6 +55,7 @@ export class RageManagersFactory implements IManagersFactory {
 
   public createCapabilities(): IServerCapabilities {
     return Object.freeze({
+      peds: Object.freeze({ dynamic: true, controller: true, controllerChange: false }),
       combat: Object.freeze({
         weaponAmmo: true,
         weaponClip: false,

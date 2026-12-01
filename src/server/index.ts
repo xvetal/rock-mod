@@ -30,6 +30,7 @@ export { type IWeaponDamageProfile as IRockModWeaponDamageProfile } from "./enti
 export {
   type IServerCapabilities as IRockModServerCapabilities,
   type IServerCombatCapabilities as IRockModServerCombatCapabilities,
+  type IServerPedCapabilities as IRockModServerPedCapabilities,
 } from "./capabilities/ICapabilities";
 export {
   type IPlayerDamageRequest as IRockModPlayerDamageRequest,

@@ -170,6 +170,7 @@ export class RageManagersFactory implements IManagersFactory {
         weaponShot: true,
         damageEvents: true,
       }),
+      peds: Object.freeze({ controllerChange: true }),
     });
   }
 }

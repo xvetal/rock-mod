@@ -1,4 +1,4 @@
-import { type IBaseObject, type IEntity, type IPlayer, type IVehicle } from "@RockMod/client/entities";
+import { type IBaseObject, type IEntity, type IPed, type IPlayer, type IVehicle } from "@RockMod/client/entities";
 import { type IVector3D } from "@shared/common/utils";
 
 export enum ClientInternalEventName {
@@ -20,6 +20,7 @@ export enum ClientInternalEventName {
   Render = "rm::render",
   Click = "rm::click",
   SyncedMetaChange = "rm::syncedMetaChange",
+  PedControllerChange = "rm::pedControllerChange",
 }
 
 export interface IClickOptions {
@@ -76,5 +77,11 @@ export interface IClientInternalEvents {
     key: string,
     value: unknown,
     oldValue: unknown,
+  ) => void;
+  /** Fires only with `capabilities.peds.controllerChange`, for any player's change, not only the local one. */
+  [ClientInternalEventName.PedControllerChange]: (
+    ped: IPed,
+    controller: IPlayer | null,
+    isLocalController: boolean,
   ) => void;
 }

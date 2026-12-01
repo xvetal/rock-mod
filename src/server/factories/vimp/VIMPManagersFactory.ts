@@ -56,6 +56,7 @@ export class VIMPManagersFactory implements IManagersFactory {
 
   public createCapabilities(): IServerCapabilities {
     return Object.freeze({
+      peds: Object.freeze({ dynamic: false, controller: false, controllerChange: false }),
       get combat(): IServerCombatCapabilities | null {
         return getVIMPCombatCapabilities();
       },

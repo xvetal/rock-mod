@@ -1,4 +1,4 @@
-import { type IBaseObject, type IColshape, type IPlayer, type IVehicle } from "../../../entities";
+import { type IBaseObject, type IColshape, type IPed, type IPlayer, type IVehicle } from "../../../entities";
 import { type IVector3D } from "../../../../shared/common/utils/math/Vectors";
 
 /** Frozen final values in SDK coordinates, supplied by platforms with historical exit state. */
@@ -115,6 +115,7 @@ export enum ServerInternalEventName {
   PlayerDimensionChange = "rm::playerDimensionChange",
   EntityCreated = "rm::entityCreated",
   EntityDestroyed = "rm::entityDestroyed",
+  PedControllerChange = "rm::pedControllerChange",
 }
 
 export interface IServerInternalEvents {
@@ -163,4 +164,10 @@ export interface IServerInternalEvents {
   ) => void;
   [ServerInternalEventName.EntityCreated]: (object: IBaseObject) => void;
   [ServerInternalEventName.EntityDestroyed]: (object: IBaseObject) => void;
+  /** Fires only on platforms with `capabilities.peds.controllerChange`. */
+  [ServerInternalEventName.PedControllerChange]: (
+    ped: IPed,
+    controller: IPlayer | null,
+    oldController: IPlayer | null,
+  ) => void;
 }

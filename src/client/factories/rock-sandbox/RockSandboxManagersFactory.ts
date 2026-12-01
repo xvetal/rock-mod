@@ -170,6 +170,7 @@ export class RockSandboxManagersFactory implements IManagersFactory {
         weaponShot: true,
         damageEvents: false,
       }),
+      peds: Object.freeze({ controllerChange: false }),
     });
   }
 }

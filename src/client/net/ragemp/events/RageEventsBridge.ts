@@ -1,6 +1,12 @@
 import { ClientInternalEventName } from "@RockMod/client/net/common/events/types";
 import { RockMod } from "@RockMod/client/RockMod";
-import { type IEntity, type IEntityPoolRouter, type IPlayer, type IVehicle } from "@RockMod/client/entities/common";
+import {
+  type IEntity,
+  type IEntityPoolRouter,
+  type IPed,
+  type IPlayer,
+  type IVehicle,
+} from "@RockMod/client/entities/common";
 import { type IEventsBridge } from "@RockMod/client/net/common/events/IEventsBridge";
 import { ServerToClientEventName } from "@shared/net/common/events/types";
 import { type IEventsManager } from "@RockMod/client/net/common/events/IEventsManager";
@@ -158,6 +164,26 @@ export class RageEventsBridge implements IEventsBridge {
         return cancelled;
       },
 
+      entityControllerChange: (mpEntity, newController) => {
+        if (!mpEntity || (mpEntity.type as string) !== "ped") {
+          return;
+        }
+
+        const ped = this._resolveOrRegisterEntity(mpEntity) as IPed | null;
+        if (!ped) {
+          return;
+        }
+
+        const mpController = (newController as PlayerMp | null | undefined) ?? null;
+        const controller = mpController ? this._resolveOrRegisterPlayer(mpController) : null;
+        this._events.emitInternal(
+          ClientInternalEventName.PedControllerChange,
+          ped,
+          controller,
+          mpController !== null && this._isLocalPlayer(mpController),
+        );
+      },
+
       browserDomReady: () => {
         this._events.emitInternal(ClientInternalEventName.BrowserDomReady);
       },
@@ -221,6 +247,11 @@ export class RageEventsBridge implements IEventsBridge {
 
   private _resolveOrRegisterEntity(mpEntity: EntityMp | null | undefined): IEntity | null {
     return this._entityPoolRouter.resolveFromMp(mpEntity) ?? this._entityPoolRouter.registerFromMp(mpEntity);
+  }
+
+  private _isLocalPlayer(mpPlayer: PlayerMp): boolean {
+    const local = mp.players.local;
+    return mpPlayer === local || mpPlayer.remoteId === local.remoteId;
   }
 
   private _resolveOrRegisterPlayer(mpPlayer: PlayerMp | null | undefined): IPlayer | null {

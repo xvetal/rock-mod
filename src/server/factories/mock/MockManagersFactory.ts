@@ -55,6 +55,7 @@ export class MockManagersFactory implements IManagersFactory {
 
   public createCapabilities(): IServerCapabilities {
     return Object.freeze({
+      peds: Object.freeze({ dynamic: false, controller: false, controllerChange: false }),
       combat: Object.freeze({
         weaponAmmo: true,
         weaponClip: false,
