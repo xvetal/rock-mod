@@ -26,6 +26,12 @@ export interface IVIMPPlayerOptions {
 }
 
 export class VIMPPlayer extends VIMPEntity implements IPlayer {
+  private static readonly _frozenMeta = "rockMod:frozen";
+
+  private static readonly _collisionDisabledMeta = "rockMod:collisionDisabled";
+
+  private static readonly _noPlayerCollisionMeta = "rockMod:noPlayerCollision";
+
   private readonly _vimpPlayer: VimpPlayer;
 
   public override get id(): number {
@@ -94,20 +100,21 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     throw new Error("Not implemented: VIMPPlayer.setClientTransformEnabled");
   }
 
+  // VIMP has no server API for these; the client adapter applies the `rockMod:*` player meta with natives.
   public get collisionEnabled(): boolean {
-    throw new Error("Not implemented: VIMPPlayer.collisionEnabled");
+    return !this._vimpPlayer.hasStreamSyncedMeta(VIMPPlayer._collisionDisabledMeta);
   }
 
-  public setCollision(_enabled: boolean, _keepPhysics: boolean): void {
-    throw new Error("Not implemented: VIMPPlayer.setCollision");
+  public setCollision(enabled: boolean, keepPhysics: boolean): void {
+    this._setControlMeta(VIMPPlayer._collisionDisabledMeta, enabled ? null : { keepPhysics: keepPhysics === true });
   }
 
   public get frozen(): boolean {
-    throw new Error("Not implemented: VIMPPlayer.frozen");
+    return this._vimpPlayer.hasStreamSyncedMeta(VIMPPlayer._frozenMeta);
   }
 
-  public freezePosition(_frozen: boolean): void {
-    throw new Error("Not implemented: VIMPPlayer.freezePosition");
+  public freezePosition(frozen: boolean): void {
+    this._setControlMeta(VIMPPlayer._frozenMeta, frozen ? true : null);
   }
 
   public get invincible(): boolean {
@@ -133,11 +140,11 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
   }
 
   public get collisionWithPlayers(): boolean {
-    throw new Error("Not implemented: VIMPPlayer.collisionWithPlayers");
+    return !this._vimpPlayer.hasStreamSyncedMeta(VIMPPlayer._noPlayerCollisionMeta);
   }
 
-  public setCollisionWithPlayers(_enabled: boolean): void {
-    throw new Error("Not implemented: VIMPPlayer.setCollisionWithPlayers");
+  public setCollisionWithPlayers(enabled: boolean): void {
+    this._setControlMeta(VIMPPlayer._noPlayerCollisionMeta, enabled ? null : true);
   }
 
   public get isDead(): boolean {
@@ -385,5 +392,14 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
 
   public removeFromVehicle(): void {
     this._vimpPlayer.removeFromVehicle();
+  }
+
+  // The default state carries no key, so a player without overrides sends no meta at all.
+  private _setControlMeta(key: string, value: unknown): void {
+    if (value !== null) {
+      this._vimpPlayer.setStreamSyncedMeta(key, value);
+    } else if (this._vimpPlayer.hasStreamSyncedMeta(key)) {
+      this._vimpPlayer.deleteStreamSyncedMeta(key);
+    }
   }
 }

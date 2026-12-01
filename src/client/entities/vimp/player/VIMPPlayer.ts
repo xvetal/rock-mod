@@ -6,6 +6,7 @@ import { type IBaseObject } from "../../common/baseObject/IBaseObject";
 import { type IPlayer } from "../../common/player/IPlayer";
 import { type IVehicle } from "../../common/vehicle/IVehicle";
 import { type IVector3D, Vector3D } from "@shared/common/utils";
+import { localClientControl } from "./VIMPPlayerControlSync";
 
 const ZERO_VECTOR: IVector3D = new Vector3D(0, 0, 0);
 const PED_HEALTH_OFFSET = 100;
@@ -161,11 +162,18 @@ export class VIMPPlayer implements IPlayer {
   }
 
   public freezePosition(freeze: boolean): void {
-    this._getNativePlayer()?.freezePosition(freeze);
+    const player = this._getNativePlayer();
+    if (player?.isLocal) localClientControl.frozen = freeze;
+    player?.freezePosition(freeze);
   }
 
   public setCollision(collision: boolean, keepPhysics: boolean): void {
-    this._getNativePlayer()?.setCollision(collision, keepPhysics);
+    const player = this._getNativePlayer();
+    if (player?.isLocal) {
+      localClientControl.collisionDisabled = !collision;
+      localClientControl.keepPhysics = keepPhysics;
+    }
+    player?.setCollision(collision, keepPhysics);
   }
 
   public setInvincible(invincible: boolean): void {
