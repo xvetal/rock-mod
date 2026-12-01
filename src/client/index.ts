@@ -23,6 +23,7 @@ export { type IIncomingDamageEvent as IRockModIncomingDamageEvent } from "./net/
 export {
   type IClientCapabilities as IRockModClientCapabilities,
   type IClientCombatCapabilities as IRockModClientCombatCapabilities,
+  type IClientPedCapabilities as IRockModClientPedCapabilities,
 } from "./capabilities/ICapabilities";
 export * from "./game";
 export * from "./console";

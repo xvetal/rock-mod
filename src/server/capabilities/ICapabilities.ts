@@ -26,7 +26,18 @@ export interface IServerCombatCapabilities {
   readonly weaponShotCheck: boolean;
 }
 
+/** Client-controlled peds. Where a flag is `false` the option is ignored and the methods are no-ops. */
+export interface IServerPedCapabilities {
+  /** `IPedCreateOptions.dynamic` creates a ped simulated by a controller client. */
+  readonly dynamic: boolean;
+  /** `IPed.controller` / `setController` work. */
+  readonly controller: boolean;
+  /** `rm::pedControllerChange` fires on the server; without it the event never fires. */
+  readonly controllerChange: boolean;
+}
+
 export interface IServerCapabilities {
+  readonly peds: IServerPedCapabilities;
   /**
    * `null` while not yet known: on VIMP the combat API is read from a player object, so it is
    * known from the first `rm::playerConnected` on. Other platforms never return `null`.

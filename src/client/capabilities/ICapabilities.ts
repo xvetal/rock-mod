@@ -10,6 +10,13 @@ export interface IClientCombatCapabilities {
   readonly damageEvents: boolean;
 }
 
+/** Client-controlled peds, see the server `capabilities.peds`. */
+export interface IClientPedCapabilities {
+  /** `rm::pedControllerChange` fires; without it the event never fires. */
+  readonly controllerChange: boolean;
+}
+
 export interface IClientCapabilities {
   readonly combat: IClientCombatCapabilities;
+  readonly peds: IClientPedCapabilities;
 }

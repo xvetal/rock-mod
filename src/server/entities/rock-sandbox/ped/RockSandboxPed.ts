@@ -1,4 +1,5 @@
 import { type IPed } from "../../common/ped/IPed";
+import { type IPlayer } from "../../common/player/IPlayer";
 import { RockSandboxEntity } from "../entity/RockSandboxEntity";
 import { type RockSandboxPed as NativePed } from "@rock-sandbox/types/server";
 import { BaseObjectType } from "../../../../shared";
@@ -39,6 +40,11 @@ export class RockSandboxPed extends RockSandboxEntity implements IPed {
     return new Vector3D(x, -z, y);
   }
 
+  // Sandbox peds have no controller link.
+  public get controller(): IPlayer | null {
+    return null;
+  }
+
   public override setModel(value: string): void {
     this._nativePed.setModel(value);
   }
@@ -61,6 +67,10 @@ export class RockSandboxPed extends RockSandboxEntity implements IPed {
 
   public override setNetData(name: string, value: unknown): void {
     this._nativePed.setNetData(name, value);
+  }
+
+  public setController(_player: IPlayer | null): boolean {
+    return false;
   }
 
   public override destroy(): void {

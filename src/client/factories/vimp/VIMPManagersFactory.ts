@@ -252,6 +252,7 @@ export class VIMPManagersFactory implements IManagersFactory {
       weaponShot: false,
       damageEvents: false,
     });
-    return Object.freeze({ combat });
+    const peds = Object.freeze({ controllerChange: false });
+    return Object.freeze({ combat, peds });
   }
 }

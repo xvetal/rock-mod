@@ -1,5 +1,6 @@
 import { VIMPEntity } from "../entity/VIMPEntity";
 import { type IPed } from "../../common/ped/IPed";
+import { type IPlayer } from "../../common/player/IPlayer";
 import { BaseObjectType } from "../../../../shared";
 import { type IVector3D, Vector3D } from "../../../../shared/common/utils/math/Vectors";
 import { MathClamp } from "../../../../shared/common/utils/math/Math";
@@ -58,6 +59,11 @@ export class VIMPPed extends VIMPEntity implements IPed {
     return this._vimpPed.armour;
   }
 
+  // VIMP peds have no controller link: the server simulates them.
+  public get controller(): IPlayer | null {
+    return null;
+  }
+
   protected override get vimpMeta(): VimpPed {
     return this._vimpPed;
   }
@@ -102,5 +108,9 @@ export class VIMPPed extends VIMPEntity implements IPed {
 
   public setArmour(value: number): void {
     this._vimpPed.armour = MathClamp(value, 0, 100);
+  }
+
+  public setController(_player: IPlayer | null): boolean {
+    return false;
   }
 }
