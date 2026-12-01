@@ -14,9 +14,11 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
   public get indicatorMode(): VehicleIndicatorMode {
     return this._nativeVehicle.indicatorMode;
   }
+
   public get indicatorPhaseOn(): boolean {
     return this._nativeVehicle.indicatorPhaseOn;
   }
+
   public setIndicatorMode(mode: VehicleIndicatorMode): void {
     this._nativeVehicle.setIndicatorMode(mode);
   }
@@ -24,6 +26,7 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
   public get headlightMode(): VehicleHeadlightMode {
     return this._nativeVehicle.headlightMode;
   }
+
   public setHeadlightMode(mode: VehicleHeadlightMode): void {
     this._nativeVehicle.setHeadlightMode(mode);
   }
@@ -189,6 +192,14 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
 
   public setWheelType(_wheelType: number): void {
     return rockSandboxNotImplemented("server", "RockSandboxVehicle.setWheelType");
+  }
+
+  public setPearlescentColor(_colorIndex: number): void {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.setPearlescentColor");
+  }
+
+  public setWheelColor(_colorIndex: number): void {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.setWheelColor");
   }
 
   public setPlateType(_plateType: number): void {
