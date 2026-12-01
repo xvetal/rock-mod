@@ -194,6 +194,10 @@ export class VIMPBlipsManager implements IBlipsManager {
       this._unregister(blip);
     });
 
+    vimp.on("blipUpdated", (vimpBlip: VimpBlip, fields: readonly string[]) => {
+      this._findRegistered(vimpBlip)?.onServerUpdate(fields);
+    });
+
     vimp.on("blipStreamIn", (vimpBlip: VimpBlip | null) => {
       if (!vimpBlip) return;
       const blip = this._register(vimpBlip);
