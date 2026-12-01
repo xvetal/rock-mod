@@ -8,22 +8,25 @@ const notImplemented = (memberName: string): never => {
   throw new Error(`VIMPBlip.${memberName}: not implemented`);
 };
 
-// Свойства метки VIMP только для чтения: внешний вид меняем нативами по handle и помним заданное для геттеров
+// The runtime setters are available ahead of the version in the dependency lockfile.
+type LocalBlip = VimpBlip & {
+  setPosition(position: IVector3D): boolean;
+  setSprite(value: number): boolean;
+  setColor(value: number): boolean;
+  setAlpha(value: number): boolean;
+  setRotation(value: number): boolean;
+  setShowHeadingIndicator(value: boolean): boolean;
+};
+
+const styleSetters = { sprite: "setSprite", color: "setColor", alpha: "setAlpha", rotation: "setRotation" } as const;
+type Style = keyof typeof styleSetters;
+
 export class VIMPBlip implements IBlip {
   private _destroyed = false;
 
-  private _sprite: number | null = null;
+  private readonly _style: Partial<Record<Style, { base: number; value: number }>> = {};
 
-  private _color: number | null = null;
-
-  private _alpha: number | null = null;
-
-  private _rotation: number | null = null;
-
-  private _position: Vector3D | null = null;
-
-  /** VIMP position at the moment of the last setPosition: when VIMP moves the blip itself, its value wins again. */
-  private _positionBase: IVector3D | null = null;
+  private _moved: { base: VimpBlip["position"]; position: Vector3D } | null = null;
 
   private _headingIndicator: boolean | null = null;
 
@@ -60,12 +63,8 @@ export class VIMPBlip implements IBlip {
   }
 
   public get position(): Vector3D {
-    const { x, y, z } = this._vimpBlip.position;
-    const base = this._positionBase;
-    if (this._position && base && base.x === x && base.y === y && base.z === z) return this._position;
-    this._position = null;
-    this._positionBase = null;
-    return new Vector3D(x, y, z);
+    const pos = this._remotePosition() ?? this._vimpBlip.position;
+    return new Vector3D(pos.x, pos.y, pos.z);
   }
 
   public get dimension(): number {
@@ -73,10 +72,14 @@ export class VIMPBlip implements IBlip {
   }
 
   public setPosition(value: IVector3D): void {
-    const { x, y, z } = this._vimpBlip.position;
-    this._positionBase = new Vector3D(x, y, z);
-    this._position = new Vector3D(value.x, value.y, value.z);
-    this._withHandle((handle) => vimp.natives.hud.setBlipCoords(handle, value.x, value.y, value.z));
+    if (!this.isExists) return;
+    if (this.remoteId === null) {
+      (this._vimpBlip as LocalBlip).setPosition(value);
+      return;
+    }
+    const position = new Vector3D(value.x, value.y, value.z);
+    this._moved = { base: this._vimpBlip.position, position };
+    if (this.handle) vimp.natives.hud.setBlipCoords(this.handle, position.x, position.y, position.z);
   }
 
   public setDimension(_value: number): void {
@@ -100,15 +103,15 @@ export class VIMPBlip implements IBlip {
   }
 
   public get sprite(): IBlipSprite {
-    return (this._sprite ?? this._vimpBlip.sprite) as IBlipSprite;
+    return (this._remoteStyle("sprite") ?? this._vimpBlip.sprite) as IBlipSprite;
   }
 
   public get color(): number {
-    return this._color ?? this._vimpBlip.color;
+    return this._remoteStyle("color") ?? this._vimpBlip.color;
   }
 
   public get alpha(): number {
-    return this._alpha ?? this._vimpBlip.alpha;
+    return this._remoteStyle("alpha") ?? this._vimpBlip.alpha;
   }
 
   public get scale(): number {
@@ -128,7 +131,7 @@ export class VIMPBlip implements IBlip {
   }
 
   public get rotation(): number {
-    return this._rotation ?? this._vimpBlip.rotation;
+    return this._remoteStyle("rotation") ?? this._vimpBlip.rotation;
   }
 
   public getVariable(name: string): unknown | null {
@@ -169,47 +172,118 @@ export class VIMPBlip implements IBlip {
   }
 
   public setSprite(value: IBlipSprite): void {
-    this._sprite = value as number;
-    this._withHandle((handle) => vimp.natives.hud.setBlipSprite(handle, value as number));
+    this._setStyle("sprite", value);
   }
 
   public setColor(value: IBlipColor): void {
-    this._color = value as number;
-    this._withHandle((handle) => vimp.natives.hud.setBlipColour(handle, value as number));
+    this._setStyle("color", value);
   }
 
   public setAlpha(value: number): void {
-    this._alpha = value;
-    this._withHandle((handle) => vimp.natives.hud.setBlipAlpha(handle, value));
+    if (Number.isFinite(value)) this._setStyle("alpha", Math.max(0, Math.min(255, Math.trunc(value))));
   }
 
   public setShowHeadingIndicator(value: boolean): void {
+    if (!this.isExists) return;
+    if (this.remoteId === null) {
+      (this._vimpBlip as LocalBlip).setShowHeadingIndicator(value);
+      return;
+    }
     this._headingIndicator = value;
-    this._withHandle((handle) => vimp.natives.hud.showHeadingIndicatorOnBlip(handle, value));
+    if (this.handle) vimp.natives.hud.showHeadingIndicatorOnBlip(this.handle, value);
   }
 
   public setRotation(value: number): void {
-    this._rotation = value;
-    this._withHandle((handle) => vimp.natives.hud.setBlipRotation(handle, Math.round(value)));
+    if (Number.isFinite(value)) this._setStyle("rotation", Math.round(value));
   }
 
-  /** Re-applies what was set while the blip had no map handle; called when the blip streams in. */
-  public reapply(): void {
-    this._withHandle((handle) => {
-      const hud = vimp.natives.hud;
-      if (this._position) hud.setBlipCoords(handle, this._position.x, this._position.y, this._position.z);
-      if (this._sprite !== null) hud.setBlipSprite(handle, this._sprite);
-      if (this._color !== null) hud.setBlipColour(handle, this._color);
-      if (this._alpha !== null) hud.setBlipAlpha(handle, this._alpha);
-      if (this._rotation !== null) hud.setBlipRotation(handle, Math.round(this._rotation));
-      if (this._headingIndicator !== null) hud.showHeadingIndicatorOnBlip(handle, this._headingIndicator);
-    });
-  }
-
-  // Метка ещё не на карте (handle 0) или уже уничтожена — менять нечего
-  private _withHandle(apply: (handle: number) => void): void {
+  private _setStyle(key: Style, value: number): void {
     if (!this.isExists) return;
-    const handle = this._vimpBlip.handle;
-    if (handle) apply(handle);
+    if (this.remoteId === null) {
+      (this._vimpBlip as LocalBlip)[styleSetters[key]](value);
+      return;
+    }
+    this._style[key] = { base: this._vimpBlip[key], value };
+    if (this.handle) this._drawStyle(this.handle, key, value);
+  }
+
+  private _remoteStyle(key: Style): number | undefined {
+    const saved = this._style[key];
+    if (saved && saved.base !== this._vimpBlip[key]) {
+      delete this._style[key];
+      return undefined;
+    }
+    return saved?.value;
+  }
+
+  private _remotePosition(): Vector3D | undefined {
+    if (!this._moved) return undefined;
+    const { base } = this._moved;
+    const { x, y, z } = this._vimpBlip.position;
+    if (base.x === x && base.y === y && base.z === z) return this._moved.position;
+    this._moved = null;
+    return undefined;
+  }
+
+  private _drawStyle(handle: number, key: Style, value: number): void {
+    const hud = vimp.natives.hud;
+    switch (key) {
+      case "sprite":
+        hud.setBlipSprite(handle, value);
+        this._restoreSpriteAppearance(handle);
+        break;
+      case "color":
+        hud.setBlipColour(handle, value);
+        break;
+      case "alpha":
+        hud.setBlipAlpha(handle, value);
+        break;
+      case "rotation":
+        hud.setBlipRotation(handle, value);
+        break;
+    }
+  }
+
+  private _restoreSpriteAppearance(handle: number): void {
+    const hud = vimp.natives.hud;
+    hud.setBlipColour(handle, this.color);
+    hud.setBlipAlpha(handle, this.alpha);
+    hud.setBlipScale(handle, this.scale);
+    hud.setBlipAsShortRange(handle, this.shortRange);
+    if (this._remoteStyle("rotation") !== undefined || this.rotation !== 0) hud.setBlipRotation(handle, this.rotation);
+    if (this.name) {
+      hud.beginTextCommandSetBlipName("STRING");
+      hud.addTextComponentSubstringPlayerName(this.name.replace(/\0/g, " "));
+      hud.endTextCommandSetBlipName(handle);
+    }
+    if (this._headingIndicator !== null) hud.showHeadingIndicatorOnBlip(handle, this._headingIndicator);
+  }
+
+  public onServerUpdate(fields: readonly string[]): void {
+    for (const field of fields) {
+      if (field === "position") this._moved = null;
+      if (field === "sprite" || field === "color" || field === "alpha" || field === "rotation")
+        delete this._style[field];
+    }
+    if (fields.includes("sprite") && this.isExists && this.handle) this._restoreSpriteAppearance(this.handle);
+  }
+
+  /** Restores client overrides that still match the server state after stream-in. */
+  public reapply(): void {
+    const handle = this.handle;
+    if (!this.isExists || this.remoteId === null || !handle) return;
+    const hud = vimp.natives.hud;
+    const moved = this._remotePosition();
+    if (moved) hud.setBlipCoords(handle, moved.x, moved.y, moved.z);
+    const sprite = this._remoteStyle("sprite");
+    if (sprite !== undefined) {
+      this._drawStyle(handle, "sprite", sprite);
+      return;
+    }
+    for (const key of ["color", "alpha", "rotation"] as const) {
+      const value = this._remoteStyle(key);
+      if (value !== undefined) this._drawStyle(handle, key, value);
+    }
+    if (this._headingIndicator !== null) hud.showHeadingIndicatorOnBlip(handle, this._headingIndicator);
   }
 }
