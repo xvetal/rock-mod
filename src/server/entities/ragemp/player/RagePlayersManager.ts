@@ -10,6 +10,7 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
   public constructor(net: RageNetManager) {
     super({
       baseObjectsType: "player",
+      ownsRemoval: true,
     });
     this._init(net);
   }
@@ -66,7 +67,11 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
         net.events.emitInternal(ServerInternalEventName.PlayerConnected, player);
       },
       playerQuit: (mpPlayer, exitType, reason) => {
-        const player = this.getByID(mpPlayer.id);
+        const player = this.findByID(mpPlayer.id);
+        if (!player) {
+          console.warn(`[rock-mod] playerQuit for unregistered player ${mpPlayer.id}`);
+          return;
+        }
 
         net.events.emitInternal(ServerInternalEventName.PlayerQuit, player, exitType, reason);
         this.unregisterBaseObject(player);

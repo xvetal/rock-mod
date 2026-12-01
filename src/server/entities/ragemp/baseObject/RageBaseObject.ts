@@ -38,6 +38,10 @@ export abstract class RageBaseObject<T extends EntityMp = EntityMp> implements I
     this._mpEntity = options.mpEntity;
   }
 
+  public isSameEntity(mpEntity: EntityMp): boolean {
+    return this._mpEntity === mpEntity;
+  }
+
   public destroy(): void {
     this._mpEntity.destroy();
 
