@@ -11,12 +11,17 @@ export class RageObject extends RageEntity<ObjectMp> implements IObject {
 
   // The synced position of an attached object stays where it was attached; read the game while streamed.
   public override get position(): Vector3D {
-    if (!(typeof this.handle === "number" && this.handle > 0)) {
-      return super.position;
+    try {
+      if (this._hasValidHandle() && this.mpEntity.doesExist()) {
+        const pos = this.mpEntity.getCoords(true);
+        if (pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) && Number.isFinite(pos.z)) {
+          return new Vector3D(pos.x, pos.y, pos.z);
+        }
+      }
+    } catch {
+      // The game can release the handle during stream-out.
     }
-
-    const { x, y, z } = this.mpEntity.getCoords(true);
-    return new Vector3D(x, y, z);
+    return super.position;
   }
 
   public attachTo(
