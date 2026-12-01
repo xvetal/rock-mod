@@ -198,12 +198,17 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
     this._vimpVehicle.lockState = value ? 2 : 1;
   }
 
+  // A palette colour replaces the custom one.
   public setPrimaryColor(value: number): void {
     this._vimpVehicle.primaryColor = value;
+    this._customPrimaryColor = new RGBA(0, 0, 0);
+    this._setCompatibilityMeta(VIMPVehicle._customPrimaryColorMeta, null);
   }
 
   public setSecondaryColor(value: number): void {
     this._vimpVehicle.secondaryColor = value;
+    this._customSecondaryColor = new RGBA(0, 0, 0);
+    this._setCompatibilityMeta(VIMPVehicle._customSecondaryColorMeta, null);
   }
 
   public setCustomPrimaryColor(value: IRGBA): void {
