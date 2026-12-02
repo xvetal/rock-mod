@@ -28,6 +28,10 @@ export class RockSandboxBlip extends RockSandboxWorldObject implements IBlip {
     return rockSandboxNotImplemented("client", "RockSandboxBlip.shortRange");
   }
 
+  public setName(_value: string): void {
+    return rockSandboxNotImplemented("client", "RockSandboxBlip.setName");
+  }
+
   public setSprite(_value: IBlipSprite): void {
     return rockSandboxNotImplemented("client", "RockSandboxBlip.setSprite");
   }

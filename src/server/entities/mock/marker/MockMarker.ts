@@ -58,6 +58,10 @@ export class MockMarker extends MockWorldObject implements IMarker {
     this._rotation = rotation;
   }
 
+  public setType(value: IMarkerType): void {
+    this._markerType = value;
+  }
+
   public setVisible(value: boolean): void {
     this._visible = value;
   }

@@ -43,6 +43,10 @@ export class RockSandboxVehiclesManager extends RockSandboxEntitiesManager<IVehi
     return rockSandboxNotImplemented("client", "RockSandboxVehiclesManager.create");
   }
 
+  public findByHandle(_handle: number): IVehicle | null {
+    return rockSandboxNotImplemented("client", "RockSandboxVehiclesManager.findByHandle");
+  }
+
   public getDisplayNameFromVehicleModel(_modelHash: number): string {
     return getRockSandbox().vehicles.getModelName(_modelHash);
   }

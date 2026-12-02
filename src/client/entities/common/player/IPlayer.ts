@@ -77,4 +77,19 @@ export interface IPlayer extends IEntity {
   tryGetBoneCoords(boneId: number, offsetX: number, offsetY: number, offsetZ: number): IVector3D | null;
 
   setNoCollision(otherHandle: number, thisFrameOnly: boolean): void;
+
+  /** Resolves `true` once the player's ped has a game handle (local or streamed in), `false` after `timeoutMs`. */
+  whenReady(timeoutMs?: number): Promise<boolean>;
+  /** Setters below are no-ops while the ped has no handle. */
+  setVelocity(x: number, y: number, z: number): void;
+  /** Overrides the idle facial animation of the ped's own facial dictionary; `null` clears it. */
+  setFacialIdleAnim(animName: string | null): void;
+  setCanHeadIk(canHeadIk: boolean): void;
+  setCanPlayAmbientAnims(canPlay: boolean): void;
+  clearLookAt(): void;
+
+  getComponentDrawable(componentId: number): number;
+  getComponentTexture(componentId: number): number;
+  getPropDrawable(propId: number): number;
+  getPropTexture(propId: number): number;
 }

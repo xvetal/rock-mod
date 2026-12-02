@@ -5,6 +5,7 @@ import { BaseObjectType } from "@shared/entities";
 import { type IRGB, type IVector3D, Vector3D } from "@shared/common/utils";
 import { type IBaseObject } from "../../common/baseObject/IBaseObject";
 import { type ILightState, type IVehicle } from "../../common/vehicle/IVehicle";
+import { VEHICLE_INDICATOR_MODES, VEHICLE_STATE_META } from "@shared/internal/vehicleStateMeta";
 
 export type IVIMPNativeVehicle = VimpVehicle;
 
@@ -16,7 +17,8 @@ export class VIMPVehicle implements IVehicle {
   private static readonly _noModKit = 65535;
 
   public get indicatorMode(): VehicleIndicatorMode {
-    throw new Error("Vehicle.indicatorMode is only available on RockSandbox");
+    const mode = this.getSyncedMeta(VEHICLE_STATE_META.indicatorMode) as VehicleIndicatorMode | undefined;
+    return mode !== undefined && VEHICLE_INDICATOR_MODES.includes(mode) ? mode : "off";
   }
 
   public get indicatorPhaseOn(): boolean {
@@ -296,6 +298,18 @@ export class VIMPVehicle implements IVehicle {
     return this._vimpVehicle.isEngineRunning;
   }
 
+  public get syncedEngineOn(): boolean {
+    return this.getSyncedMeta(VEHICLE_STATE_META.engineOn) === true;
+  }
+
+  /** Game indicator lights; the server-side mode is applied through the tuning sync. */
+  public applyIndicatorLights(left: boolean, right: boolean): void {
+    const handle = this._streamedHandle();
+    if (!handle) return;
+    vimp.natives.vehicle.setVehicleIndicatorLights(handle, 1, left);
+    vimp.natives.vehicle.setVehicleIndicatorLights(handle, 0, right);
+  }
+
   public setEngineOn(toggle: boolean, instantly: boolean, otherwise: boolean): void {
     this._vimpVehicle.setEngineOn(toggle, instantly, otherwise);
   }
@@ -378,6 +392,116 @@ export class VIMPVehicle implements IVehicle {
 
   public setDoorShut(doorIndex: number, instantly: boolean): void {
     this._vimpVehicle.setDoorShut(doorIndex, instantly);
+  }
+
+  public setDoorBroken(doorIndex: number, deleteDoor: boolean): void {
+    const handle = this._streamedHandle();
+    if (handle) vimp.natives.vehicle.setVehicleDoorBroken(handle, doorIndex, deleteDoor);
+  }
+
+  public setLightsMode(mode: number): void {
+    const handle = this._streamedHandle();
+    if (handle) vimp.natives.vehicle.setVehicleLights(handle, mode);
+  }
+
+  public setSiren(toggle: boolean): void {
+    const handle = this._streamedHandle();
+    if (handle) vimp.natives.vehicle.setVehicleSiren(handle, toggle);
+  }
+
+  public isExtraEnabled(extraId: number): boolean {
+    const handle = this._streamedHandle();
+    return handle ? Boolean(vimp.natives.vehicle.isVehicleExtraTurnedOn(handle, extraId)) : false;
+  }
+
+  public setExtraEnabled(extraId: number, enabled: boolean): void {
+    const handle = this._streamedHandle();
+    if (handle) vimp.natives.vehicle.setVehicleExtra(handle, extraId, !enabled);
+  }
+
+  public setDirtLevel(level: number): void {
+    const handle = this._streamedHandle();
+    if (handle) vimp.natives.vehicle.setVehicleDirtLevel(handle, level);
+  }
+
+  public setTyreBurst(tyreIndex: number, onRim: boolean, damage: number): void {
+    const handle = this._streamedHandle();
+    if (handle) vimp.natives.vehicle.setVehicleTyreBurst(handle, tyreIndex, onRim, damage);
+  }
+
+  public applyDamage(offset: IVector3D, damage: number, radius: number, focusOnModel: boolean): void {
+    const handle = this._streamedHandle();
+    if (handle) {
+      vimp.natives.vehicle.setVehicleDamage(handle, offset.x, offset.y, offset.z, damage, radius, focusOnModel);
+    }
+  }
+
+  // VIMP has no binding for BREAK_OFF_VEHICLE_WHEEL.
+  public breakOffWheel(_wheelIndex: number, _deleteWheel: boolean): boolean {
+    return false;
+  }
+
+  public placeOnGround(): boolean {
+    const handle = this._streamedHandle();
+    return handle ? Boolean(vimp.natives.vehicle.setVehicleOnGroundProperly(handle, 5)) : false;
+  }
+
+  public setForwardSpeed(speed: number): void {
+    const handle = this._streamedHandle();
+    if (handle) vimp.natives.vehicle.setVehicleForwardSpeed(handle, speed);
+  }
+
+  public get isAlarmActive(): boolean {
+    const handle = this._streamedHandle();
+    return handle ? Boolean(vimp.natives.vehicle.isVehicleAlarmActivated(handle)) : false;
+  }
+
+  public setAlarm(armed: boolean): void {
+    const handle = this._streamedHandle();
+    if (handle) vimp.natives.vehicle.setVehicleAlarm(handle, armed);
+  }
+
+  public startAlarm(): void {
+    const handle = this._streamedHandle();
+    if (handle) vimp.natives.vehicle.startVehicleAlarm(handle);
+  }
+
+  public attachTrailer(trailer: IVehicle, snapRadius: number): void {
+    const handle = this._streamedHandle();
+    if (handle && trailer.handle) vimp.natives.vehicle.attachVehicleToTrailer(handle, trailer.handle, snapRadius);
+  }
+
+  public detachTrailer(): void {
+    const handle = this._streamedHandle();
+    if (handle) vimp.natives.vehicle.detachVehicleFromTrailer(handle);
+  }
+
+  public get hasTrailerAttached(): boolean {
+    const handle = this._streamedHandle();
+    return handle ? Boolean(vimp.natives.vehicle.isVehicleAttachedToTrailer(handle)) : false;
+  }
+
+  public attachToTowHook(vehicle: IVehicle, rear: boolean, hookOffset: IVector3D): void {
+    const handle = this._streamedHandle();
+    if (!handle || !vehicle.handle) return;
+    vimp.natives.vehicle.attachVehicleToTowTruck(
+      handle,
+      vehicle.handle,
+      rear,
+      hookOffset.x,
+      hookOffset.y,
+      hookOffset.z,
+    );
+  }
+
+  public detachFromTowHook(vehicle: IVehicle): void {
+    const handle = this._streamedHandle();
+    if (handle && vehicle.handle) vimp.natives.vehicle.detachVehicleFromTowTruck(handle, vehicle.handle);
+  }
+
+  public get towHookedHandle(): number {
+    const handle = this._streamedHandle();
+    return handle ? this._normalizeHandle(vimp.natives.vehicle.getEntityAttachedToTowTruck(handle)) : 0;
   }
 
   public setHandling(field: string, value: number): void {

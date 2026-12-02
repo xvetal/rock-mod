@@ -8,6 +8,7 @@ export {
 export {
   IBaseObject as IRockModBaseObject,
   IBlip as IRockModBlip,
+  IHandleBlip as IRockModHandleBlip,
   IColshape as IRockModColshape,
   IEntity as IRockModEntity,
   IMarker as IRockModMarker,

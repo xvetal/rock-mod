@@ -57,6 +57,10 @@ export class AltVVehicle extends AltVEntity<Vehicle> implements IVehicle {
     return this.mpEntity.destroyed;
   }
 
+  public get isEngineOn(): boolean {
+    return this.mpEntity.engineOn;
+  }
+
   public get primaryColor(): number {
     return this.mpEntity.primaryColor;
   }
@@ -178,6 +182,30 @@ export class AltVVehicle extends AltVEntity<Vehicle> implements IVehicle {
 
   public setPlateType(plateType: number): void {
     this.mpEntity.numberPlateIndex = plateType;
+  }
+
+  public setNeonSides(sides: readonly number[]): void {
+    throw new Error(`Not implemented (setNeonSides: ${sides.join(",")})`);
+  }
+
+  public setTyreSmokeColor(r: number, g: number, b: number): void {
+    throw new Error(`Not implemented (setTyreSmokeColor: ${r},${g},${b})`);
+  }
+
+  public setHeadlightColor(colorIndex: number): void {
+    throw new Error(`Not implemented (setHeadlightColor: ${colorIndex})`);
+  }
+
+  public setPaintType(paintType: number): void {
+    throw new Error(`Not implemented (setPaintType: ${paintType})`);
+  }
+
+  public setDashboardColor(colorIndex: number): void {
+    throw new Error(`Not implemented (setDashboardColor: ${colorIndex})`);
+  }
+
+  public setInteriorColor(colorIndex: number): void {
+    throw new Error(`Not implemented (setInteriorColor: ${colorIndex})`);
   }
 
   public explode(): void {

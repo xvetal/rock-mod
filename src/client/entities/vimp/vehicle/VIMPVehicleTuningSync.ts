@@ -1,6 +1,7 @@
 /// <reference types="@vimp-mp/types/client" />
 
 import { type IRGB } from "@shared/common/utils";
+import { VEHICLE_NEON_SIDES, VEHICLE_STATE_META } from "@shared/internal/vehicleStateMeta";
 import { type VIMPVehicle } from "./VIMPVehicle";
 
 const META_KEYS = {
@@ -13,11 +14,18 @@ const META_KEYS = {
   neonColor: "rockMod:neonColor",
   pearlescentColor: "rockMod:pearlescentColor",
   wheelColor: "rockMod:wheelColor",
+  neonSides: VEHICLE_STATE_META.neonSides,
+  tyreSmokeColor: VEHICLE_STATE_META.tyreSmokeColor,
+  headlightColor: VEHICLE_STATE_META.headlightColor,
+  paintType: VEHICLE_STATE_META.paintType,
+  dashboardColor: VEHICLE_STATE_META.dashboardColor,
+  interiorColor: VEHICLE_STATE_META.interiorColor,
+  indicatorMode: VEHICLE_STATE_META.indicatorMode,
 } as const;
 
 type TuningMetaKey = (typeof META_KEYS)[keyof typeof META_KEYS];
 
-// Wheel type must precede the mods: changing it resets the wheel mods.
+// Wheel type must precede the mods: changing it resets the wheel mods. Paint type goes after the extra colours it keeps.
 const APPLY_ORDER: readonly TuningMetaKey[] = [
   META_KEYS.wheelType,
   META_KEYS.mods,
@@ -26,8 +34,15 @@ const APPLY_ORDER: readonly TuningMetaKey[] = [
   META_KEYS.customSecondaryColor,
   META_KEYS.neonColor,
   META_KEYS.neonEnabled,
+  META_KEYS.neonSides,
   META_KEYS.pearlescentColor,
   META_KEYS.wheelColor,
+  META_KEYS.paintType,
+  META_KEYS.tyreSmokeColor,
+  META_KEYS.headlightColor,
+  META_KEYS.dashboardColor,
+  META_KEYS.interiorColor,
+  META_KEYS.indicatorMode,
 ];
 
 const TUNING_META_KEYS = new Set<string>(APPLY_ORDER);
@@ -40,7 +55,9 @@ const TOGGLE_MOD_MAX = 22;
 
 const STOCK_MOD_INDEX = -1;
 
-const NEON_SIDES = 4;
+const XENON_MOD = 22;
+
+const DEFAULT_XENON_COLOR = 255;
 
 interface IAppliedTuning {
   readonly handle: number;
@@ -130,6 +147,56 @@ export class VIMPVehicleTuningSync {
           this._apply(state, key, String(Boolean(value)), () => this._setNeon(vehicle, Boolean(value)));
         }
         return;
+      case META_KEYS.neonSides:
+        if (cleared || !Array.isArray(value)) {
+          this._reset(state, key, () => this._setNeon(vehicle, false));
+        } else {
+          const sides = value.map((side) => Math.trunc(Number(side)));
+          this._apply(state, key, sides.join(","), () => {
+            for (let side = 0; side < VEHICLE_NEON_SIDES; side += 1) {
+              vehicle.setNeonLightEnabled(side, sides.includes(side));
+            }
+          });
+        }
+        return;
+      case META_KEYS.tyreSmokeColor:
+        if (cleared) {
+          state.values.delete(key);
+        } else {
+          this._applyColor(state, key, value, (color) => vehicle.setTyreSmokeColor(color.r, color.g, color.b));
+        }
+        return;
+      case META_KEYS.headlightColor:
+        if (cleared) {
+          this._reset(state, key, () => vehicle.setHeadlightColor(DEFAULT_XENON_COLOR));
+        } else {
+          this._applyIndex(state, key, value, (index) => {
+            vehicle.toggleMod(XENON_MOD, true);
+            vehicle.setHeadlightColor(index);
+          });
+        }
+        return;
+      case META_KEYS.paintType:
+        this._applyIndex(state, key, cleared ? null : value, (paintType) => {
+          // The paint type resets the extra colours, so they are put back.
+          const extra = vehicle.getExtraColours();
+          vehicle.setModColor1(paintType, 1, extra.pearlescentColor);
+          vehicle.setExtraColours(extra.pearlescentColor, extra.wheelColor);
+        });
+        return;
+      case META_KEYS.dashboardColor:
+        this._applyIndex(state, key, cleared ? null : value, (index) => vehicle.setDashboardColor(index));
+        return;
+      case META_KEYS.interiorColor:
+        this._applyIndex(state, key, cleared ? null : value, (index) => vehicle.setInteriorColor(index));
+        return;
+      case META_KEYS.indicatorMode: {
+        const mode = cleared ? "off" : String(value);
+        this._apply(state, key, mode, () =>
+          vehicle.applyIndicatorLights(mode === "left" || mode === "hazard", mode === "right" || mode === "hazard"),
+        );
+        return;
+      }
       case META_KEYS.pearlescentColor:
         this._applyStockable(
           state,
@@ -199,6 +266,17 @@ export class VIMPVehicleTuningSync {
     this._apply(state, key, String(numeric), () => apply(numeric));
   }
 
+  // Index keys without a readable game value: a cleared key is only forgotten.
+  private _applyIndex(state: IAppliedTuning, key: TuningMetaKey, value: unknown, apply: (value: number) => void): void {
+    if (value === undefined || value === null) {
+      state.values.delete(key);
+      return;
+    }
+    const numeric = Math.trunc(Number(value));
+    if (!Number.isFinite(numeric) || numeric < 0) return;
+    this._apply(state, key, String(numeric), () => apply(numeric));
+  }
+
   private _applyColor(state: IAppliedTuning, key: TuningMetaKey, value: unknown, apply: (color: IRGB) => void): void {
     const color = this._toColor(value);
     if (!color) return;
@@ -216,7 +294,7 @@ export class VIMPVehicleTuningSync {
   }
 
   private _setNeon(vehicle: VIMPVehicle, enabled: boolean): void {
-    for (let side = 0; side < NEON_SIDES; side += 1) vehicle.setNeonLightEnabled(side, enabled);
+    for (let side = 0; side < VEHICLE_NEON_SIDES; side += 1) vehicle.setNeonLightEnabled(side, enabled);
   }
 
   private _call(action: () => void): boolean {

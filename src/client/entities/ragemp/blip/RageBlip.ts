@@ -1,6 +1,7 @@
 import { type IRageWorldObjectOptions, RageWorldObject } from "../worldObject/RageWorldObject";
 import { type IBlip } from "../../common/blip/IBlip";
 import { type IBlipColor, type IBlipSprite } from "@shared/entities";
+import { type IVector3D, Vector3D } from "../../../../shared/common/utils/math/Vectors";
 
 export interface IRageBlipOptions extends IRageWorldObjectOptions<EntityMp> {
   global: boolean;
@@ -10,10 +11,16 @@ export interface IRageBlipOptions extends IRageWorldObjectOptions<EntityMp> {
 export class RageBlip extends RageWorldObject<EntityMp> implements IBlip {
   private readonly _global: boolean;
 
-  private readonly _name: string;
+  private _name: string;
 
   private get _blipEntity(): BlipMp {
     return this.mpEntity as unknown as BlipMp;
+  }
+
+  // The pool position of a blip stays at zero on RageMP; the game coords are the real ones.
+  public override get position(): Vector3D {
+    const { x, y, z } = this._blipEntity.getCoords();
+    return new Vector3D(x, y, z);
   }
 
   public get sprite(): IBlipSprite {
@@ -44,6 +51,21 @@ export class RageBlip extends RageWorldObject<EntityMp> implements IBlip {
     super(options);
     this._global = options.global;
     this._name = options.name;
+  }
+
+  public override setPosition(value: IVector3D): void {
+    this._blipEntity.setCoords(new mp.Vector3(value.x, value.y, value.z));
+  }
+
+  public override setCoords(xPos: number, yPos: number, zPos: number): void {
+    this.setPosition(new Vector3D(xPos, yPos, zPos));
+  }
+
+  public setName(value: string): void {
+    this._name = value;
+    mp.game.hud.beginTextCommandSetBlipName("STRING");
+    mp.game.hud.addTextComponentSubstringPlayerName(value);
+    mp.game.hud.endTextCommandSetBlipName(this.handle);
   }
 
   public setSprite(value: IBlipSprite): void {

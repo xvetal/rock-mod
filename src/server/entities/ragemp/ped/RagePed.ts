@@ -11,6 +11,13 @@ export class RagePed extends RageEntity<PedMp> implements IPed {
     return RockMod.instance.players.findByID(mpController.id);
   }
 
+  // Ped health is not declared by the RAGE types; a missing value reads as `null`.
+  public get health(): number | null {
+    if (!this.isExists) return null;
+    const value = (this.mpEntity as PedMp & { health?: unknown }).health;
+    return typeof value === "number" ? value : null;
+  }
+
   public constructor(options: IRagePedOptions) {
     super(options);
   }
@@ -26,5 +33,10 @@ export class RagePed extends RageEntity<PedMp> implements IPed {
 
     this.mpEntity.controller = mpPlayer;
     return true;
+  }
+
+  public setHealth(value: number): void {
+    if (!this.isExists) return;
+    (this.mpEntity as PedMp & { health?: number }).health = value;
   }
 }

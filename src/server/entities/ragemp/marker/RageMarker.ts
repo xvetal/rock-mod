@@ -34,6 +34,10 @@ export class RageMarker extends RageWorldObject<MarkerMp> implements IMarker {
     super(options);
   }
 
+  public setType(value: IMarkerType): void {
+    this.mpEntity.model = value;
+  }
+
   public setVisible(value: boolean): void {
     this.mpEntity.visible = value;
   }

@@ -7,6 +7,7 @@ import { BaseObjectType } from "../../../../shared";
 import { RockMod } from "../../../RockMod";
 import { type VIMPPlayer } from "../player/VIMPPlayer";
 import type { Vehicle as VimpVehicle } from "@vimp-mp/types/server";
+import { VEHICLE_INDICATOR_MODES, VEHICLE_STATE_META } from "../../../../shared/internal/vehicleStateMeta";
 
 export interface IVIMPVehicleOptions {
   vimpVehicle: VimpVehicle;
@@ -19,7 +20,8 @@ type VimpVehicleWithNumberPlate = VimpVehicle & {
 
 export class VIMPVehicle extends VIMPEntity implements IVehicle {
   public get indicatorMode(): VehicleIndicatorMode {
-    throw new Error("Vehicle.indicatorMode is only available on RockSandbox");
+    const mode = this._vimpVehicle.getStreamSyncedMeta<VehicleIndicatorMode>(VEHICLE_STATE_META.indicatorMode);
+    return mode !== undefined && VEHICLE_INDICATOR_MODES.includes(mode) ? mode : "off";
   }
 
   public get indicatorPhaseOn(): boolean {
@@ -27,8 +29,8 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   }
 
   public setIndicatorMode(mode: VehicleIndicatorMode): void {
-    void mode;
-    throw new Error("Vehicle.setIndicatorMode is only available on RockSandbox");
+    if (!VEHICLE_INDICATOR_MODES.includes(mode)) throw new TypeError(`Unknown vehicle indicator mode: ${String(mode)}`);
+    this._setCompatibilityMeta(VEHICLE_STATE_META.indicatorMode, mode === "off" ? null : mode);
   }
 
   public get headlightMode(): VehicleHeadlightMode {
@@ -119,6 +121,10 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
     return !this.isExists || this.bodyHealth <= 0;
   }
 
+  public get isEngineOn(): boolean {
+    return this._vimpVehicle.engineOn;
+  }
+
   public get primaryColor(): number {
     return this._vimpVehicle.primaryColor;
   }
@@ -195,6 +201,7 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
 
   public setEngineOn(value: boolean): void {
     this._vimpVehicle.engineOn = value;
+    this._setCompatibilityMeta(VEHICLE_STATE_META.engineOn, value);
   }
 
   public setNumberPlate(value: string): void {
@@ -238,7 +245,36 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   }
 
   public setNeonEnabled(enabled: boolean): void {
+    this._setCompatibilityMeta(VEHICLE_STATE_META.neonSides, null);
     this._setCompatibilityMeta(VIMPVehicle._neonEnabledMeta, enabled);
+  }
+
+  public setNeonSides(sides: readonly number[]): void {
+    this._setCompatibilityMeta(VIMPVehicle._neonEnabledMeta, null);
+    this._setCompatibilityMeta(
+      VEHICLE_STATE_META.neonSides,
+      sides.map((side) => Math.trunc(side)),
+    );
+  }
+
+  public setTyreSmokeColor(r: number, g: number, b: number): void {
+    this._setCompatibilityMeta(VEHICLE_STATE_META.tyreSmokeColor, new RGBA(r, g, b));
+  }
+
+  public setHeadlightColor(colorIndex: number): void {
+    this._setCompatibilityMeta(VEHICLE_STATE_META.headlightColor, Math.trunc(colorIndex));
+  }
+
+  public setPaintType(paintType: number): void {
+    this._setCompatibilityMeta(VEHICLE_STATE_META.paintType, Math.trunc(paintType));
+  }
+
+  public setDashboardColor(colorIndex: number): void {
+    this._setCompatibilityMeta(VEHICLE_STATE_META.dashboardColor, Math.trunc(colorIndex));
+  }
+
+  public setInteriorColor(colorIndex: number): void {
+    this._setCompatibilityMeta(VEHICLE_STATE_META.interiorColor, Math.trunc(colorIndex));
   }
 
   public setNeonColor(r: number, g: number, b: number): void {
@@ -268,7 +304,7 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   public explode(): void {
     this._vimpVehicle.bodyHealth = 0;
     this._vimpVehicle.engineHealth = -4000;
-    this._vimpVehicle.engineOn = false;
+    this.setEngineOn(false);
   }
 
   public repair(): void {
@@ -277,6 +313,9 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   }
 
   private _restoreCompatibilityState(): void {
+    if (this._vimpVehicle.getStreamSyncedMeta(VEHICLE_STATE_META.engineOn) !== this._vimpVehicle.engineOn) {
+      this._setCompatibilityMeta(VEHICLE_STATE_META.engineOn, this._vimpVehicle.engineOn);
+    }
     this._customPrimaryColor = this._readColorMeta(VIMPVehicle._customPrimaryColorMeta);
     this._customSecondaryColor = this._readColorMeta(VIMPVehicle._customSecondaryColorMeta);
 

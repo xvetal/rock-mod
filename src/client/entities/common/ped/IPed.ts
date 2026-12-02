@@ -55,4 +55,20 @@ export interface IPed extends IEntity {
   ): void;
   stopAnim(dictionary: string, name: string, blendOutSpeed: number): void;
   setBlockingOfNonTemporaryEvents(blocking: boolean): void;
+
+  /** Resolves `true` once the ped has a game handle (created or streamed in), `false` after `timeoutMs`. */
+  whenReady(timeoutMs?: number): Promise<boolean>;
+  /** Teleports without the spawn offset. Setters below are no-ops while the ped has no handle. */
+  setCoordsNoOffset(x: number, y: number, z: number): void;
+  /** Keeps the game from cleaning the ped up. */
+  setAsMissionEntity(): void;
+  setCanRagdoll(canRagdoll: boolean): void;
+  setConfigFlag(flag: number, value: boolean): void;
+  isInWater(): boolean;
+
+  getComponentDrawable(componentId: number): number;
+  getComponentTexture(componentId: number): number;
+  getPropDrawable(propId: number): number;
+  getPropTexture(propId: number): number;
+  getNumberOfDrawableVariations(componentId: number): number;
 }

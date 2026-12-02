@@ -23,6 +23,8 @@ export class VIMPBlip implements IBlip {
 
   private _rotation: number | null = null;
 
+  private _name: string | null = null;
+
   private _position: Vector3D | null = null;
 
   /** VIMP position at the moment of the last setPosition: when VIMP moves the blip itself, its value wins again. */
@@ -111,7 +113,7 @@ export class VIMPBlip implements IBlip {
   }
 
   public get name(): string {
-    return this._vimpBlip.name;
+    return this._name ?? this._vimpBlip.name;
   }
 
   public get sprite(): IBlipSprite {
@@ -213,6 +215,16 @@ export class VIMPBlip implements IBlip {
     this._withHandle((handle) => vimp.natives.hud.setBlipAlpha(handle, value));
   }
 
+  public setName(value: string): void {
+    if (this._isLocal) {
+      // An empty name recreates the map handle, so the route may need applying again.
+      this._setLocal("setName", (blip) => blip.setName(value));
+      return;
+    }
+    this._name = value;
+    this._withHandle((handle) => this._applyName(handle, value));
+  }
+
   public setShowHeadingIndicator(value: boolean): void {
     if (this._isLocal) {
       this._setLocal("setShowHeadingIndicator", (blip) => blip.setShowHeadingIndicator(value));
@@ -247,6 +259,7 @@ export class VIMPBlip implements IBlip {
       if (this._color !== null) hud.setBlipColour(handle, this._color);
       if (this._alpha !== null) hud.setBlipAlpha(handle, this._alpha);
       if (this._rotation !== null) hud.setBlipRotation(handle, Math.round(this._rotation));
+      if (this._name !== null) this._applyName(handle, this._name);
       if (this._headingIndicator !== null) hud.showHeadingIndicatorOnBlip(handle, this._headingIndicator);
       if (this._route?.enabled) this._applyRoute(handle);
     });
@@ -265,6 +278,13 @@ export class VIMPBlip implements IBlip {
     }
     const handle = this._vimpBlip.handle;
     if (handle && this._route?.enabled && (resetsRoute || handle !== this._routeHandle)) this._applyRoute(handle);
+  }
+
+  private _applyName(handle: number, name: string): void {
+    const hud = vimp.natives.hud;
+    hud.beginTextCommandSetBlipName("STRING");
+    hud.addTextComponentSubstringPlayerName(name);
+    hud.endTextCommandSetBlipName(handle);
   }
 
   // Route colour only applies once the route is on

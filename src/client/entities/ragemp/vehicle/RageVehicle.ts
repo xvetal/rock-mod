@@ -2,12 +2,15 @@ import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../.
 import { type IRageEntityOptions, RageEntity } from "../entity/RageEntity";
 import { type ILightState, type IVehicle } from "../../common/vehicle/IVehicle";
 import { type IRGB, RGBA } from "@shared/index";
+import { type IVector3D } from "@shared/common/utils";
+import { VEHICLE_INDICATOR_MODES, VEHICLE_STATE_META } from "@shared/internal/vehicleStateMeta";
 
 export interface IRageVehicleOptions extends IRageEntityOptions<VehicleMp> {}
 
 export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
   public get indicatorMode(): VehicleIndicatorMode {
-    throw new Error("Vehicle.indicatorMode is only available on RockSandbox");
+    const mode = this.mpEntity.getVariable(VEHICLE_STATE_META.indicatorMode) as VehicleIndicatorMode | null | undefined;
+    return mode !== null && mode !== undefined && VEHICLE_INDICATOR_MODES.includes(mode) ? mode : "off";
   }
 
   public get indicatorPhaseOn(): boolean {
@@ -80,6 +83,16 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
 
   public get maxNumberOfPassengers(): number {
     return this.mpEntity.getMaxNumberOfPassengers();
+  }
+
+  public get syncedEngineOn(): boolean {
+    return this.mpEntity.getVariable(VEHICLE_STATE_META.engineOn) === true;
+  }
+
+  /** Game indicator lights; the server-side mode is applied by RageVehicleStateSync. */
+  public applyIndicatorLights(left: boolean, right: boolean): void {
+    this.mpEntity.setIndicatorLights(1, left);
+    this.mpEntity.setIndicatorLights(0, right);
   }
 
   public setEngineOn(toggle: boolean, instantly: boolean, otherwise: boolean): void {
@@ -162,6 +175,97 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
 
   public setDoorShut(doorIndex: number, instantly: boolean): void {
     this.mpEntity.setDoorShut(doorIndex, instantly);
+  }
+
+  public setDoorBroken(doorIndex: number, deleteDoor: boolean): void {
+    this.mpEntity.setDoorBroken(doorIndex, deleteDoor);
+  }
+
+  public setLightsMode(mode: number): void {
+    this.mpEntity.setLights(mode);
+  }
+
+  public setSiren(toggle: boolean): void {
+    this.mpEntity.setSiren(toggle);
+  }
+
+  public isExtraEnabled(extraId: number): boolean {
+    return Boolean(this.mpEntity.isExtraTurnedOn(extraId));
+  }
+
+  public setExtraEnabled(extraId: number, enabled: boolean): void {
+    // The native's flag disables the extra.
+    this.mpEntity.setExtra(extraId, enabled ? 0 : 1);
+  }
+
+  public setDirtLevel(level: number): void {
+    this.mpEntity.setDirtLevel(level);
+  }
+
+  public setTyreBurst(tyreIndex: number, onRim: boolean, damage: number): void {
+    this.mpEntity.setTyreBurst(tyreIndex, onRim, damage);
+  }
+
+  public applyDamage(offset: IVector3D, damage: number, radius: number, focusOnModel: boolean): void {
+    this.mpEntity.setDamage(offset.x, offset.y, offset.z, damage, radius, focusOnModel);
+  }
+
+  public breakOffWheel(wheelIndex: number, deleteWheel: boolean): boolean {
+    try {
+      // BREAK_OFF_VEHICLE_WHEEL has no wrapper outside test branches.
+      mp.game.invoke("0xA274CADB62F1A6F6", this.handle, wheelIndex, false, deleteWheel, false, false);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  public placeOnGround(): boolean {
+    return Boolean(this.mpEntity.setOnGroundProperly());
+  }
+
+  public setForwardSpeed(speed: number): void {
+    this.mpEntity.setForwardSpeed(speed);
+  }
+
+  public get isAlarmActive(): boolean {
+    return Boolean(this.mpEntity.isAlarmActivated());
+  }
+
+  public setAlarm(armed: boolean): void {
+    this.mpEntity.setAlarm(armed);
+  }
+
+  public startAlarm(): void {
+    this.mpEntity.startAlarm();
+  }
+
+  // Hitch natives go by hash, as the RAGE wrappers name the tow truck calls inconsistently.
+  public attachTrailer(trailer: IVehicle, snapRadius: number): void {
+    if (this.handle && trailer.handle) mp.game.invoke("0x3C7D42D58F770B54", this.handle, trailer.handle, snapRadius);
+  }
+
+  public detachTrailer(): void {
+    if (this.handle) mp.game.invoke("0x90532EDF0D2BDD86", this.handle);
+  }
+
+  public get hasTrailerAttached(): boolean {
+    return this.handle ? Boolean(mp.game.invoke("0xE7CF3C4F9F489F0C", this.handle)) : false;
+  }
+
+  public attachToTowHook(vehicle: IVehicle, rear: boolean, hookOffset: IVector3D): void {
+    if (!this.handle || !vehicle.handle) return;
+    mp.game.invoke("0x29A16F8D621C4508", this.handle, vehicle.handle, rear, hookOffset.x, hookOffset.y, hookOffset.z);
+  }
+
+  public detachFromTowHook(vehicle: IVehicle): void {
+    if (this.handle && vehicle.handle) mp.game.invoke("0xC2DB6B6708350ED8", this.handle, vehicle.handle);
+  }
+
+  public get towHookedHandle(): number {
+    if (!this.handle) return 0;
+    const hooked = Number(mp.game.invoke("0xEFEA18DCF10F8F75", this.handle));
+    return Number.isFinite(hooked) && hooked > 0 ? hooked : 0;
   }
 
   public setHandling(field: string, value: number): void {

@@ -36,6 +36,10 @@ export class AltVMarker extends AltVWorldObject<Marker> implements IMarker {
     super(options);
   }
 
+  public setType(value: IMarkerType): void {
+    this.mpEntity.markerType = value as unknown as AltVShared.MarkerType;
+  }
+
   public setVisible(value: boolean): void {
     this.mpEntity.visible = value;
   }

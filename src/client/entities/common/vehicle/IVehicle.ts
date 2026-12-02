@@ -1,5 +1,5 @@
 import { type IEntity, type IEntityOptions } from "../entity/IEntity";
-import { type IRGB } from "@shared/common/utils";
+import { type IRGB, type IVector3D } from "@shared/common/utils";
 import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../../shared/common/vehicle-lights";
 
 export interface IVehicleOptions extends IEntityOptions {}
@@ -10,6 +10,7 @@ export interface ILightState {
 }
 
 export interface IVehicle extends IEntity {
+  /** Indicator mode set by the server; applied to the game on stream-in. */
   get indicatorMode(): VehicleIndicatorMode;
   get indicatorPhaseOn(): boolean;
   get headlightMode(): VehicleHeadlightMode;
@@ -29,6 +30,8 @@ export interface IVehicle extends IEntity {
   get gear(): number;
   get speed(): number;
   get isEngineRunning(): boolean;
+  /** Engine state decided by the server; `isEngineRunning` is what the game runs now. */
+  get syncedEngineOn(): boolean;
   setEngineOn(toggle: boolean, instantly: boolean, otherwise: boolean): void;
   get lightsState(): ILightState;
   get isLocked(): boolean;
@@ -53,6 +56,33 @@ export interface IVehicle extends IEntity {
 
   setDoorOpen(doorIndex: number, loose: boolean, openInstantly: boolean): void;
   setDoorShut(doorIndex: number, instantly: boolean): void;
+  setDoorBroken(doorIndex: number, deleteDoor: boolean): void;
+
+  /** 0 — game default, 1 — always off, 2 — always on. */
+  setLightsMode(mode: number): void;
+  setSiren(toggle: boolean): void;
+  isExtraEnabled(extraId: number): boolean;
+  setExtraEnabled(extraId: number, enabled: boolean): void;
+  setDirtLevel(level: number): void;
+  setTyreBurst(tyreIndex: number, onRim: boolean, damage: number): void;
+  applyDamage(offset: IVector3D, damage: number, radius: number, focusOnModel: boolean): void;
+  /** False where the platform cannot break a wheel off. */
+  breakOffWheel(wheelIndex: number, deleteWheel: boolean): boolean;
+  placeOnGround(): boolean;
+  setForwardSpeed(speed: number): void;
+  get isAlarmActive(): boolean;
+  setAlarm(armed: boolean): void;
+  startAlarm(): void;
+
+  /** Hitch a trailer lying within `snapRadius` metres to this cab. */
+  attachTrailer(trailer: IVehicle, snapRadius: number): void;
+  detachTrailer(): void;
+  get hasTrailerAttached(): boolean;
+  /** Hang a vehicle on this tow truck's hook. */
+  attachToTowHook(vehicle: IVehicle, rear: boolean, hookOffset: IVector3D): void;
+  detachFromTowHook(vehicle: IVehicle): void;
+  /** Game handle of the vehicle on this tow truck's hook; 0 when the hook is empty. */
+  get towHookedHandle(): number;
 
   setHandling(field: string, value: number): void;
   getHandling(field: string): number;

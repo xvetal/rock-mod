@@ -2,7 +2,14 @@ import { type Blip as VimpBlip } from "@vimp-mp/types/client";
 import { type VIMPEventsManager } from "@RockMod/client/net/vimp/events/VIMPEventsManager";
 import { ClientInternalEventName } from "@RockMod/client/net/common/events/types";
 import { type Vector2D, type Vector3D } from "@shared/common/utils";
-import { type IBlipCreateOptions, type IBlipsManager } from "../../common/blip/IBlipsManager";
+import {
+  type IAreaBlipCreateOptions,
+  type IBlipCreateOptions,
+  type IBlipsManager,
+  type IEntityBlipCreateOptions,
+  type IRadiusBlipCreateOptions,
+} from "../../common/blip/IBlipsManager";
+import { createAreaBlip, createEntityBlip, createRadiusBlip, type HandleBlip } from "../../common/blip/HandleBlip";
 import { type IWorldObjectsIterator } from "../../common/worldObject/IWorldObjectsIterator";
 import { VIMPBlip } from "./VIMPBlip";
 
@@ -60,6 +67,18 @@ export class VIMPBlipsManager implements IBlipsManager {
     }
 
     return this._register(vimpBlip);
+  }
+
+  public createRadius(options: IRadiusBlipCreateOptions): HandleBlip {
+    return createRadiusBlip(vimp.natives.hud, options);
+  }
+
+  public createArea(options: IAreaBlipCreateOptions): HandleBlip {
+    return createAreaBlip(vimp.natives.hud, options);
+  }
+
+  public createForEntity(options: IEntityBlipCreateOptions): HandleBlip {
+    return createEntityBlip(vimp.natives.hud, options);
   }
 
   public syncWithMpPool(): void {

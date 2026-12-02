@@ -1,6 +1,7 @@
 import { type IPed } from "../../common/ped/IPed";
 import { type IVector3D } from "../../../../shared/common/utils";
 import { RockSandboxEntity } from "../entity/RockSandboxEntity";
+import { waitForEntityHandle } from "../../../internal/waitUntil";
 import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
 import { type RockSandboxPed as NativePed } from "@rock-sandbox/types/client";
 import { BaseObjectType } from "../../../../shared";
@@ -230,6 +231,50 @@ export class RockSandboxPed extends RockSandboxEntity implements IPed {
 
   public setBlockingOfNonTemporaryEvents(_blocking: boolean): void {
     return rockSandboxNotImplemented("client", "RockSandboxPed.setBlockingOfNonTemporaryEvents");
+  }
+
+  public whenReady(timeoutMs?: number): Promise<boolean> {
+    return waitForEntityHandle(this, timeoutMs);
+  }
+
+  public setCoordsNoOffset(_x: number, _y: number, _z: number): void {
+    return rockSandboxNotImplemented("client", "RockSandboxPed.setCoordsNoOffset");
+  }
+
+  public setAsMissionEntity(): void {
+    return rockSandboxNotImplemented("client", "RockSandboxPed.setAsMissionEntity");
+  }
+
+  public setCanRagdoll(_canRagdoll: boolean): void {
+    return rockSandboxNotImplemented("client", "RockSandboxPed.setCanRagdoll");
+  }
+
+  public setConfigFlag(_flag: number, _value: boolean): void {
+    return rockSandboxNotImplemented("client", "RockSandboxPed.setConfigFlag");
+  }
+
+  public isInWater(): boolean {
+    return rockSandboxNotImplemented("client", "RockSandboxPed.isInWater");
+  }
+
+  public getComponentDrawable(_componentId: number): number {
+    return rockSandboxNotImplemented("client", "RockSandboxPed.getComponentDrawable");
+  }
+
+  public getComponentTexture(_componentId: number): number {
+    return rockSandboxNotImplemented("client", "RockSandboxPed.getComponentTexture");
+  }
+
+  public getPropDrawable(_propId: number): number {
+    return rockSandboxNotImplemented("client", "RockSandboxPed.getPropDrawable");
+  }
+
+  public getPropTexture(_propId: number): number {
+    return rockSandboxNotImplemented("client", "RockSandboxPed.getPropTexture");
+  }
+
+  public getNumberOfDrawableVariations(_componentId: number): number {
+    return rockSandboxNotImplemented("client", "RockSandboxPed.getNumberOfDrawableVariations");
   }
 }
 

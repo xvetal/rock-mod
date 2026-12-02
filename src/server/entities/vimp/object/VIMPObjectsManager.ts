@@ -2,6 +2,7 @@ import { type IObjectCreateOptions, type IObjectsManager } from "../../common/ob
 import type { ObjectCreateOptions } from "@vimp-mp/types/server";
 import { VIMPEntitiesManager } from "../entity/VIMPEntitiesManager";
 import { VIMPObject, type IVIMPObjectNative } from "./VIMPObject";
+import { setObjectPhysicsMeta } from "../../common/object/objectPhysicsMeta";
 
 export interface IVIMPObjectCreateOptions extends IObjectCreateOptions {}
 
@@ -40,6 +41,7 @@ export class VIMPObjectsManager extends VIMPEntitiesManager<VIMPObject> implemen
       alpha,
       onDestroy: (o): void => this.unregisterBaseObject(o),
     });
+    setObjectPhysicsMeta(object, options);
     this.registerBaseObject(object);
 
     return object;

@@ -1,5 +1,6 @@
 import { type IStreamingManager } from "@RockMod/client/game";
 import { type IVector3D } from "@shared/common/utils";
+import { waitUntil } from "@RockMod/client/internal/waitUntil";
 
 export class RageStreamingManager implements IStreamingManager {
   public requestAnimationDictionary(dictionary: string): void {
@@ -8,6 +9,11 @@ export class RageStreamingManager implements IStreamingManager {
 
   public hasAnimationDictionaryLoaded(dictionary: string): boolean {
     return mp.game.streaming.hasAnimDictLoaded(dictionary);
+  }
+
+  public loadAnimationDictionary(dictionary: string, timeoutMs?: number): Promise<boolean> {
+    this.requestAnimationDictionary(dictionary);
+    return waitUntil(() => this.hasAnimationDictionaryLoaded(dictionary), timeoutMs);
   }
 
   public removeAnimationDictionary(dictionary: string): void {

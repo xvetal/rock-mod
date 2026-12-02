@@ -40,6 +40,10 @@ export class RockSandboxPed extends RockSandboxEntity implements IPed {
     return new Vector3D(x, -z, y);
   }
 
+  public get health(): number | null {
+    return this._nativePed.health;
+  }
+
   // Sandbox peds have no controller link.
   public get controller(): IPlayer | null {
     return null;
@@ -71,6 +75,10 @@ export class RockSandboxPed extends RockSandboxEntity implements IPed {
 
   public setController(_player: IPlayer | null): boolean {
     return false;
+  }
+
+  public setHealth(value: number): void {
+    this._nativePed.setHealth(value);
   }
 
   public override destroy(): void {

@@ -3,6 +3,8 @@ import { type IVector3D } from "@shared/common/utils";
 export interface IStreamingManager {
   requestAnimationDictionary(dictionary: string): void;
   hasAnimationDictionaryLoaded(dictionary: string): boolean;
+  /** Requests the dictionary and resolves `true` once loaded, `false` after `timeoutMs`. */
+  loadAnimationDictionary(dictionary: string, timeoutMs?: number): Promise<boolean>;
   removeAnimationDictionary(dictionary: string): void;
   requestNamedPtfxAsset(assetName: string): void;
   hasNamedPtfxAssetLoaded(assetName: string): boolean;

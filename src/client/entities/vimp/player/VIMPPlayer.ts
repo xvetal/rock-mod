@@ -7,6 +7,7 @@ import { type IPlayer } from "../../common/player/IPlayer";
 import { type IVehicle } from "../../common/vehicle/IVehicle";
 import { type IVector3D, Vector3D } from "@shared/common/utils";
 import { localClientControl } from "./VIMPPlayerControlSync";
+import { waitForEntityHandle } from "../../../internal/waitUntil";
 
 const ZERO_VECTOR: IVector3D = new Vector3D(0, 0, 0);
 const PED_HEALTH_OFFSET = 100;
@@ -550,6 +551,57 @@ export class VIMPPlayer implements IPlayer {
 
   public setNoCollision(otherHandle: number, thisFrameOnly: boolean): void {
     this._getNativePlayer()?.setNoCollision(otherHandle, thisFrameOnly);
+  }
+
+  public whenReady(timeoutMs?: number): Promise<boolean> {
+    return waitForEntityHandle(this, timeoutMs);
+  }
+
+  public setVelocity(x: number, y: number, z: number): void {
+    const handle = this._getHandle();
+    if (handle) vimp.natives.entity.setEntityVelocity(handle, x, y, z);
+  }
+
+  public setFacialIdleAnim(animName: string | null): void {
+    const handle = this._getHandle();
+    if (!handle) return;
+    if (animName === null) {
+      vimp.natives.ped.clearFacialIdleAnimOverride(handle);
+      return;
+    }
+    // A null dictionary makes the game use the ped's own facial dictionary; the VIMP typing asks for a string.
+    vimp.natives.ped.setFacialIdleAnimOverride(handle, animName, null as unknown as string);
+  }
+
+  public setCanHeadIk(canHeadIk: boolean): void {
+    const handle = this._getHandle();
+    if (handle) vimp.natives.ped.setPedCanHeadIk(handle, canHeadIk);
+  }
+
+  public setCanPlayAmbientAnims(canPlay: boolean): void {
+    const handle = this._getHandle();
+    if (handle) vimp.natives.ped.setPedCanPlayAmbientAnims(handle, canPlay);
+  }
+
+  public clearLookAt(): void {
+    const handle = this._getHandle();
+    if (handle) vimp.natives.task.taskClearLookAt(handle);
+  }
+
+  public getComponentDrawable(componentId: number): number {
+    return this._getNativePlayer()?.getComponentDrawable(componentId) ?? 0;
+  }
+
+  public getComponentTexture(componentId: number): number {
+    return this._getNativePlayer()?.getComponentTexture(componentId) ?? 0;
+  }
+
+  public getPropDrawable(propId: number): number {
+    return this._getNativePlayer()?.getPropDrawable(propId) ?? -1;
+  }
+
+  public getPropTexture(propId: number): number {
+    return this._getNativePlayer()?.getPropTexture(propId) ?? -1;
   }
 
   public tryGetBoneCoords(boneId: number, offsetX: number, offsetY: number, offsetZ: number): IVector3D | null {

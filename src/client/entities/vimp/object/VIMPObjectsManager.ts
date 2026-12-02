@@ -5,6 +5,7 @@ import { type Vector2D, type Vector3D } from "@shared/common/utils";
 import { type IObjectCreateOptions, type IObjectsManager } from "../../common/object/IObjectsManager";
 import { type IWorldObjectsIterator } from "../../common/worldObject/IWorldObjectsIterator";
 import { VIMPObject } from "./VIMPObject";
+import { applyObjectPhysicsMeta } from "../../common/object/applyObjectPhysicsMeta";
 
 export class VIMPObjectsManager implements IObjectsManager {
   private readonly _objects = new Map<number, VIMPObject>();
@@ -177,6 +178,7 @@ export class VIMPObjectsManager implements IObjectsManager {
     vimp.on("objectStreamIn", (vimpObject: VimpObject | null) => {
       if (!vimpObject) return;
       const object = this._register(vimpObject);
+      applyObjectPhysicsMeta(object);
       this._events.emitInternal(ClientInternalEventName.EntityStreamIn, object);
     });
 

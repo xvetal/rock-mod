@@ -158,6 +158,10 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
     return this._nativeVehicle.engineOn;
   }
 
+  public get syncedEngineOn(): boolean {
+    return this._nativeVehicle.engineOn;
+  }
+
   public setEngineOn(_toggle: boolean, _instantly: boolean, _otherwise: boolean): void {
     return rockSandboxNotImplemented("client", "RockSandboxVehicle.setEngineOn");
   }
@@ -318,6 +322,86 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
 
   public getModelMaxSpeed(): number {
     return rockSandboxNotImplemented("client", "RockSandboxVehicle.getModelMaxSpeed");
+  }
+
+  public get isAlarmActive(): boolean {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.isAlarmActive");
+  }
+
+  public setDoorBroken(_doorIndex: number, _deleteDoor: boolean): void {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.setDoorBroken");
+  }
+
+  public setLightsMode(_mode: number): void {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.setLightsMode");
+  }
+
+  public setSiren(_toggle: boolean): void {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.setSiren");
+  }
+
+  public isExtraEnabled(_extraId: number): boolean {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.isExtraEnabled");
+  }
+
+  public setExtraEnabled(_extraId: number, _enabled: boolean): void {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.setExtraEnabled");
+  }
+
+  public setDirtLevel(_level: number): void {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.setDirtLevel");
+  }
+
+  public setTyreBurst(_tyreIndex: number, _onRim: boolean, _damage: number): void {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.setTyreBurst");
+  }
+
+  public applyDamage(_offset: IVector3D, _damage: number, _radius: number, _focusOnModel: boolean): void {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.applyDamage");
+  }
+
+  public breakOffWheel(_wheelIndex: number, _deleteWheel: boolean): boolean {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.breakOffWheel");
+  }
+
+  public placeOnGround(): boolean {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.placeOnGround");
+  }
+
+  public setForwardSpeed(_speed: number): void {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.setForwardSpeed");
+  }
+
+  public setAlarm(_armed: boolean): void {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.setAlarm");
+  }
+
+  public startAlarm(): void {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.startAlarm");
+  }
+
+  public attachTrailer(_trailer: IVehicle, _snapRadius: number): void {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.attachTrailer");
+  }
+
+  public detachTrailer(): void {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.detachTrailer");
+  }
+
+  public attachToTowHook(_vehicle: IVehicle, _rear: boolean, _hookOffset: IVector3D): void {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.attachToTowHook");
+  }
+
+  public detachFromTowHook(_vehicle: IVehicle): void {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.detachFromTowHook");
+  }
+
+  public get hasTrailerAttached(): boolean {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.hasTrailerAttached");
+  }
+
+  public get towHookedHandle(): number {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.towHookedHandle");
   }
 }
 

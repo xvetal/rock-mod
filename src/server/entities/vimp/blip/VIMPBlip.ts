@@ -114,4 +114,20 @@ export class VIMPBlip extends VIMPWorldObject implements IBlip {
   public setAlpha(value: number): void {
     this._vimpBlip.alpha = value;
   }
+
+  public setScale(value: number): void {
+    this._vimpBlip.scale = value;
+  }
+
+  public setShortRange(value: boolean): void {
+    this._vimpBlip.shortRange = value;
+  }
+
+  public setRotation(value: number): void {
+    this._vimpBlip.rotation = value;
+  }
+
+  public setDrawDistance(value: number): void {
+    this._vimpBlip.drawDistance = value;
+  }
 }

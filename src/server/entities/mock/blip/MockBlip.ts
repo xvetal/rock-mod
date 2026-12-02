@@ -23,15 +23,15 @@ export class MockBlip extends MockWorldObject implements IBlip {
 
   private _alpha: number;
 
-  private readonly _scale: number;
+  private _scale: number;
 
-  private readonly _drawDistance: number;
+  private _drawDistance: number;
 
   private readonly _global: boolean;
 
-  private readonly _shortRange: boolean;
+  private _shortRange: boolean;
 
-  private readonly _rotation: number;
+  private _rotation: number;
 
   public get name(): string {
     return this._name;
@@ -97,5 +97,21 @@ export class MockBlip extends MockWorldObject implements IBlip {
 
   public setAlpha(value: number): void {
     this._alpha = value;
+  }
+
+  public setScale(value: number): void {
+    this._scale = value;
+  }
+
+  public setShortRange(value: boolean): void {
+    this._shortRange = value;
+  }
+
+  public setRotation(value: number): void {
+    this._rotation = value;
+  }
+
+  public setDrawDistance(value: number): void {
+    this._drawDistance = value;
   }
 }

@@ -67,4 +67,20 @@ export class AltVBlip extends AltVWorldObject<AltVServer.Blip> implements IBlip 
   public setAlpha(value: number): void {
     this.mpEntity.alpha = value;
   }
+
+  public setScale(value: number): void {
+    this.mpEntity.scale = value;
+  }
+
+  public setShortRange(value: boolean): void {
+    this.mpEntity.shortRange = value;
+  }
+
+  public setRotation(value: number): void {
+    this.mpEntity.heading = value;
+  }
+
+  public setDrawDistance(value: number): void {
+    console.log(`[RockMod] AltVBlip setDrawDistance is not implemented: ${value}`);
+  }
 }
