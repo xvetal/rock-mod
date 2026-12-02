@@ -5,10 +5,18 @@ import { gtaRadarScreenBounds } from "../../../internal/gtaRadarScreenBounds";
 import { type IVector3D, Vector3D } from "@shared/common/utils";
 
 export class VIMPUiManager implements IUiManager {
-  public getRadarScreenBounds(): IRadarScreenBounds {
+  public getRadarScreenBounds(expanded = false): IRadarScreenBounds {
     const safezone = vimp.natives.graphics.getSafeZoneSize();
     const { x, y } = vimp.natives.graphics.getActualScreenResolution();
-    return gtaRadarScreenBounds(safezone, x, y);
+    return gtaRadarScreenBounds(safezone, x, y, expanded);
+  }
+
+  public setBigmapActive(bigMap: boolean, fullMap: boolean): void {
+    vimp.natives.hud.setBigmapActive(bigMap, fullMap);
+  }
+
+  public setRadarZoom(zoomLevel: number): void {
+    vimp.natives.hud.setRadarZoom(zoomLevel);
   }
 
   public getStreetNameFromHashKey(hash: number): string {

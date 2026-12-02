@@ -1,6 +1,6 @@
 import { AltVEntitiesManager } from "../entity/AltVEntitiesManager";
 import { type AltVPlayer } from "./AltVPlayer";
-import { type IPlayersManager } from "../../common/player/IPlayersManager";
+import { type IPlayersManager, type IServerConnectAddress } from "../../common/player/IPlayersManager";
 import { toSlotLimit } from "../../common/player/toSlotLimit";
 
 export class AltVPlayersManager extends AltVEntitiesManager<AltVPlayer> implements IPlayersManager {
@@ -12,6 +12,18 @@ export class AltVPlayersManager extends AltVEntitiesManager<AltVPlayer> implemen
 
   public get maxPlayers(): number | null {
     return toSlotLimit(AltVServer.getServerConfig().players);
+  }
+
+  public get connectAddress(): IServerConnectAddress | null {
+    return null;
+  }
+
+  public createPedPlayer(): AltVPlayer {
+    throw new Error("[rock-mod] alt:V: a ped cannot join as a player");
+  }
+
+  public destroyPedPlayer(): void {
+    throw new Error("[rock-mod] alt:V: a ped cannot join as a player");
   }
 
   public getByName(name: string): AltVPlayer {

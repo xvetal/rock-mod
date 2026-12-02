@@ -28,6 +28,10 @@ export class RageStreamingManager implements IStreamingManager {
     return mp.game.streaming.hasNamedPtfxAssetLoaded(assetName);
   }
 
+  public removeNamedPtfxAsset(assetName: string): void {
+    mp.game.streaming.removeNamedPtfxAsset(assetName);
+  }
+
   public isModelInCdimage(model: string): boolean {
     const modelHash = mp.game.joaat(model);
     return mp.game.streaming.isModelInCdimage(modelHash);
@@ -47,6 +51,10 @@ export class RageStreamingManager implements IStreamingManager {
 
   public removeIpl(iplName: string): void {
     mp.game.streaming.removeIpl(iplName);
+  }
+
+  public isIplActive(iplName: string): boolean {
+    return Boolean(mp.game.streaming.isIplActive(iplName));
   }
 
   public setFocusArea(position: IVector3D, offset: IVector3D): void {

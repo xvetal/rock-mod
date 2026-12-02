@@ -2,11 +2,12 @@ import {
   type IGraphicsManager,
   type ILoopedParticleFxAtCoordOptions,
   type IParticleFxAtCoordOptions,
+  type IPolyVertex,
   type IRuntimeTextureResult,
   type IScreenTextOptions,
   type ISpriteOptions,
 } from "@RockMod/client/game";
-import { type IVector3D, type IVector2D, Vector2D } from "@shared/index";
+import { type IRGBA, type IVector3D, type IVector2D, Vector2D } from "@shared/index";
 
 export class RageGraphicsManager implements IGraphicsManager {
   public readonly supportsRuntimeTextures = false;
@@ -72,6 +73,26 @@ export class RageGraphicsManager implements IGraphicsManager {
 
   public stopScreenEffect(effectName: string): void {
     mp.game.graphics.stopScreenEffect(effectName);
+  }
+
+  public isScreenEffectActive(effectName: string): boolean {
+    return Boolean(mp.game.graphics.animpostfxIsRunning(effectName));
+  }
+
+  public drawPoly(a: IPolyVertex, b: IPolyVertex, c: IPolyVertex, color: IRGBA): void {
+    mp.game.graphics.drawPoly(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, color.r, color.g, color.b, color.a ?? 255);
+  }
+
+  public setTimecycleModifier(modifierName: string): void {
+    mp.game.graphics.setTimecycleModifier(modifierName);
+  }
+
+  public setTimecycleModifierStrength(strength: number): void {
+    mp.game.graphics.setTimecycleModifierStrength(strength);
+  }
+
+  public clearTimecycleModifier(): void {
+    mp.game.graphics.clearTimecycleModifier();
   }
 
   public setPtfxAssetNextCall(assetName: string): void {

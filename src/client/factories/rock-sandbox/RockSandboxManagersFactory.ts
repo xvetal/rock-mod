@@ -29,6 +29,7 @@ import { RockSandboxUiManager } from "../../game/rock-sandbox/ui/RockSandboxUiMa
 import { RockSandboxNametagsManager } from "../../game/rock-sandbox/nametags/RockSandboxNametagsManager";
 import { RockSandboxPathfindManager } from "../../game/rock-sandbox/pathfind/RockSandboxPathfindManager";
 import { RockSandboxZoneManager } from "../../game/rock-sandbox/zone/RockSandboxZoneManager";
+import { RockSandboxInteriorManager } from "../../game/rock-sandbox/interior/RockSandboxInteriorManager";
 import { RockSandboxWeaponManager } from "../../game/rock-sandbox/weapon/RockSandboxWeaponManager";
 import { RockSandboxGameObjectManager } from "../../game/rock-sandbox/object/RockSandboxGameObjectManager";
 import { RockSandboxConsoleManager } from "../../console/rock-sandbox/RockSandboxConsoleManager";
@@ -148,6 +149,10 @@ export class RockSandboxManagersFactory implements IManagersFactory {
 
   public createZoneManager(): RockSandboxZoneManager {
     return new RockSandboxZoneManager();
+  }
+
+  public createInteriorManager(): RockSandboxInteriorManager {
+    return new RockSandboxInteriorManager();
   }
 
   public createWeaponManager(): RockSandboxWeaponManager {

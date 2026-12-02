@@ -29,6 +29,10 @@ export class VIMPStreamingManager implements IStreamingManager {
     return vimp.natives.streaming.hasNamedPtfxAssetLoaded(assetName);
   }
 
+  public removeNamedPtfxAsset(assetName: string): void {
+    vimp.natives.streaming.removeNamedPtfxAsset(assetName);
+  }
+
   public isModelInCdimage(model: string): boolean {
     return vimp.natives.streaming.isModelInCdimage(vimp.natives.misc.getHashKey(model));
   }
@@ -47,6 +51,10 @@ export class VIMPStreamingManager implements IStreamingManager {
 
   public removeIpl(iplName: string): void {
     vimp.natives.streaming.removeIpl(iplName);
+  }
+
+  public isIplActive(iplName: string): boolean {
+    return Boolean(vimp.natives.streaming.isIplActive(iplName));
   }
 
   public setFocusArea(position: IVector3D, offset: IVector3D): void {

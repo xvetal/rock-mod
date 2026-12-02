@@ -14,11 +14,13 @@ import { type IManagersFactory } from "./factories/common/IManagersFactory";
 import { type IGameManagers } from "@RockMod/client/game";
 import { type IConsoleManager } from "@RockMod/client/console";
 import { type IClientCapabilities } from "./capabilities/ICapabilities";
+import { resolveRuntimePlatform } from "@shared/internal/runtimePlatform";
 
 type MultiplayerType = "RageMP" | "AltV" | "Mock" | "VIMP" | "RockSandbox";
 
 export interface RockModOptions {
-  multiplayer: MultiplayerType;
+  /** Detected from the runtime when omitted; a value that differs from the runtime throws. */
+  multiplayer?: MultiplayerType;
 }
 
 export class RockMod {
@@ -45,7 +47,7 @@ export class RockMod {
   }
 
   private static async _initManagersFactory(options: RockModOptions): Promise<IManagersFactory> {
-    const { multiplayer } = options;
+    const multiplayer = resolveRuntimePlatform("client", options.multiplayer);
 
     switch (multiplayer) {
       case "RageMP": {
@@ -180,6 +182,7 @@ export class RockMod {
       nametags: managersFactory.createNametagsManager(),
       pathfind: managersFactory.createPathfindManager(),
       zone: managersFactory.createZoneManager(),
+      interior: managersFactory.createInteriorManager(),
       weapon: managersFactory.createWeaponManager(),
       object: managersFactory.createGameObjectManager(),
     };

@@ -1,5 +1,6 @@
 import { type IControlsManager } from "../../common/controls/IControlsManager";
 import { getRockSandbox } from "../../../internal/getRockSandbox";
+import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
 
 export class RockSandboxControlsManager implements IControlsManager {
   public disableControlAction(padIndex: number, control: number, disable: boolean): void {
@@ -28,5 +29,9 @@ export class RockSandboxControlsManager implements IControlsManager {
 
   public getDisabledControlNormal(padIndex: number, control: number): number {
     return getRockSandbox().controls.getDisabledControlNormal(padIndex, control);
+  }
+
+  public setControlValueNextFrame(): void {
+    rockSandboxNotImplemented("client", "RockSandboxControlsManager.setControlValueNextFrame");
   }
 }

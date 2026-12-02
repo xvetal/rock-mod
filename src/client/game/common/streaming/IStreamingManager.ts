@@ -8,11 +8,13 @@ export interface IStreamingManager {
   removeAnimationDictionary(dictionary: string): void;
   requestNamedPtfxAsset(assetName: string): void;
   hasNamedPtfxAssetLoaded(assetName: string): boolean;
+  removeNamedPtfxAsset(assetName: string): void;
   isModelInCdimage(model: string): boolean;
   requestModel(modelHash: number): void;
   hasModelLoaded(modelHash: number): boolean;
   requestIpl(iplName: string): void;
   removeIpl(iplName: string): void;
+  isIplActive(iplName: string): boolean;
   setFocusArea(position: IVector3D, offset: IVector3D): void;
   clearFocus(): void;
   setFocusEntity(entityHandle: number): void;
