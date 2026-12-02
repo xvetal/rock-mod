@@ -249,7 +249,8 @@ export class VIMPManagersFactory implements IManagersFactory {
     const combat: IClientCombatCapabilities = Object.freeze({
       noAutoReload: typeof game?.setWeaponsNoAutoReload === "function",
       noAutoSwap: typeof game?.setWeaponsNoAutoSwap === "function",
-      weaponShot: false,
+      // VIMP emits playerWeaponShot for local firearm shots; VIMPEventsBridge forwards it.
+      weaponShot: true,
       damageEvents: false,
     });
     const peds = Object.freeze({ controllerChange: false });
