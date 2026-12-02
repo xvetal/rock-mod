@@ -26,6 +26,8 @@ function setup(t, remote) {
   const raw = {
     id: 1,
     remoteId: remote ? 7 : null,
+    isRemote: remote,
+    dimension: 0,
     handle: 10,
     isExists: true,
     position: { x: 1, y: 2, z: 3 },
@@ -50,6 +52,7 @@ function setup(t, remote) {
   global.vimp = {
     natives: { hud },
     blips: { all: [raw] },
+    players: { local: { dimension: 0 } },
     on: (event, handler) => {
       handlers[event] = handler;
     },
