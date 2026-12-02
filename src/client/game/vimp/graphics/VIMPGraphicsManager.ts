@@ -12,12 +12,18 @@ import { type IVector2D, type IVector3D, Vector2D } from "@shared/common/utils";
 
 // `vimp.textures` пока нет в опубликованных типах клиента.
 interface IVimpRuntimeTextures {
+  diagnose(): { engineReady: boolean };
   createTxd(name: string): unknown;
   createTextureFromPng(txd: string, name: string, png: Uint8Array): IRuntimeTextureResult;
 }
 
 function getVimpTextures(): IVimpRuntimeTextures | undefined {
-  return (vimp as unknown as { textures?: IVimpRuntimeTextures }).textures;
+  const { textures } = vimp as unknown as { textures?: IVimpRuntimeTextures };
+  return typeof textures?.diagnose === "function" &&
+    typeof textures.createTxd === "function" &&
+    typeof textures.createTextureFromPng === "function"
+    ? textures
+    : undefined;
 }
 
 /**
@@ -65,10 +71,16 @@ function getVimpTextures(): IVimpRuntimeTextures | undefined {
  * `START_SCREEN_EFFECT`).
  */
 export class VIMPGraphicsManager implements IGraphicsManager {
-  private readonly _runtimeTxds = new Set<string>();
+  private _pendingNativeDraw = false;
+
+  private _textureEngineReady?: boolean;
 
   public get supportsRuntimeTextures(): boolean {
-    return getVimpTextures() !== undefined;
+    const textures = getVimpTextures();
+    if (!textures) return false;
+    // VIMP resolves the engine once per process; its full diagnostic also enumerates textures.
+    this._textureEngineReady ??= textures.diagnose().engineReady;
+    return this._textureEngineReady;
   }
 
   public drawSprite(textureDict: string, textureName: string, options: ISpriteOptions): void {
@@ -88,14 +100,17 @@ export class VIMPGraphicsManager implements IGraphicsManager {
       false,
       0,
     );
+    this._pendingNativeDraw = true;
   }
 
   public setDrawOrigin(position: IVector3D): void {
     vimp.natives.graphics.setDrawOrigin(position.x, position.y, position.z, false);
+    this._pendingNativeDraw = true;
   }
 
   public clearDrawOrigin(): void {
     vimp.natives.graphics.clearDrawOrigin();
+    this._pendingNativeDraw = true;
   }
 
   public createRuntimeTexture(textureDict: string, textureName: string, png: Uint8Array): IRuntimeTextureResult {
@@ -104,17 +119,8 @@ export class VIMPGraphicsManager implements IGraphicsManager {
       throw new Error("[VIMPGraphicsManager] runtime textures are not supported by this client");
     }
 
-    if (!this._runtimeTxds.has(textureDict)) {
-      // Словарь живёт весь процесс игры и переживает переподключение. Ошибку создания
-      // не глушим насовсем: без словаря её повторит createTextureFromPng ниже.
-      try {
-        textures.createTxd(textureDict);
-      } catch {
-        // уже создан в прошлой сессии
-      }
-      this._runtimeTxds.add(textureDict);
-    }
-
+    // VIMP claims an existing dictionary for the current script session.
+    textures.createTxd(textureDict);
     const result = textures.createTextureFromPng(textureDict, textureName, png);
     return { created: result.created, width: result.width, height: result.height };
   }
@@ -129,6 +135,11 @@ export class VIMPGraphicsManager implements IGraphicsManager {
     const outline = options?.outline ?? true;
     const centre = options?.centre ?? false;
 
+    // drawText is immediate. A returning native flushes VIMP's queued sprite and origin calls first.
+    if (this._pendingNativeDraw) {
+      vimp.natives.misc.getFrameCount();
+      this._pendingNativeDraw = false;
+    }
     vimp.graphics.drawText(text, position.x, position.y, {
       font,
       scale: [scaleX, scaleY],
