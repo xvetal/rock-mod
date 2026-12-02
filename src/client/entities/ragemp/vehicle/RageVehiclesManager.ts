@@ -1,5 +1,6 @@
 import { RageEntitiesManager } from "../entity/RageEntitiesManager";
 import { RageVehicle } from "./RageVehicle";
+import { RageVehicleStateSync } from "./RageVehicleStateSync";
 import { type IVehicleCreateOptions, type IVehiclesManager } from "../../common/vehicle/IVehiclesManager";
 
 export interface IRageVehicleCreateOptions extends IVehicleCreateOptions {}
@@ -9,6 +10,8 @@ export class RageVehiclesManager extends RageEntitiesManager<RageVehicle> implem
     super({
       baseObjectsType: "vehicle",
     });
+    // Registers RAGE stream-in and data handlers for state RAGE does not sync.
+    new RageVehicleStateSync((mpVehicle) => this.findByID(mpVehicle.id) ?? this.registerById(mpVehicle.id));
   }
 
   public create(options: IRageVehicleCreateOptions): RageVehicle {
@@ -50,6 +53,13 @@ export class RageVehiclesManager extends RageEntitiesManager<RageVehicle> implem
     this.registerBaseObject(vehicle);
 
     return vehicle;
+  }
+
+  public findByHandle(handle: number): RageVehicle | null {
+    if (!handle) return null;
+    const mpVehicle = mp.vehicles.atHandle(handle);
+    if (!mpVehicle || !mp.vehicles.exists(mpVehicle)) return null;
+    return this.findByID(mpVehicle.id) ?? this.registerById(mpVehicle.id);
   }
 
   public getDisplayNameFromVehicleModel(modelHash: number): string {

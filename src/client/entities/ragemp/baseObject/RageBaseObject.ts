@@ -8,6 +8,8 @@ export interface IRageBaseObjectOptions<T extends EntityMp> extends IBaseObjectO
 export abstract class RageBaseObject<T extends EntityMp = EntityMp> implements IBaseObject {
   private readonly _mpEntity: T;
 
+  private _onDestroy: (() => void) | null = null;
+
   public get id(): number {
     return this._mpEntity.id;
   }
@@ -30,6 +32,23 @@ export abstract class RageBaseObject<T extends EntityMp = EntityMp> implements I
 
   public destroy(): void {
     this.mpEntity.destroy();
+
+    const onDestroy = this._onDestroy;
+    this._onDestroy = null;
+    onDestroy?.();
+  }
+
+  public isSameEntity(mpEntity: EntityMp): boolean {
+    return this._mpEntity === mpEntity;
+  }
+
+  public wrapsSameEntity(other: RageBaseObject<EntityMp>): boolean {
+    return this._mpEntity === other._mpEntity;
+  }
+
+  /** Lets the owning pool drop the entry in the same frame; RAGE fires no entityDestroyed for local entities. */
+  public bindDestroyHandler(handler: (() => void) | null): void {
+    this._onDestroy = handler;
   }
 
   protected get mpEntity(): T {

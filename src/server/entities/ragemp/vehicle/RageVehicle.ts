@@ -5,12 +5,14 @@ import { RGBA } from "../../../../shared/common/utils";
 import { type RagePlayer } from "../player/RagePlayer";
 import { RockMod } from "../../../RockMod";
 import { MathClamp } from "../../../../shared/common/utils/math/Math";
+import { VEHICLE_INDICATOR_MODES, VEHICLE_STATE_META } from "../../../../shared/internal/vehicleStateMeta";
 
 export interface IRageVehicleOptions extends IRageEntityOptions<VehicleMp> {}
 
 export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
   public get indicatorMode(): VehicleIndicatorMode {
-    throw new Error("Vehicle.indicatorMode is only available on RockSandbox");
+    const mode = this.mpEntity.getVariable<VehicleIndicatorMode>(VEHICLE_STATE_META.indicatorMode);
+    return mode !== null && VEHICLE_INDICATOR_MODES.includes(mode) ? mode : "off";
   }
 
   public get indicatorPhaseOn(): boolean {
@@ -18,8 +20,8 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
   }
 
   public setIndicatorMode(mode: VehicleIndicatorMode): void {
-    void mode;
-    throw new Error("Vehicle.setIndicatorMode is only available on RockSandbox");
+    if (!VEHICLE_INDICATOR_MODES.includes(mode)) throw new TypeError(`Unknown vehicle indicator mode: ${String(mode)}`);
+    this.mpEntity.setVariable(VEHICLE_STATE_META.indicatorMode, mode === "off" ? null : mode);
   }
 
   public get headlightMode(): VehicleHeadlightMode {
@@ -53,6 +55,10 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
 
   public get isDead(): boolean {
     return this.mpEntity.dead;
+  }
+
+  public get isEngineOn(): boolean {
+    return this.mpEntity.engine;
   }
 
   public get primaryColor(): number {
@@ -96,6 +102,9 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
 
   public constructor(options: IRageVehicleOptions) {
     super(options);
+    if (this.mpEntity.getVariable(VEHICLE_STATE_META.engineOn) !== this.mpEntity.engine) {
+      this.mpEntity.setVariable(VEHICLE_STATE_META.engineOn, this.mpEntity.engine);
+    }
   }
 
   public setBodyHealth(value: number): void {
@@ -116,6 +125,7 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
 
   public setEngineOn(value: boolean): void {
     this.mpEntity.engine = value;
+    this.mpEntity.setVariable(VEHICLE_STATE_META.engineOn, value);
   }
 
   public setPrimaryColor(value: number): void {
@@ -182,6 +192,34 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
 
   public setPlateType(plateType: number): void {
     this.mpEntity.numberPlateType = plateType;
+  }
+
+  // Per-side neon, tyre smoke, xenon, paint finish and cabin colours have no synced RAGE property: clients apply them.
+  public setNeonSides(sides: readonly number[]): void {
+    this.mpEntity.setVariable(
+      VEHICLE_STATE_META.neonSides,
+      sides.map((side) => Math.trunc(side)),
+    );
+  }
+
+  public setTyreSmokeColor(r: number, g: number, b: number): void {
+    this.mpEntity.setVariable(VEHICLE_STATE_META.tyreSmokeColor, { r, g, b });
+  }
+
+  public setHeadlightColor(colorIndex: number): void {
+    this.mpEntity.setVariable(VEHICLE_STATE_META.headlightColor, Math.trunc(colorIndex));
+  }
+
+  public setPaintType(paintType: number): void {
+    this.mpEntity.setVariable(VEHICLE_STATE_META.paintType, Math.trunc(paintType));
+  }
+
+  public setDashboardColor(colorIndex: number): void {
+    this.mpEntity.setVariable(VEHICLE_STATE_META.dashboardColor, Math.trunc(colorIndex));
+  }
+
+  public setInteriorColor(colorIndex: number): void {
+    this.mpEntity.setVariable(VEHICLE_STATE_META.interiorColor, Math.trunc(colorIndex));
   }
 
   public explode(): void {

@@ -1,6 +1,8 @@
 import { type IRageEntityOptions, RageEntity } from "../entity/RageEntity";
 import { type IPed } from "../../common";
 import { type IVector3D, Vector3D } from "@shared/common/utils";
+import { waitForEntityHandle } from "../../../internal/waitUntil";
+import { RagePedNatives } from "../entity/RagePedNatives";
 
 export interface IRagePedOptions extends IRageEntityOptions<PedMp> {}
 
@@ -140,5 +142,54 @@ export class RagePed extends RageEntity<PedMp> implements IPed {
   public setBlockingOfNonTemporaryEvents(blocking: boolean): void {
     // BLOCKING_OF_NON_TEMPORARY_EVENTS — no RAGEMP wrapper, invoke native by hash
     mp.game.invoke("0x9F8AA94D6D97DBF4", this.handle, blocking);
+  }
+
+  public whenReady(timeoutMs?: number): Promise<boolean> {
+    return waitForEntityHandle(this, timeoutMs);
+  }
+
+  // SET_ENTITY_INVINCIBLE by hash: the wrapper does not reliably reach client-created peds.
+  public override setInvincible(invincible: boolean): void {
+    RagePedNatives.setInvincible(this.handle, invincible);
+  }
+
+  public setCoordsNoOffset(x: number, y: number, z: number): void {
+    RagePedNatives.setCoordsNoOffset(this.handle, x, y, z);
+  }
+
+  public setAsMissionEntity(): void {
+    RagePedNatives.setAsMissionEntity(this.handle);
+  }
+
+  public setCanRagdoll(canRagdoll: boolean): void {
+    RagePedNatives.setCanRagdoll(this.handle, canRagdoll);
+  }
+
+  public setConfigFlag(flag: number, value: boolean): void {
+    RagePedNatives.setConfigFlag(this.handle, flag, value);
+  }
+
+  public isInWater(): boolean {
+    return RagePedNatives.isInWater(this.handle);
+  }
+
+  public getComponentDrawable(componentId: number): number {
+    return RagePedNatives.getComponentDrawable(this.handle, componentId);
+  }
+
+  public getComponentTexture(componentId: number): number {
+    return RagePedNatives.getComponentTexture(this.handle, componentId);
+  }
+
+  public getPropDrawable(propId: number): number {
+    return RagePedNatives.getPropDrawable(this.handle, propId);
+  }
+
+  public getPropTexture(propId: number): number {
+    return RagePedNatives.getPropTexture(this.handle, propId);
+  }
+
+  public getNumberOfDrawableVariations(componentId: number): number {
+    return RagePedNatives.getNumberOfDrawableVariations(this.handle, componentId);
   }
 }

@@ -12,7 +12,7 @@ export interface IMockVehicleOptions extends IMockEntityOptions {
 
 export class MockVehicle extends MockEntity implements IVehicle {
   public get indicatorMode(): VehicleIndicatorMode {
-    throw new Error("Vehicle.indicatorMode is only available on RockSandbox");
+    return this._indicatorMode;
   }
 
   public get indicatorPhaseOn(): boolean {
@@ -20,8 +20,7 @@ export class MockVehicle extends MockEntity implements IVehicle {
   }
 
   public setIndicatorMode(mode: VehicleIndicatorMode): void {
-    void mode;
-    throw new Error("Vehicle.setIndicatorMode is only available on RockSandbox");
+    this._indicatorMode = mode;
   }
 
   public get headlightMode(): VehicleHeadlightMode {
@@ -71,6 +70,10 @@ export class MockVehicle extends MockEntity implements IVehicle {
 
   private _plateType: number;
 
+  private _indicatorMode: VehicleIndicatorMode = "off";
+
+  private readonly _appearance = new Map<string, unknown>();
+
   public get bodyHealth(): number {
     return this._bodyHealth;
   }
@@ -80,6 +83,10 @@ export class MockVehicle extends MockEntity implements IVehicle {
   }
 
   public get engineOn(): boolean {
+    return this._engineOn;
+  }
+
+  public get isEngineOn(): boolean {
     return this._engineOn;
   }
 
@@ -249,6 +256,30 @@ export class MockVehicle extends MockEntity implements IVehicle {
 
   public setPlateType(plateType: number): void {
     this._plateType = plateType;
+  }
+
+  public setNeonSides(sides: readonly number[]): void {
+    this._appearance.set("neonSides", [...sides]);
+  }
+
+  public setTyreSmokeColor(r: number, g: number, b: number): void {
+    this._appearance.set("tyreSmokeColor", { r, g, b });
+  }
+
+  public setHeadlightColor(colorIndex: number): void {
+    this._appearance.set("headlightColor", colorIndex);
+  }
+
+  public setPaintType(paintType: number): void {
+    this._appearance.set("paintType", paintType);
+  }
+
+  public setDashboardColor(colorIndex: number): void {
+    this._appearance.set("dashboardColor", colorIndex);
+  }
+
+  public setInteriorColor(colorIndex: number): void {
+    this._appearance.set("interiorColor", colorIndex);
   }
 
   public explode(): void {

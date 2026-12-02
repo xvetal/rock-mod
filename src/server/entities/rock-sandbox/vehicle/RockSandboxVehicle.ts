@@ -109,6 +109,10 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
     return rockSandboxNotImplemented("server", "RockSandboxVehicle.isDead");
   }
 
+  public get isEngineOn(): boolean {
+    return this._nativeVehicle.engineOn;
+  }
+
   public get primaryColor(): number {
     return this._nativeVehicle.primaryColor ?? -1;
   }
@@ -204,6 +208,30 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
 
   public setPlateType(_plateType: number): void {
     return rockSandboxNotImplemented("server", "RockSandboxVehicle.setPlateType");
+  }
+
+  public setNeonSides(_sides: readonly number[]): void {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.setNeonSides");
+  }
+
+  public setTyreSmokeColor(_r: number, _g: number, _b: number): void {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.setTyreSmokeColor");
+  }
+
+  public setHeadlightColor(_colorIndex: number): void {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.setHeadlightColor");
+  }
+
+  public setPaintType(_paintType: number): void {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.setPaintType");
+  }
+
+  public setDashboardColor(_colorIndex: number): void {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.setDashboardColor");
+  }
+
+  public setInteriorColor(_colorIndex: number): void {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.setInteriorColor");
   }
 
   public explode(): void {

@@ -65,4 +65,20 @@ export class RageBlip extends RageWorldObject<EntityMp> implements IBlip {
   public setAlpha(value: number): void {
     this.mpEntity.alpha = value;
   }
+
+  public setScale(value: number): void {
+    (this.mpEntity as unknown as BlipMp).scale = value;
+  }
+
+  public setShortRange(value: boolean): void {
+    (this.mpEntity as unknown as BlipMp).shortRange = value;
+  }
+
+  public setRotation(value: number): void {
+    (this.mpEntity as unknown as BlipMp).rotation = value;
+  }
+
+  public setDrawDistance(value: number): void {
+    (this.mpEntity as unknown as BlipMp).drawDistance = value;
+  }
 }

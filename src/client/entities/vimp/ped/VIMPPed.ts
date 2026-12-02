@@ -3,6 +3,7 @@ import { type IVector3D, Vector3D } from "@shared/common/utils";
 import { type Ped as VimpPed } from "@vimp-mp/types/client";
 import { type IBaseObject } from "../../common/baseObject/IBaseObject";
 import { type IPed } from "../../common/ped/IPed";
+import { waitForEntityHandle } from "../../../internal/waitUntil";
 
 export class VIMPPed implements IPed {
   private _destroyed = false;
@@ -329,5 +330,55 @@ export class VIMPPed implements IPed {
 
   public setBlockingOfNonTemporaryEvents(blocking: boolean): void {
     this._vimpPed.setBlockingOfNonTemporaryEvents(blocking);
+  }
+
+  public whenReady(timeoutMs?: number): Promise<boolean> {
+    return waitForEntityHandle(this, timeoutMs);
+  }
+
+  public setCoordsNoOffset(x: number, y: number, z: number): void {
+    const handle = this.handle;
+    if (handle) vimp.natives.entity.setEntityCoordsNoOffset(handle, x, y, z, false, false, false);
+  }
+
+  public setAsMissionEntity(): void {
+    const handle = this.handle;
+    if (handle) vimp.natives.entity.setEntityAsMissionEntity(handle, true, true);
+  }
+
+  public setCanRagdoll(canRagdoll: boolean): void {
+    const handle = this.handle;
+    if (handle) vimp.natives.ped.setPedCanRagdoll(handle, canRagdoll);
+  }
+
+  public setConfigFlag(flag: number, value: boolean): void {
+    const handle = this.handle;
+    if (handle) vimp.natives.ped.setPedConfigFlag(handle, flag, value);
+  }
+
+  public isInWater(): boolean {
+    const handle = this.handle;
+    return handle ? vimp.natives.entity.isEntityInWater(handle) : false;
+  }
+
+  // Without a handle VIMP peds throw; answer like VIMP players do (0, props -1).
+  public getComponentDrawable(componentId: number): number {
+    return this.handle ? this._vimpPed.getComponentDrawable(componentId) : 0;
+  }
+
+  public getComponentTexture(componentId: number): number {
+    return this.handle ? this._vimpPed.getComponentTexture(componentId) : 0;
+  }
+
+  public getPropDrawable(propId: number): number {
+    return this.handle ? this._vimpPed.getPropDrawable(propId) : -1;
+  }
+
+  public getPropTexture(propId: number): number {
+    return this.handle ? this._vimpPed.getPropTexture(propId) : -1;
+  }
+
+  public getNumberOfDrawableVariations(componentId: number): number {
+    return this.handle ? this._vimpPed.getNumberOfDrawableVariations(componentId) : 0;
   }
 }

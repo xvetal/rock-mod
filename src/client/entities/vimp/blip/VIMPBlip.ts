@@ -218,6 +218,15 @@ export class VIMPBlip implements IBlip {
     this._setOverride("alpha", Math.max(0, Math.min(255, Math.trunc(value))));
   }
 
+  public setName(value: string): void {
+    if (this._isLocal) {
+      // An empty name recreates the map handle, so the route may need applying again.
+      this._setLocal("setName", (blip) => blip.setName(value));
+      return;
+    }
+    this._setOverride("name", value);
+  }
+
   public setShowHeadingIndicator(value: boolean): void {
     if (this._isLocal) {
       this._setLocal("setShowHeadingIndicator", (blip) => blip.setShowHeadingIndicator(value));

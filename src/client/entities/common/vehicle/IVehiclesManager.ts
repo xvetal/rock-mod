@@ -11,4 +11,6 @@ export interface IVehicleCreateOptions extends IEntityCreateOptions {
 export interface IVehiclesManager extends IEntitiesManager<IVehicle> {
   create(options: IVehicleCreateOptions): IVehicle;
   getDisplayNameFromVehicleModel(modelHash: number): string;
+  /** Vehicle by its game handle, or null when the handle is not a known vehicle. */
+  findByHandle(handle: number): IVehicle | null;
 }

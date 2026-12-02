@@ -24,6 +24,16 @@ export class RageObject extends RageEntity<ObjectMp> implements IObject {
     return super.position;
   }
 
+  // ObjectMp.setAlpha only stores the property; SET_ENTITY_ALPHA applies it while streamed.
+  public override setAlpha(alpha: number): void {
+    this.mpEntity.setAlpha(alpha);
+    if (this._isStreamed()) mp.game.entity.setAlpha(this.handle, alpha, false);
+  }
+
+  public override get alpha(): number {
+    return this._isStreamed() ? mp.game.entity.getAlpha(this.handle) : this.mpEntity.alpha;
+  }
+
   public attachTo(
     entity: Handle,
     boneIndex: number,
@@ -59,5 +69,9 @@ export class RageObject extends RageEntity<ObjectMp> implements IObject {
 
   public isAttachedTo(entity: number): boolean {
     return this.mpEntity.isAttachedTo(entity);
+  }
+
+  private _isStreamed(): boolean {
+    return typeof this.handle === "number" && this.handle > 0;
   }
 }

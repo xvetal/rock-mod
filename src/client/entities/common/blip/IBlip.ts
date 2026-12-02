@@ -10,6 +10,8 @@ export interface IBlip extends IWorldObject {
   get alpha(): number;
   get global(): boolean;
   get shortRange(): boolean;
+  /** Map label; on a server blip it is a local override kept across re-stream. */
+  setName(value: string): void;
   setSprite(value: IBlipSprite): void;
   setColor(value: IBlipColor): void;
   setAlpha(value: number): void;

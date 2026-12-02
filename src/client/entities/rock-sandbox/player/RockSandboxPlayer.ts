@@ -3,6 +3,7 @@ import { type IVehicle } from "../../common/vehicle";
 import { type IVector3D } from "../../../../shared/common/utils";
 import { wrapVehicle } from "../vehicle/RockSandboxVehicle";
 import { RockSandboxEntity } from "../entity/RockSandboxEntity";
+import { waitForEntityHandle } from "../../../internal/waitUntil";
 import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
 import { type RockSandboxPlayer as NativePlayer } from "@rock-sandbox/types/client";
 import { BaseObjectType } from "../../../../shared";
@@ -300,6 +301,46 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
   public tryGetBoneCoords(boneId: number, offsetX: number, offsetY: number, offsetZ: number): IVector3D | null {
     const point = this._nativePlayer.tryGetBoneCoords(boneId, offsetX, offsetZ, -offsetY);
     return point ? new Vector3D(point.x, -point.z, point.y) : null;
+  }
+
+  public whenReady(timeoutMs?: number): Promise<boolean> {
+    return waitForEntityHandle(this, timeoutMs);
+  }
+
+  public setVelocity(_x: number, _y: number, _z: number): void {
+    return rockSandboxNotImplemented("client", "RockSandboxPlayer.setVelocity");
+  }
+
+  public setFacialIdleAnim(_animName: string | null): void {
+    return rockSandboxNotImplemented("client", "RockSandboxPlayer.setFacialIdleAnim");
+  }
+
+  public setCanHeadIk(_canHeadIk: boolean): void {
+    return rockSandboxNotImplemented("client", "RockSandboxPlayer.setCanHeadIk");
+  }
+
+  public setCanPlayAmbientAnims(_canPlay: boolean): void {
+    return rockSandboxNotImplemented("client", "RockSandboxPlayer.setCanPlayAmbientAnims");
+  }
+
+  public clearLookAt(): void {
+    return rockSandboxNotImplemented("client", "RockSandboxPlayer.clearLookAt");
+  }
+
+  public getComponentDrawable(_componentId: number): number {
+    return rockSandboxNotImplemented("client", "RockSandboxPlayer.getComponentDrawable");
+  }
+
+  public getComponentTexture(_componentId: number): number {
+    return rockSandboxNotImplemented("client", "RockSandboxPlayer.getComponentTexture");
+  }
+
+  public getPropDrawable(_propId: number): number {
+    return rockSandboxNotImplemented("client", "RockSandboxPlayer.getPropDrawable");
+  }
+
+  public getPropTexture(_propId: number): number {
+    return rockSandboxNotImplemented("client", "RockSandboxPlayer.getPropTexture");
   }
 }
 

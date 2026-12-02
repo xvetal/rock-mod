@@ -156,6 +156,16 @@ export class VIMPVehiclesManager implements IVehiclesManager {
     return vehicle;
   }
 
+  public findByHandle(handle: number): IVehicle | null {
+    if (!handle) return null;
+    for (const vehicle of this._vehicles.values()) {
+      if (vehicle.handle === handle && vehicle.isExists) return vehicle;
+    }
+
+    const vimpVehicle = this._getNativeVehiclesApi()?.all.find((candidate) => candidate.handle === handle) ?? null;
+    return vimpVehicle ? this._register(vimpVehicle) : null;
+  }
+
   public deleteById(id: number): IVehicle {
     const vehicle = this.getByID(id);
     vehicle.destroy();

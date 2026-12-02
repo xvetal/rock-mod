@@ -32,7 +32,8 @@ export abstract class RageBaseObjectsManager<T extends RageBaseObject<EntityMp>>
     mp.events.add("entityDestroyed", (mpEntity) => {
       if (mpEntity.type === this._baseObjectsType) {
         const baseObject = this.findByID(mpEntity.id);
-        if (!baseObject) {
+        // The id may already belong to a newer entity registered after a synchronous removal.
+        if (!baseObject || !baseObject.isSameEntity(mpEntity)) {
           return;
         }
         this.unregisterBaseObject(baseObject);
@@ -76,24 +77,39 @@ export abstract class RageBaseObjectsManager<T extends RageBaseObject<EntityMp>>
     const object = this.getByID(id);
 
     object.destroy();
-    this.unregisterBaseObject(object);
 
     return object;
   }
 
   protected registerBaseObject(baseObject: T): void {
-    if (this._baseObjects.has(baseObject.id)) {
-      throw new Error(`BaseObject [${this._baseObjectsType}] with id ${baseObject.id} already exists`);
+    const id = baseObject.id;
+    const existing = this._baseObjects.get(id);
+    if (existing) {
+      if (existing === baseObject || existing.wrapsSameEntity(baseObject)) {
+        throw new Error(`BaseObject [${this._baseObjectsType}] with id ${id} already exists`);
+      }
+      // RAGE reuses an id only after its entity is gone, so the old entry is stale.
+      this._removeEntry(id, existing);
     }
-    this._baseObjects.set(baseObject.id, baseObject);
+    this._baseObjects.set(id, baseObject);
+    baseObject.bindDestroyHandler(() => {
+      if (this._baseObjects.get(id) === baseObject) this._removeEntry(id, baseObject);
+    });
 
     RockMod.instance.net.events.emitInternal(ClientInternalEventName.EntityCreated, baseObject);
   }
 
   protected unregisterBaseObject(baseObject: T): void {
-    if (!this._baseObjects.delete(baseObject.id)) {
+    if (this._baseObjects.get(baseObject.id) !== baseObject) {
       throw new Error(`BaseObject [${this._baseObjectsType}] with id ${baseObject.id} not found`);
     }
+
+    this._removeEntry(baseObject.id, baseObject);
+  }
+
+  private _removeEntry(id: number, baseObject: T): void {
+    this._baseObjects.delete(id);
+    baseObject.bindDestroyHandler(null);
 
     RockMod.instance.net.events.emitInternal(ClientInternalEventName.EntityDestroyed, baseObject);
   }

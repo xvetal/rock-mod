@@ -12,6 +12,10 @@ export class RockSandboxStreamingManager implements IStreamingManager {
     return rockSandboxNotImplemented("client", "RockSandboxStreamingManager.hasAnimationDictionaryLoaded");
   }
 
+  public loadAnimationDictionary(_dictionary: string, _timeoutMs?: number): Promise<boolean> {
+    return rockSandboxNotImplemented("client", "RockSandboxStreamingManager.loadAnimationDictionary");
+  }
+
   public removeAnimationDictionary(_dictionary: string): void {
     return rockSandboxNotImplemented("client", "RockSandboxStreamingManager.removeAnimationDictionary");
   }

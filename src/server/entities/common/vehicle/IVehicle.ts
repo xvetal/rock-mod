@@ -27,10 +27,11 @@ export enum VehicleSeat {
 export interface IVehicleOptions extends IEntityOptions {}
 
 export interface IVehicle extends IEntity {
-  /** Native headlight modes; unsupported on the legacy backends. */
+  /** Synced to every client and applied on stream-in. */
   get indicatorMode(): VehicleIndicatorMode;
   get indicatorPhaseOn(): boolean;
   setIndicatorMode(mode: VehicleIndicatorMode): void;
+  /** Native headlight modes; unsupported on the legacy backends. */
   get headlightMode(): VehicleHeadlightMode;
   setHeadlightMode(mode: VehicleHeadlightMode): void;
   get bodyHealth(): number;
@@ -38,6 +39,8 @@ export interface IVehicle extends IEntity {
   get numberPlate(): string;
   get isLocked(): boolean;
   get isDead(): boolean;
+  /** Engine state decided by the server; clients read it as `syncedEngineOn`. */
+  get isEngineOn(): boolean;
   /** RockSandbox uses -1 when the model retains its authored base paint. */
   get primaryColor(): number;
   get secondaryColor(): number;
@@ -63,6 +66,15 @@ export interface IVehicle extends IEntity {
   setPearlescentColor(colorIndex: number): void;
   setWheelColor(colorIndex: number): void;
   setPlateType(plateType: number): void;
+  /** Neon only on the listed sides: 0 left, 1 right, 2 front, 3 back. */
+  setNeonSides(sides: readonly number[]): void;
+  setTyreSmokeColor(r: number, g: number, b: number): void;
+  /** Xenon colour index; shown while the xenon mod (22) is on. */
+  setHeadlightColor(colorIndex: number): void;
+  /** Paint finish of the primary colour; pearlescent and wheel colours are kept. */
+  setPaintType(paintType: number): void;
+  setDashboardColor(colorIndex: number): void;
+  setInteriorColor(colorIndex: number): void;
   explode(): void;
   repair(): void;
 }

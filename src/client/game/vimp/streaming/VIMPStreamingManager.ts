@@ -1,6 +1,7 @@
 import type {} from "@vimp-mp/types/client";
 import { type IStreamingManager } from "@RockMod/client/game";
 import { type IVector3D } from "@shared/common/utils";
+import { waitUntil } from "@RockMod/client/internal/waitUntil";
 
 export class VIMPStreamingManager implements IStreamingManager {
   public requestAnimationDictionary(dictionary: string): void {
@@ -9,6 +10,11 @@ export class VIMPStreamingManager implements IStreamingManager {
 
   public hasAnimationDictionaryLoaded(dictionary: string): boolean {
     return vimp.natives.streaming.hasAnimDictLoaded(dictionary);
+  }
+
+  public loadAnimationDictionary(dictionary: string, timeoutMs?: number): Promise<boolean> {
+    this.requestAnimationDictionary(dictionary);
+    return waitUntil(() => this.hasAnimationDictionaryLoaded(dictionary), timeoutMs);
   }
 
   public removeAnimationDictionary(dictionary: string): void {

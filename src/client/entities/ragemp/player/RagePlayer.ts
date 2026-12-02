@@ -3,6 +3,8 @@ import { type IPlayer } from "@RockMod/client/entities";
 import { type RageVehicle } from "@RockMod/client/entities/ragemp/vehicle/RageVehicle";
 import { RockMod } from "@RockMod/client/RockMod";
 import { type IVector3D, Vector3D } from "@shared/common/utils";
+import { waitForEntityHandle } from "../../../internal/waitUntil";
+import { RagePedNatives } from "../entity/RagePedNatives";
 
 interface IRagePlayerOptions extends IRageEntityOptions<PlayerMp> {}
 
@@ -236,5 +238,45 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
 
   public tryGetBoneCoords(boneId: number, offsetX: number, offsetY: number, offsetZ: number): IVector3D | null {
     return this.getBoneCoords(boneId, offsetX, offsetY, offsetZ);
+  }
+
+  public whenReady(timeoutMs?: number): Promise<boolean> {
+    return waitForEntityHandle(this, timeoutMs);
+  }
+
+  public setVelocity(x: number, y: number, z: number): void {
+    RagePedNatives.setVelocity(this.handle, x, y, z);
+  }
+
+  public setFacialIdleAnim(animName: string | null): void {
+    RagePedNatives.setFacialIdleAnim(this.handle, animName);
+  }
+
+  public setCanHeadIk(canHeadIk: boolean): void {
+    RagePedNatives.setCanHeadIk(this.handle, canHeadIk);
+  }
+
+  public setCanPlayAmbientAnims(canPlay: boolean): void {
+    RagePedNatives.setCanPlayAmbientAnims(this.handle, canPlay);
+  }
+
+  public clearLookAt(): void {
+    RagePedNatives.clearLookAt(this.handle);
+  }
+
+  public getComponentDrawable(componentId: number): number {
+    return RagePedNatives.getComponentDrawable(this.handle, componentId);
+  }
+
+  public getComponentTexture(componentId: number): number {
+    return RagePedNatives.getComponentTexture(this.handle, componentId);
+  }
+
+  public getPropDrawable(propId: number): number {
+    return RagePedNatives.getPropDrawable(this.handle, propId);
+  }
+
+  public getPropTexture(propId: number): number {
+    return RagePedNatives.getPropTexture(this.handle, propId);
   }
 }

@@ -11,6 +11,10 @@ export class AltVPed extends AltVEntity<Ped> implements IPed {
     return owner ? RockMod.instance.players.findByID(owner.id) : null;
   }
 
+  public get health(): number | null {
+    return this.mpEntity.health;
+  }
+
   public constructor(options: IAltVPedOptions) {
     super(options);
   }
@@ -26,5 +30,9 @@ export class AltVPed extends AltVEntity<Ped> implements IPed {
 
     this.mpEntity.setNetOwner(mpPlayer);
     return true;
+  }
+
+  public setHealth(value: number): void {
+    this.mpEntity.health = value;
   }
 }

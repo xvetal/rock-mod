@@ -8,4 +8,8 @@ export interface IPed extends IEntity {
   readonly controller: IPlayer | null;
   /** Hands the ped to `player`; `false` without `capabilities.peds.controller` or when the platform cannot release (`null`). */
   setController(player: IPlayer | null): boolean;
+  /** Health as the server sees it, or `null` where the platform does not report ped health. */
+  readonly health: number | null;
+  /** Ignored where `health` is `null`. */
+  setHealth(value: number): void;
 }

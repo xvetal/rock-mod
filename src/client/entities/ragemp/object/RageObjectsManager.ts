@@ -1,6 +1,7 @@
 import { type IObjectCreateOptions, type IObjectsManager } from "../../common/object/IObjectsManager";
 import { RageEntitiesManager } from "../entity/RageEntitiesManager";
 import { RageObject } from "./RageObject";
+import { applyObjectPhysicsMeta } from "../../common/object/applyObjectPhysicsMeta";
 
 export interface IRageObjectCreateOptions extends IObjectCreateOptions {}
 
@@ -8,6 +9,12 @@ export class RageObjectsManager extends RageEntitiesManager<RageObject> implemen
   public constructor() {
     super({
       baseObjectsType: "object",
+    });
+
+    mp.events.add("entityStreamIn", (mpEntity) => {
+      if (mpEntity.type !== "object") return;
+      const object = this.findByID(mpEntity.id);
+      if (object) applyObjectPhysicsMeta(object);
     });
   }
 
