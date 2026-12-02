@@ -12,5 +12,7 @@ export interface IWorldManager {
   setTimeHour(value: number): void;
   setTimeMinute(value: number): void;
   setTimeSecond(value: number): void;
+  /** Sets the whole time at once; each part wraps on its own, negatives count back. */
+  setTime(hour: number, minute?: number, second?: number): void;
   setWeather(value: WeatherTypeEnum): void;
 }

@@ -22,6 +22,11 @@ export class VIMPWorldManager implements IWorldManager {
     vimp.world.second = value;
   }
 
+  /** One server update for the whole time (a split update would show a wrong hour in between). */
+  public setTime(hour: number, minute = 0, second = 0): void {
+    vimp.world.setTime(hour, minute, second);
+  }
+
   public setWeather(value: WeatherTypeEnum): void {
     vimp.world.weather = value;
   }

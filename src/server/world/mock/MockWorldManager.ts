@@ -35,6 +35,12 @@ export class MockWorldManager implements IWorldManager {
     this._time.second = MockWorldManager._normalizeSeconds(value);
   }
 
+  public setTime(hour: number, minute = 0, second = 0): void {
+    this.setTimeHour(hour);
+    this.setTimeMinute(minute);
+    this.setTimeSecond(second);
+  }
+
   public setWeather(value: WeatherTypeEnum): void {
     this._weather = value;
   }

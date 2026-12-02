@@ -35,6 +35,12 @@ export class RockSandboxWorldManager implements IWorldManager {
     getRockSandbox().world.setTimeSecond(value);
   }
 
+  public setTime(hour: number, minute = 0, second = 0): void {
+    this.setTimeHour(hour);
+    this.setTimeMinute(minute);
+    this.setTimeSecond(second);
+  }
+
   public setWeather(value: WeatherTypeEnum): void {
     getRockSandbox().world.setWeather(toNative.get(value) ?? (value as unknown as RockSandboxWeatherPreset));
   }

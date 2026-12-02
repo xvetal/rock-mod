@@ -22,6 +22,10 @@ export class AltVWorldManager implements IWorldManager {
     throw new Error("World time was not implemented");
   }
 
+  public setTime(): void {
+    throw new Error("World time was not implemented");
+  }
+
   public setWeather(): void {
     throw new Error("World weather was not implemented");
   }
