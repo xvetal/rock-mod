@@ -73,6 +73,17 @@ export class VIMPNativeCallerManager implements INativeCallerManager {
   private readonly _resolved = new Map<string, ResolvedNative>();
 
   public callNative(hash: string, ...args: unknown[]): unknown {
+    return VIMPNativeCallerManager._adaptResult(this._invoke(hash, args));
+  }
+
+  public callNativeFloat(hash: string, ...args: unknown[]): number {
+    const result = this._invoke(hash, args);
+    // VIMP names the scalar return when the native also has output parameters.
+    const value = result !== null && typeof result === "object" && "return" in result ? result.return : result;
+    return typeof value === "number" ? value : Number(value) || 0;
+  }
+
+  private _invoke(hash: string, args: unknown[]): unknown {
     const key = hash.toLowerCase();
     let resolved = this._resolved.get(key);
     if (!resolved) {
@@ -80,14 +91,7 @@ export class VIMPNativeCallerManager implements INativeCallerManager {
       this._resolved.set(key, resolved);
     }
     const [nsObj, fn] = resolved;
-    const result = fn.apply(nsObj, args);
-    return VIMPNativeCallerManager._adaptResult(result);
-  }
-
-  /** VIMP already returns floats as numbers. */
-  public callNativeFloat(hash: string, ...args: unknown[]): number {
-    const result = this.callNative(hash, ...args);
-    return typeof result === "number" ? result : Number(result) || 0;
+    return fn.apply(nsObj, args);
   }
 
   private _resolve(key: string, originalHash: string): ResolvedNative {
