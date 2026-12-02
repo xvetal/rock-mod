@@ -334,14 +334,17 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     return removeWeaponComponent.call(this._vimpPlayer, toHash(weapon), toHash(component));
   }
 
-  public enableVoiceTo(_player: VIMPPlayer): void {
-    // VIMP routes proximity voice to the speaker's streaming observers
-    // automatically. There is no per-listener allow-list to update here.
+  /** The listener hears this player at any distance and dimension until disabled or either leaves. */
+  public enableVoiceTo(player: VIMPPlayer): void {
+    const { enableVoiceTo } = this._vimpPlayer;
+    if (typeof enableVoiceTo !== "function") return;
+    enableVoiceTo.call(this._vimpPlayer, player.id);
   }
 
-  public disableVoiceTo(_player: VIMPPlayer): void {
-    // VIMP removes observers from proximity voice routing automatically when
-    // they leave the speaker's streaming range.
+  public disableVoiceTo(player: VIMPPlayer): void {
+    const { disableVoiceTo } = this._vimpPlayer;
+    if (typeof disableVoiceTo !== "function") return;
+    disableVoiceTo.call(this._vimpPlayer, player.id);
   }
 
   public putIntoVehicle(vehicle: VIMPVehicle, seat = 0): void {
