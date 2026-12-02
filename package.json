@@ -58,7 +58,7 @@
     "type:server:check": "tsc --noEmit --project src/server/tsconfig.json",
     "type:client:check": "tsc --noEmit --project src/client/tsconfig.json",
     "type:check": "npm run type:server:check && npm run type:client:check",
-    "test": "npm run build:server && node --test",
+    "test": "npm run build && node --test",
     "prepare": "husky"
   },
   "husky": {
