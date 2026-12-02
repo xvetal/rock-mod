@@ -75,6 +75,10 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     return this._vimpPlayer.socialClub;
   }
 
+  public get rgscId(): string {
+    return this._vimpPlayer.rgscId;
+  }
+
   public get heading(): number {
     return this._vimpPlayer.heading;
   }

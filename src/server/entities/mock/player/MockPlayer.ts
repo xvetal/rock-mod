@@ -16,6 +16,7 @@ import { type IServerToClientEvents } from "../../../../shared";
 export interface IMockPlayerOptions extends IMockEntityOptions {
   name?: string;
   socialClub?: string;
+  rgscId?: string;
   health?: number;
   heading?: number;
   armour?: number;
@@ -28,6 +29,7 @@ export interface IMockPlayerOptions extends IMockEntityOptions {
 interface IMockPlayerData {
   name: string;
   socialClub: string;
+  rgscId: string;
   heading: number;
   health: number;
   armour: number;
@@ -46,6 +48,10 @@ export class MockPlayer extends MockEntity implements IPlayer {
 
   public get socialClub(): string {
     return this._playerData.socialClub;
+  }
+
+  public get rgscId(): string {
+    return this._playerData.rgscId;
   }
 
   public get heading(): number {
@@ -158,6 +164,7 @@ export class MockPlayer extends MockEntity implements IPlayer {
     const {
       name = "Mock Player",
       socialClub = "mock_club",
+      rgscId = "",
       health = 100,
       heading = 0,
       armour = 0,
@@ -170,6 +177,7 @@ export class MockPlayer extends MockEntity implements IPlayer {
     this._playerData = {
       name,
       socialClub,
+      rgscId,
       health,
       heading,
       armour,
