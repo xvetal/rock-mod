@@ -2,11 +2,12 @@ import {
   type IGraphicsManager,
   type IScreenTextOptions,
   type IParticleFxAtCoordOptions,
+  type IPolyVertex,
   type ILoopedParticleFxAtCoordOptions,
   type IRuntimeTextureResult,
   type ISpriteOptions,
 } from "../../common/graphics/IGraphicsManager";
-import { type IVector2D, type IVector3D } from "../../../../shared/common/utils";
+import { type IRGBA, type IVector2D, type IVector3D } from "../../../../shared/common/utils";
 import { Vector2D } from "../../../../shared/common/utils";
 import { getRockSandbox } from "../../../internal/getRockSandbox";
 import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
@@ -45,6 +46,26 @@ export class RockSandboxGraphicsManager implements IGraphicsManager {
 
   public stopScreenEffect(_effectName: string): void {
     return rockSandboxNotImplemented("client", "RockSandboxGraphicsManager.stopScreenEffect");
+  }
+
+  public isScreenEffectActive(_effectName: string): boolean {
+    return rockSandboxNotImplemented("client", "RockSandboxGraphicsManager.isScreenEffectActive");
+  }
+
+  public drawPoly(_a: IPolyVertex, _b: IPolyVertex, _c: IPolyVertex, _color: IRGBA): void {
+    return rockSandboxNotImplemented("client", "RockSandboxGraphicsManager.drawPoly");
+  }
+
+  public setTimecycleModifier(_modifierName: string): void {
+    return rockSandboxNotImplemented("client", "RockSandboxGraphicsManager.setTimecycleModifier");
+  }
+
+  public setTimecycleModifierStrength(_strength: number): void {
+    return rockSandboxNotImplemented("client", "RockSandboxGraphicsManager.setTimecycleModifierStrength");
+  }
+
+  public clearTimecycleModifier(): void {
+    return rockSandboxNotImplemented("client", "RockSandboxGraphicsManager.clearTimecycleModifier");
   }
 
   public setPtfxAssetNextCall(_assetName: string): void {

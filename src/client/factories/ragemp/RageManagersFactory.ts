@@ -29,6 +29,7 @@ import { RageUiManager } from "@RockMod/client/game/ragemp/ui/RageUiManager";
 import { RageNametagsManager } from "@RockMod/client/game/ragemp/nametags/RageNametagsManager";
 import { RagePathfindManager } from "@RockMod/client/game/ragemp/pathfind/RagePathfindManager";
 import { RageZoneManager } from "@RockMod/client/game/ragemp/zone/RageZoneManager";
+import { RageInteriorManager } from "@RockMod/client/game/ragemp/interior/RageInteriorManager";
 import { RageWeaponManager } from "@RockMod/client/game/ragemp/weapon/RageWeaponManager";
 import { RageGameObjectManager } from "@RockMod/client/game/ragemp/object/RageGameObjectManager";
 import { RageConsoleManager } from "@RockMod/client/console/ragemp/RageConsoleManager";
@@ -148,6 +149,10 @@ export class RageManagersFactory implements IManagersFactory {
 
   public createZoneManager(): RageZoneManager {
     return new RageZoneManager();
+  }
+
+  public createInteriorManager(): RageInteriorManager {
+    return new RageInteriorManager();
   }
 
   public createWeaponManager(): RageWeaponManager {

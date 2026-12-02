@@ -19,6 +19,7 @@ import { VIMPGraphicsManager } from "@RockMod/client/game/vimp/graphics/VIMPGrap
 import { VIMPUiManager } from "@RockMod/client/game/vimp/ui/VIMPUiManager";
 import { VIMPPathfindManager } from "@RockMod/client/game/vimp/pathfind/VIMPPathfindManager";
 import { VIMPZoneManager } from "@RockMod/client/game/vimp/zone/VIMPZoneManager";
+import { VIMPInteriorManager } from "@RockMod/client/game/vimp/interior/VIMPInteriorManager";
 import { VIMPNativeCallerManager } from "@RockMod/client/game/vimp/native/VIMPNativeCallerManager";
 import { VIMPGuiManager } from "@RockMod/client/game/vimp/gui/VIMPGuiManager";
 import { VIMPRaycastingManager } from "@RockMod/client/game/vimp/raycasting/VIMPRaycastingManager";
@@ -230,6 +231,10 @@ export class VIMPManagersFactory implements IManagersFactory {
 
   public createZoneManager(): ManagerReturn<"createZoneManager"> {
     return new VIMPZoneManager();
+  }
+
+  public createInteriorManager(): ManagerReturn<"createInteriorManager"> {
+    return new VIMPInteriorManager();
   }
 
   public createWeaponManager(): ManagerReturn<"createWeaponManager"> {

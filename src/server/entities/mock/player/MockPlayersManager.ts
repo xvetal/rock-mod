@@ -1,4 +1,9 @@
-import { type IPlayersManager } from "../../common/player/IPlayersManager";
+import {
+  type IPedPlayerCreateOptions,
+  type IPlayersManager,
+  type IServerConnectAddress,
+} from "../../common/player/IPlayersManager";
+import { type IPlayer } from "../../common/player/IPlayer";
 import { MockPlayer } from "./MockPlayer";
 import { MockEntitiesManager } from "../entity/MockEntitiesManager";
 import { RockMod } from "../../../RockMod";
@@ -33,6 +38,29 @@ export class MockPlayersManager extends MockEntitiesManager<MockPlayer> implemen
 
   public get maxPlayers(): number | null {
     return this._maxPlayers;
+  }
+
+  public get connectAddress(): IServerConnectAddress | null {
+    return null;
+  }
+
+  public createPedPlayer(options: IPedPlayerCreateOptions): MockPlayer {
+    const { position } = options;
+    return this.simulateConnect({
+      id: options.id,
+      name: options.name,
+      socialClub: options.socialClub,
+      serial: options.serial,
+      position: new Vector3D(position.x, position.y, position.z),
+      dimension: options.dimension,
+    });
+  }
+
+  /** No quit events, as on the other platforms. */
+  public destroyPedPlayer(player: IPlayer): void {
+    const mock = this._baseObjects.get(player.id);
+    if (!mock) throw new Error(`Player with id ${player.id} not found`);
+    this.unregisterBaseObject(mock);
   }
 
   public setMaxPlayers(value: number | null): void {

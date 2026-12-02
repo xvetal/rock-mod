@@ -16,6 +16,7 @@ import { type IUiManager } from "./ui";
 import { type INametagsManager } from "./nametags";
 import { type IPathfindManager } from "./pathfind";
 import { type IZoneManager } from "./zone";
+import { type IInteriorManager } from "./interior";
 import { type IWeaponManager } from "./weapon";
 import { type IGameObjectManager } from "./object";
 import { type IVoiceChatManager } from "./voiceChat";
@@ -40,6 +41,7 @@ export interface IGameManagers {
   get nametags(): INametagsManager;
   get pathfind(): IPathfindManager;
   get zone(): IZoneManager;
+  get interior(): IInteriorManager;
   get weapon(): IWeaponManager;
   get object(): IGameObjectManager;
 }

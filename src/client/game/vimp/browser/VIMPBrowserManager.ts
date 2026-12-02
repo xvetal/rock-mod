@@ -78,4 +78,14 @@ export class VIMPBrowserManager implements IBrowserManager {
     }
     this._browser.execute(code);
   }
+
+  public executeAll(code: string): number {
+    const browsers = vimp.browsers.all;
+    for (const browser of browsers) browser.executeJavaScript(code);
+    return browsers.length;
+  }
+
+  public pageToClientScript(eventName: string, argExpression: string): string {
+    return `vimp.emitClient(${JSON.stringify(eventName)}, ${argExpression});`;
+  }
 }

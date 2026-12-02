@@ -17,6 +17,7 @@ export * from "./ui";
 export * from "./nametags";
 export * from "./pathfind";
 export * from "./zone";
+export * from "./interior";
 export * from "./weapon";
 export * from "./object";
 export * from "./voiceChat";

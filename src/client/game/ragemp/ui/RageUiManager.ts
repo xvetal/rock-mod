@@ -4,10 +4,18 @@ import { gtaRadarScreenBounds } from "../../../internal/gtaRadarScreenBounds";
 import { type IVector3D, Vector3D } from "@shared/common/utils";
 
 export class RageUiManager implements IUiManager {
-  public getRadarScreenBounds(): IRadarScreenBounds {
+  public getRadarScreenBounds(expanded = false): IRadarScreenBounds {
     const safezone = mp.game.graphics.getSafeZoneSize();
     const { x, y } = mp.game.graphics.getActiveScreenResolution();
-    return gtaRadarScreenBounds(safezone, x, y);
+    return gtaRadarScreenBounds(safezone, x, y, expanded);
+  }
+
+  public setBigmapActive(bigMap: boolean, fullMap: boolean): void {
+    mp.game.ui.setBigmapActive(bigMap, fullMap);
+  }
+
+  public setRadarZoom(zoomLevel: number): void {
+    mp.game.ui.setRadarZoom(zoomLevel);
   }
 
   public getStreetNameFromHashKey(hash: number): string {

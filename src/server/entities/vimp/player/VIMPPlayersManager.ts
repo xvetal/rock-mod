@@ -1,4 +1,6 @@
-import { type IPlayersManager } from "../../common/player/IPlayersManager";
+import { existsSync, readFileSync } from "fs";
+import * as path from "path";
+import { type IPlayersManager, type IServerConnectAddress } from "../../common/player/IPlayersManager";
 import { VIMPEntitiesManager } from "../entity/VIMPEntitiesManager";
 import { VIMPPlayer } from "./VIMPPlayer";
 import { fromVimpSeat } from "../vehicle/VIMPSeat";
@@ -21,6 +23,22 @@ const DEATH_CAUSE_HASH: Partial<Record<PlayerDeathCause, number>> = {
 
 const getDeathReason = (death: PlayerDeath): number => death.weapon ?? DEATH_CAUSE_HASH[death.cause] ?? 0;
 
+/** The VIMP server's default when config.json has no `max_players`. */
+const VIMP_DEFAULT_MAX_PLAYERS = 100;
+
+/** The VIMP server loads config.json from its working directory, the same one the resource runs in. */
+function readConfigMaxPlayers(): number | null {
+  const filePath = path.join(process.cwd(), "config.json");
+  if (!existsSync(filePath)) return null;
+  try {
+    const config = JSON.parse(readFileSync(filePath, "utf8")) as Record<string, unknown>;
+    return config["max_players"] === undefined ? VIMP_DEFAULT_MAX_PLAYERS : toSlotLimit(config["max_players"]);
+  } catch (error) {
+    console.warn(`[rock-mod] Cannot read max_players from ${filePath}:`, error);
+    return null;
+  }
+}
+
 export class VIMPPlayersManager extends VIMPEntitiesManager<VIMPPlayer> implements IPlayersManager {
   public constructor(net: VIMPNetManager) {
     super({
@@ -29,10 +47,28 @@ export class VIMPPlayersManager extends VIMPEntitiesManager<VIMPPlayer> implemen
     this._init(net);
   }
 
-  /** Read from `vimp.players.maxPlayers` once the server exposes it; `null` until then. */
+  private _configMaxPlayers?: number | null;
+
+  /** `vimp.players.maxPlayers` when the server exposes it, otherwise `max_players` of the server's config.json. */
   public get maxPlayers(): number | null {
     const players = vimp.players;
-    return "maxPlayers" in players ? toSlotLimit(players.maxPlayers) : null;
+    if ("maxPlayers" in players) return toSlotLimit(players.maxPlayers);
+    if (this._configMaxPlayers === undefined) this._configMaxPlayers = readConfigMaxPlayers();
+    return this._configMaxPlayers;
+  }
+
+  /** The client address is not exposed to scripts. */
+  public get connectAddress(): IServerConnectAddress | null {
+    return null;
+  }
+
+  /** VIMP scripts cannot create player bots, and server peds are not simulated (no dynamic peds). */
+  public createPedPlayer(): VIMPPlayer {
+    throw new Error("[rock-mod] VIMP: a ped cannot join as a player (no script player bots, no dynamic peds)");
+  }
+
+  public destroyPedPlayer(): void {
+    throw new Error("[rock-mod] VIMP: a ped cannot join as a player (no script player bots, no dynamic peds)");
   }
 
   public getByName(name: string): VIMPPlayer {

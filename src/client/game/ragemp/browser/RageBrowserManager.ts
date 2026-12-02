@@ -57,4 +57,17 @@ export class RageBrowserManager implements IBrowserManager {
       this._browser.execute(code);
     }
   }
+
+  public executeAll(code: string): number {
+    let count = 0;
+    mp.browsers.forEach((browser) => {
+      browser.execute(code);
+      count += 1;
+    });
+    return count;
+  }
+
+  public pageToClientScript(eventName: string, argExpression: string): string {
+    return `mp.trigger(${JSON.stringify(eventName)}, ${argExpression});`;
+  }
 }

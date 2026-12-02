@@ -22,4 +22,16 @@ export class RockSandboxBrowserManager implements IBrowserManager {
   public execute(code: string): void {
     this._browser?.execute(code);
   }
+
+  public executeAll(code: string): number {
+    const browsers = getRockSandbox()
+      .browsers.all()
+      .filter((browser) => browser.isAlive);
+    for (const browser of browsers) browser.executeJavaScript(code);
+    return browsers.length;
+  }
+
+  public pageToClientScript(eventName: string, argExpression: string): string {
+    return `rockSandboxUI.emitClient(${JSON.stringify(eventName)}, ${argExpression});`;
+  }
 }

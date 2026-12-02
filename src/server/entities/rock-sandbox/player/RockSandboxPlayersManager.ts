@@ -1,4 +1,4 @@
-import { type IPlayersManager } from "../../common/player/IPlayersManager";
+import { type IPlayersManager, type IServerConnectAddress } from "../../common/player/IPlayersManager";
 import { type IPlayer } from "../../common/player/IPlayer";
 import { RockSandboxEntitiesManager } from "../entity/RockSandboxEntitiesManager";
 import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
@@ -32,6 +32,18 @@ export class RockSandboxPlayersManager
   /** The sandbox API has no slot limit. */
   public get maxPlayers(): number | null {
     return null;
+  }
+
+  public get connectAddress(): IServerConnectAddress | null {
+    return null;
+  }
+
+  public createPedPlayer(): RockSandboxPlayer {
+    return rockSandboxNotImplemented("server", "RockSandboxPlayersManager.createPedPlayer");
+  }
+
+  public destroyPedPlayer(): void {
+    return rockSandboxNotImplemented("server", "RockSandboxPlayersManager.destroyPedPlayer");
   }
 
   public getByName(name: string): RockSandboxPlayer {

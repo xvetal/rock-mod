@@ -19,7 +19,8 @@ export class VIMPCursorManager implements ICursorManager {
   }
 
   public setPosition(x: number, y: number): boolean {
-    // No cursor setter in the VIMP API; the game native takes 0..1 screen coordinates.
+    // VIMP has no cursor setter: the native moves only the game pad cursor, not the system
+    // cursor that vimp.cursor.getPosition reports, so the move is not visible to callers yet.
     try {
       const { x: width, y: height } = vimp.natives.graphics.getActualScreenResolution();
       if (width <= 0 || height <= 0) {

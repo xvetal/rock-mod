@@ -20,6 +20,10 @@
     "./testing": {
       "types": "./dist/server/testing.d.ts",
       "default": "./dist/server/testing.js"
+    },
+    "./ui": {
+      "types": "./dist/ui/index.d.ts",
+      "default": "./dist/ui/index.js"
     }
   },
   "typesVersions": {
@@ -32,16 +36,20 @@
       ],
       "testing": [
         "./dist/server/testing.d.ts"
+      ],
+      "ui": [
+        "./dist/ui/index.d.ts"
       ]
     }
   },
   "scripts": {
     "start": "npx tsx src/server/index.ts",
     "generate:natives": "node scripts/generate-native-dispatch.mjs",
-    "build": "npm run build:shared && npm run build:server && npm run build:client",
+    "build": "npm run build:shared && npm run build:server && npm run build:client && npm run build:ui",
     "build:shared": "tsc --project src/shared/tsconfig.json",
     "build:server": "tsc --project src/server/tsconfig.json",
     "build:client": "tsc --project src/client/tsconfig.json && tsc-alias --project src/client/tsconfig.json",
+    "build:ui": "tsc --project src/ui/tsconfig.json",
     "build:client:rollup": "rollup -c",
     "build:client:rollup:watch": "rollup -c -w",
     "lint:shared:check": "cd src/shared && eslint . --ext .ts",
@@ -50,14 +58,17 @@
     "lint:server:fix": "cd src/server && eslint . --ext .ts --fix",
     "lint:client:check": "cd src/client && eslint . --ext .ts",
     "lint:client:fix": "cd src/client && eslint . --ext .ts --fix",
-    "lint:check": "npm run lint:shared:check && npm run lint:client:check",
-    "lint:fix": "npm run lint:shared:fix && npm run lint:server:fix && npm run lint:client:fix",
+    "lint:ui:check": "cd src/ui && eslint . --ext .ts",
+    "lint:ui:fix": "cd src/ui && eslint . --ext .ts --fix",
+    "lint:check": "npm run lint:shared:check && npm run lint:client:check && npm run lint:ui:check",
+    "lint:fix": "npm run lint:shared:fix && npm run lint:server:fix && npm run lint:client:fix && npm run lint:ui:fix",
     "format:check": "prettier --check .",
     "format:fix": "prettier --write . --log-level=silent",
     "type:shared:check": "tsc --noEmit --project src/shared/tsconfig.json",
     "type:server:check": "tsc --noEmit --project src/server/tsconfig.json",
     "type:client:check": "tsc --noEmit --project src/client/tsconfig.json",
-    "type:check": "npm run type:server:check && npm run type:client:check",
+    "type:ui:check": "tsc --noEmit --project src/ui/tsconfig.json",
+    "type:check": "npm run type:server:check && npm run type:client:check && npm run type:ui:check",
     "test": "npm run build:server && node --test",
     "prepare": "husky"
   },

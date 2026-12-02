@@ -13,8 +13,17 @@ import { RockSandboxPlayersManager } from "../../entities/rock-sandbox/player/Ro
 import { RockSandboxUtilsManager } from "../../utils/rock-sandbox/RockSandboxUtilsManager";
 import { RockSandboxVehiclesManager } from "../../entities/rock-sandbox/vehicle/RockSandboxVehiclesManager";
 import { RockSandboxWorldManager } from "../../world/rock-sandbox/RockSandboxWorldManager";
+import { type RockModSandboxOptions } from "../../RockMod";
 
 export class RockSandboxManagersFactory implements IManagersFactory {
+  public constructor(options: RockModSandboxOptions = {}) {
+    const runtime = getRockSandbox();
+    if (options.timeMode !== undefined) runtime.world.setTimeMode(options.timeMode);
+    if (options.weather !== undefined) runtime.world.setWeather(options.weather);
+    const { autoRespawn } = options;
+    if (autoRespawn !== undefined) runtime.on("playerConnected", (player) => player.setAutoRespawn(autoRespawn));
+  }
+
   public createNetManager(): RockSandboxNetManager {
     return new RockSandboxNetManager();
   }

@@ -10,4 +10,32 @@ export class VIMPGameCameraManager implements IGameCameraManager {
   public screenFadeOut(duration: number): void {
     vimp.natives.cam.doScreenFadeOut(duration);
   }
+
+  public shakeGameplayCam(shakeName: string, intensity: number): void {
+    vimp.natives.cam.shakeGameplayCam(shakeName, intensity);
+  }
+
+  public stopGameplayCamShaking(immediately: boolean): void {
+    vimp.natives.cam.stopGameplayCamShaking(immediately);
+  }
+
+  public getGameplayCamRelativeHeading(): number {
+    return vimp.natives.cam.getGameplayCamRelativeHeading();
+  }
+
+  public getGameplayCamRelativePitch(): number {
+    return vimp.natives.cam.getGameplayCamRelativePitch();
+  }
+
+  public setGameplayCamRelativeHeading(heading: number): void {
+    vimp.natives.cam.setGameplayCamRelativeHeading(heading);
+  }
+
+  public setGameplayCamRelativePitch(pitch: number, scalingFactor: number): void {
+    vimp.natives.cam.setGameplayCamRelativePitch(pitch, scalingFactor);
+  }
+
+  public useHiDofThisFrame(): void {
+    vimp.natives.cam.setUseHiDof();
+  }
 }

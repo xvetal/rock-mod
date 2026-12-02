@@ -13,11 +13,23 @@ import { type IManagersFactory } from "./factories/common/IManagersFactory";
 import { type IWorldManager } from "./world";
 import { type IServerCapabilities } from "./capabilities/ICapabilities";
 import { type IServerLifecycle } from "./lifecycle";
+import { resolveRuntimePlatform } from "../shared/internal/runtimePlatform";
 
 type MultiplayerType = "RageMP" | "AltV" | "Mock" | "VIMP" | "RockSandbox";
 
+/** Start-up settings of the RockSandbox runtime; other platforms ignore them. */
+export interface RockModSandboxOptions {
+  /** `external`: the sandbox clock moves only through `world.setTime*`. */
+  timeMode?: "automatic" | "external";
+  weather?: "clear" | "cloudy" | "overcast";
+  /** Applied to every player on connect; the sandbox default is `true`. */
+  autoRespawn?: boolean;
+}
+
 export interface RockModOptions {
-  multiplayer: MultiplayerType;
+  /** Detected from the runtime when omitted; a value that differs from the runtime throws. */
+  multiplayer?: MultiplayerType;
+  rockSandbox?: RockModSandboxOptions;
 }
 
 export class RockMod {
@@ -44,7 +56,7 @@ export class RockMod {
   }
 
   private static async _initManagersFactory(options: RockModOptions): Promise<IManagersFactory> {
-    const { multiplayer } = options;
+    const multiplayer = resolveRuntimePlatform("server", options.multiplayer);
 
     switch (multiplayer) {
       case "AltV": {
@@ -65,7 +77,7 @@ export class RockMod {
       }
       case "RockSandbox": {
         const { RockSandboxManagersFactory } = await import("./factories/rock-sandbox/RockSandboxManagersFactory");
-        return new RockSandboxManagersFactory();
+        return new RockSandboxManagersFactory(options.rockSandbox);
       }
     }
   }

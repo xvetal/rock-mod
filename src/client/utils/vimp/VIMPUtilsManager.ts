@@ -20,4 +20,8 @@ export class VIMPUtilsManager implements IUtilsManager {
   public hash(value: string): number {
     return vimp.natives.misc.getHashKey(value);
   }
+
+  public getScriptScope(): Readonly<Record<string, unknown>> {
+    return { vimp };
+  }
 }
