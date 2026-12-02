@@ -8,6 +8,7 @@ import { VIMPNametagsManager } from "@RockMod/client/game/vimp/nametags/VIMPName
 import { VIMPChatManager } from "@RockMod/client/game/vimp/chat/VIMPChatManager";
 import { VIMPControlsManager } from "@RockMod/client/game/vimp/controls/VIMPControlsManager";
 import { VIMPPlayersManager } from "@RockMod/client/entities/vimp/player/VIMPPlayersManager";
+import { VIMPLocalPlayerManager } from "@RockMod/client/game/vimp/localPlayer/VIMPLocalPlayerManager";
 import { VIMPPedsManager } from "@RockMod/client/entities/vimp/ped/VIMPPedsManager";
 import { VIMPVehiclesManager } from "@RockMod/client/entities/vimp/vehicle/VIMPVehiclesManager";
 import { VIMPObjectsManager } from "@RockMod/client/entities/vimp/object/VIMPObjectsManager";
@@ -30,7 +31,6 @@ import { VIMPGameObjectManager } from "@RockMod/client/game/vimp/object/VIMPGame
 import { VIMPGameplayManager } from "@RockMod/client/game/vimp/gameplay/VIMPGameplayManager";
 import { VIMPWeaponManager } from "@RockMod/client/game/vimp/weapon/VIMPWeaponManager";
 import { VIMPVoiceChatManager } from "@RockMod/client/game/vimp/voiceChat/VIMPVoiceChatManager";
-import { VIMPLocalPlayerManager } from "@RockMod/client/game/vimp/localPlayer/VIMPLocalPlayerManager";
 import { createNotImplementedProxy } from "./createNotImplementedProxy";
 
 type ManagerReturn<K extends keyof IManagersFactory> = IManagersFactory[K] extends (...args: never[]) => infer R
