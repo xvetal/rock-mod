@@ -6,14 +6,35 @@ const commonjs = require("@rollup/plugin-commonjs");
 const { VIMPVehicle: ServerVehicle } = require("../dist/server/entities/vimp/vehicle/VIMPVehicle");
 
 let VehiclesManager;
+let ClientRockMod;
 before(async () => {
+  const managers = require.resolve("../dist/client/entities/vimp/vehicle/VIMPVehiclesManager");
+  const rockMod = require.resolve("../dist/client/RockMod");
   const bundle = await rollup({
-    input: require.resolve("../dist/client/entities/vimp/vehicle/VIMPVehiclesManager"),
-    plugins: [nodeResolve(), commonjs()],
+    input: "vehicle-test-entry",
+    plugins: [
+      {
+        name: "vehicle-test-entry",
+        resolveId(id) {
+          return id === "vehicle-test-entry" ? id : null;
+        },
+        load(id) {
+          if (id === "vehicle-test-entry")
+            return (
+              "export { VIMPVehiclesManager } from " +
+              JSON.stringify(managers) +
+              "; export { RockMod } from " +
+              JSON.stringify(rockMod)
+            );
+        },
+      },
+      nodeResolve(),
+      commonjs(),
+    ],
   });
   try {
     const { output } = await bundle.generate({ format: "es", inlineDynamicImports: true });
-    ({ VIMPVehiclesManager: VehiclesManager } = await import(
+    ({ VIMPVehiclesManager: VehiclesManager, RockMod: ClientRockMod } = await import(
       "data:text/javascript;base64," + Buffer.from(output[0].code).toString("base64")
     ));
   } finally {
@@ -21,7 +42,7 @@ before(async () => {
   }
 });
 
-function setup(t, initialMeta = {}) {
+function setup(t, initialMeta = {}, handle = 10) {
   const meta = new Map(Object.entries(initialMeta));
   const listeners = new Map();
   const colours = { pearlescentcolor: 5, wheelcolor: 156 };
@@ -31,7 +52,35 @@ function setup(t, initialMeta = {}) {
     remoteId: 7,
     isRemote: true,
     isExists: true,
-    handle: 10,
+    handle,
+    neon: { r: 12, g: 34, b: 56 },
+    mods: new Map(),
+    sides: new Set(),
+    windowTint: -1,
+    wheelType: 0,
+    setWheelType(value) {
+      this.wheelType = value;
+      this.mods.delete(23);
+    },
+    setMod(type, index) {
+      this.mods.set(type, index);
+    },
+    toggleMod(type, on) {
+      this.mods.set(type, on);
+    },
+    setWindowTint(value) {
+      this.windowTint = value;
+    },
+    setNeonLightsColour({ r, g, b }) {
+      this.neon = { r, g, b };
+    },
+    setNeonLightEnabled(side, on) {
+      if (on) this.sides.add(side);
+      else this.sides.delete(side);
+    },
+    setCustomPrimaryColour({ r, g, b }) {
+      this.primary = { r, g, b };
+    },
     setExtraColours(pearl, wheel) {
       colours.pearlescentcolor = pearl;
       colours.wheelcolor = wheel;
@@ -56,6 +105,10 @@ function setup(t, initialMeta = {}) {
           kit = value;
         },
         getVehicleExtraColours: () => ({ ...colours }),
+        getVehicleNeonColour: () => ({ ...raw.neon }),
+        clearVehicleCustomPrimaryColour: () => {
+          delete raw.primary;
+        },
       },
     },
   };
@@ -75,7 +128,8 @@ function setup(t, initialMeta = {}) {
     onDestroy() {},
   });
   const manager = new VehiclesManager();
-  return { client: manager.getByRemoteID(7), server, raw, write, meta };
+  t.mock.getter(ClientRockMod, "instance", () => ({ net: { events: { emitInternal() {} } } }));
+  return { client: manager.getByRemoteID(7), server, raw, write, meta, listeners };
 }
 
 test("server extra colours survive client paint, and cleared channels restore independently", (t) => {
@@ -90,4 +144,50 @@ test("server extra colours survive client paint, and cleared channels restore in
   assert.deepEqual(client.getExtraColours(), { pearlescentColor: 5, wheelColor: 156 });
   client.setModColor1(4, 1, 9);
   assert.deepEqual(client.getExtraColours(), { pearlescentColor: 9, wheelColor: 156 });
+});
+
+test("previously serialized RGBA and current server colours reach a streamed vehicle", (t) => {
+  const { server, raw, meta } = setup(t, { "rockMod:customPrimaryColor": { _r: 7, _g: 8, _b: 9, _a: 40 } });
+  assert.deepEqual(raw.primary, { r: 7, g: 8, b: 9 });
+  const restored = server.customPrimaryColor;
+  assert.deepEqual([restored.r, restored.g, restored.b, restored.a], [7, 8, 9, 40]);
+  server.setCustomPrimaryColor({ r: 32, g: 48, b: 0, a: 128 });
+  assert.deepEqual(meta.get("rockMod:customPrimaryColor"), { r: 32, g: 48, b: 0, a: 128 });
+  assert.deepEqual(raw.primary, { r: 32, g: 48, b: 0 });
+  server.setPrimaryColor(5);
+  assert.equal(raw.primary, undefined);
+});
+
+test("clearing a neon override restores the current vehicle's original colour while neon stays on", (t) => {
+  const { server, raw, write } = setup(t);
+  server.setNeonEnabled(true);
+  server.setNeonColor(3, 5, 0);
+  assert.deepEqual(raw.neon, { r: 3, g: 5, b: 0 });
+  write("rockMod:neonColor", null);
+  assert.deepEqual(raw.neon, { r: 12, g: 34, b: 56 });
+  assert.equal(raw.sides.size, 4);
+  raw.setNeonLightsColour({ r: 0, g: 1, b: 2 });
+  server.setNeonColor(1, 2, 3);
+  write("rockMod:neonColor", undefined);
+  assert.deepEqual(raw.neon, { r: 0, g: 1, b: 2 });
+});
+
+test("stream-in applies pending tuning and a replacement handle receives every active key", (t) => {
+  const { server, raw, listeners } = setup(t, {}, 0);
+  server.setWheelType(2);
+  server.setMod(23, 3);
+  server.setMod(18, 0);
+  server.setWindowTint(1);
+  assert.equal(raw.windowTint, -1);
+  raw.handle = 10;
+  listeners.get("vehicleStreamIn")(raw);
+  assert.deepEqual([raw.wheelType, raw.mods.get(23), raw.mods.get(18), raw.windowTint], [2, 3, true, 1]);
+  raw.handle = 11;
+  raw.mods.clear();
+  raw.windowTint = -1;
+  raw.wheelType = 0;
+  server.setNeonEnabled(true);
+  assert.deepEqual([raw.wheelType, raw.mods.get(23), raw.mods.get(18), raw.windowTint], [2, 3, true, 1]);
+  server.setWheelType(4);
+  assert.equal(raw.mods.get(23), 3);
 });
