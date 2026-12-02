@@ -2,6 +2,7 @@ import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../.
 import { VIMPEntity } from "../entity/VIMPEntity";
 import { type IVehicle } from "../../common/vehicle/IVehicle";
 import { type IRGBA, RGBA } from "../../../../shared/common/utils";
+import { readVimpVehicleColor } from "../../../../shared/internal/vimpVehicleColor";
 import { type IVector3D, Vector3D } from "../../../../shared/common/utils/math/Vectors";
 import { BaseObjectType } from "../../../../shared";
 import { RockMod } from "../../../RockMod";
@@ -292,12 +293,7 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   }
 
   private _readColorMeta(key: string): RGBA {
-    const value = this._vimpVehicle.getStreamSyncedMeta<Partial<IRGBA>>(key);
-    if (!value || typeof value !== "object") {
-      return new RGBA(0, 0, 0);
-    }
-
-    return new RGBA(Number(value.r) || 0, Number(value.g) || 0, Number(value.b) || 0, value.a);
+    return readVimpVehicleColor(this._vimpVehicle.getStreamSyncedMeta(key)) ?? new RGBA(0, 0, 0);
   }
 
   private _setCompatibilityMeta(key: string, value: unknown): void {

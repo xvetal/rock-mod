@@ -1,6 +1,7 @@
 /// <reference types="@vimp-mp/types/client" />
 
 import { type IRGB } from "@shared/common/utils";
+import { readVimpVehicleColor } from "../../../../shared/internal/vimpVehicleColor";
 import { type VIMPVehicle } from "./VIMPVehicle";
 
 const META_KEYS = {
@@ -47,33 +48,48 @@ interface IAppliedTuning {
   readonly mods: Map<number, number>;
   readonly values: Map<TuningMetaKey, string>;
   readonly stock: Map<TuningMetaKey, number>;
+  stockNeon?: IRGB;
 }
 
 /** Applies tuning that the server keeps in `rockMod:*` stream-synced meta to streamed vehicles. */
 export class VIMPVehicleTuningSync {
-  private readonly _applied = new Map<number, IAppliedTuning>();
+  private readonly _applied = new WeakMap<VIMPVehicle, IAppliedTuning>();
 
   public constructor(private readonly _findByRemoteId: (remoteId: number) => VIMPVehicle | null) {
     vimp.on("streamSyncedMetaChange", (payload) => {
       if (payload?.entityType !== vimp.entities.ENTITY_TYPE.Vehicle || !TUNING_META_KEYS.has(payload.key)) return;
       const vehicle = this._findByRemoteId(payload.entityId);
-      if (vehicle) this._applyKey(vehicle, payload.key as TuningMetaKey, payload.newValue);
+      if (vehicle) this._sync(vehicle, payload.key as TuningMetaKey, payload.newValue);
     });
   }
 
   public applyAll(vehicle: VIMPVehicle): void {
-    for (const key of APPLY_ORDER) {
-      this._applyKey(vehicle, key, vehicle.getSyncedMeta(key));
-    }
+    this._sync(vehicle);
   }
 
   public forget(vehicle: VIMPVehicle): void {
-    if (vehicle.remoteId !== null) this._applied.delete(vehicle.remoteId);
+    this._applied.delete(vehicle);
   }
 
-  private _applyKey(vehicle: VIMPVehicle, key: TuningMetaKey, value: unknown): void {
-    const state = this._getState(vehicle);
-    if (!state) return;
+  private _sync(vehicle: VIMPVehicle, changed?: TuningMetaKey, value?: unknown): void {
+    if (vehicle.remoteId === null) return;
+    const handle = vehicle.handle;
+    if (!handle || !vimp.natives.entity.doesEntityExist(handle)) return;
+    let state = this._applied.get(vehicle);
+    if (state?.handle === handle && changed) {
+      this._applyKey(vehicle, state, changed, value);
+      return;
+    }
+    if (state?.handle !== handle) {
+      state = { handle, mods: new Map(), values: new Map(), stock: new Map() };
+      this._applied.set(vehicle, state);
+    }
+    for (const key of APPLY_ORDER) {
+      this._applyKey(vehicle, state, key, key === changed ? value : vehicle.getSyncedMeta(key));
+    }
+  }
+
+  private _applyKey(vehicle: VIMPVehicle, state: IAppliedTuning, key: TuningMetaKey, value: unknown): void {
     const cleared = value === undefined || value === null;
 
     switch (key) {
@@ -118,9 +134,17 @@ export class VIMPVehicleTuningSync {
         return;
       case META_KEYS.neonColor:
         if (cleared) {
-          state.values.delete(key);
+          const stock = state.stockNeon;
+          if (stock)
+            this._reset(state, key, () => {
+              vehicle.setNeonLightsColour(stock);
+              delete state.stockNeon;
+            });
         } else {
-          this._applyColor(state, key, value, (color) => vehicle.setNeonLightsColour(color));
+          this._applyColor(state, key, value, (color) => {
+            state.stockNeon ??= vimp.natives.vehicle.getVehicleNeonColour(state.handle);
+            vehicle.setNeonLightsColour(color);
+          });
         }
         return;
       case META_KEYS.neonEnabled:
@@ -189,18 +213,24 @@ export class VIMPVehicleTuningSync {
   ): void {
     if (value === undefined || value === null) {
       const stock = state.stock.get(key);
-      if (stock !== undefined) this._reset(state, key, () => apply(stock));
+      if (stock !== undefined)
+        this._reset(state, key, () => {
+          apply(stock);
+          state.stock.delete(key);
+        });
       return;
     }
 
     const numeric = Math.trunc(Number(value));
     if (!Number.isFinite(numeric)) return;
-    if (!state.stock.has(key)) state.stock.set(key, readCurrent());
-    this._apply(state, key, String(numeric), () => apply(numeric));
+    this._apply(state, key, String(numeric), () => {
+      if (!state.stock.has(key)) state.stock.set(key, readCurrent());
+      apply(numeric);
+    });
   }
 
   private _applyColor(state: IAppliedTuning, key: TuningMetaKey, value: unknown, apply: (color: IRGB) => void): void {
-    const color = this._toColor(value);
+    const color = readVimpVehicleColor(value);
     if (!color) return;
     this._apply(state, key, `${color.r},${color.g},${color.b}`, () => apply(color));
   }
@@ -227,32 +257,5 @@ export class VIMPVehicleTuningSync {
       console.warn("[VIMPVehicleTuningSync] failed to apply vehicle tuning:", error);
       return false;
     }
-  }
-
-  // A fresh handle means the game entity was recreated, so everything is applied again.
-  private _getState(vehicle: VIMPVehicle): IAppliedTuning | null {
-    const remoteId = vehicle.remoteId;
-    const handle = vehicle.handle;
-    if (remoteId === null || handle === 0 || !vimp.natives.entity.doesEntityExist(handle)) return null;
-
-    let state = this._applied.get(remoteId);
-    if (!state || state.handle !== handle) {
-      state = { handle, mods: new Map(), values: new Map(), stock: new Map() };
-      this._applied.set(remoteId, state);
-    }
-    return state;
-  }
-
-  private _toColor(value: unknown): IRGB | null {
-    if (!value || typeof value !== "object") return null;
-    const source = value as Record<string, unknown>;
-    const channel = (name: string): number | null => {
-      const numeric = Number(source[name]);
-      return Number.isFinite(numeric) ? Math.max(0, Math.min(255, Math.trunc(numeric))) : null;
-    };
-    const r = channel("r");
-    const g = channel("g");
-    const b = channel("b");
-    return r === null || g === null || b === null ? null : { r, g, b };
   }
 }
