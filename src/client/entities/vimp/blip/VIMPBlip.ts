@@ -8,9 +8,12 @@ const notImplemented = (memberName: string): never => {
   throw new Error(`VIMPBlip.${memberName}: not implemented`);
 };
 
-// Свойства метки VIMP только для чтения: внешний вид меняем нативами по handle и помним заданное для геттеров
+// Local blips use VIMP setters, which keep values across handle recreation. Remote blips reject them, so local
+// overrides of a remote blip go through natives and are re-applied when it streams in.
 export class VIMPBlip implements IBlip {
   private _destroyed = false;
+
+  // Local overrides of a remote blip.
 
   private _sprite: number | null = null;
 
@@ -28,6 +31,9 @@ export class VIMPBlip implements IBlip {
   private _headingIndicator: boolean | null = null;
 
   private _route: { enabled: boolean; colour: number | undefined } | null = null;
+
+  /** Map handle the route was last applied to; a recreated local blip loses its route. */
+  private _routeHandle = 0;
 
   public constructor(
     private readonly _vimpBlip: VimpBlip,
@@ -75,14 +81,21 @@ export class VIMPBlip implements IBlip {
   }
 
   public setPosition(value: IVector3D): void {
+    const position = { x: value.x, y: value.y, z: value.z };
+    if (this._isLocal) {
+      this._setLocal("setPosition", (blip) => blip.setPosition(position));
+      return;
+    }
     const { x, y, z } = this._vimpBlip.position;
     this._positionBase = new Vector3D(x, y, z);
     this._position = new Vector3D(value.x, value.y, value.z);
     this._withHandle((handle) => vimp.natives.hud.setBlipCoords(handle, value.x, value.y, value.z));
   }
 
-  public setDimension(_value: number): void {
-    notImplemented("setDimension");
+  // VIMP keeps the dimension of a local blip as metadata only; a remote blip's dimension belongs to the server.
+  public setDimension(value: number): void {
+    if (!this._isLocal) notImplemented("setDimension");
+    this._setLocal("setDimension", (blip) => blip.setDimension(value));
   }
 
   public setCoords(
@@ -171,36 +184,61 @@ export class VIMPBlip implements IBlip {
   }
 
   public setSprite(value: IBlipSprite): void {
-    this._sprite = value as number;
-    this._withHandle((handle) => vimp.natives.hud.setBlipSprite(handle, value as number));
+    const sprite = value as number;
+    if (this._isLocal) {
+      // A sprite change resets the blip look in GTA, so the route is applied again as well.
+      this._setLocal("setSprite", (blip) => blip.setSprite(sprite), true);
+      return;
+    }
+    this._sprite = sprite;
+    this._withHandle((handle) => vimp.natives.hud.setBlipSprite(handle, sprite));
   }
 
   public setColor(value: IBlipColor): void {
-    this._color = value as number;
-    this._withHandle((handle) => vimp.natives.hud.setBlipColour(handle, value as number));
+    const color = value as number;
+    if (this._isLocal) {
+      this._setLocal("setColor", (blip) => blip.setColor(color));
+      return;
+    }
+    this._color = color;
+    this._withHandle((handle) => vimp.natives.hud.setBlipColour(handle, color));
   }
 
   public setAlpha(value: number): void {
+    if (this._isLocal) {
+      this._setLocal("setAlpha", (blip) => blip.setAlpha(value));
+      return;
+    }
     this._alpha = value;
     this._withHandle((handle) => vimp.natives.hud.setBlipAlpha(handle, value));
   }
 
   public setShowHeadingIndicator(value: boolean): void {
+    if (this._isLocal) {
+      this._setLocal("setShowHeadingIndicator", (blip) => blip.setShowHeadingIndicator(value));
+      return;
+    }
     this._headingIndicator = value;
     this._withHandle((handle) => vimp.natives.hud.showHeadingIndicatorOnBlip(handle, value));
   }
 
   public setRotation(value: number): void {
+    const rotation = Math.round(value);
+    if (this._isLocal) {
+      this._setLocal("setRotation", (blip) => blip.setRotation(rotation));
+      return;
+    }
     this._rotation = value;
-    this._withHandle((handle) => vimp.natives.hud.setBlipRotation(handle, Math.round(value)));
+    this._withHandle((handle) => vimp.natives.hud.setBlipRotation(handle, rotation));
   }
 
+  // VIMP has no route setter: the route is set by native and applied again whenever the map handle changes.
   public setRoute(enabled: boolean, colour?: number): void {
     this._route = { enabled, colour };
     this._withHandle((handle) => this._applyRoute(handle));
   }
 
-  /** Re-applies what was set while the blip had no map handle; called when the blip streams in. */
+  /** Re-applies local overrides of a remote blip and the route; called when the blip streams in. */
   public reapply(): void {
     this._withHandle((handle) => {
       const hud = vimp.natives.hud;
@@ -214,12 +252,28 @@ export class VIMPBlip implements IBlip {
     });
   }
 
+  private get _isLocal(): boolean {
+    return !this._vimpBlip.isRemote;
+  }
+
+  // A failed setter keeps the previous state in VIMP; the route follows a new handle or a sprite reset.
+  private _setLocal(member: string, apply: (blip: VimpBlip) => boolean, resetsRoute = false): void {
+    if (!this.isExists) return;
+    if (!apply(this._vimpBlip)) {
+      console.warn(`[VIMPBlip] ${member} failed for local blip ${this.id}`);
+      return;
+    }
+    const handle = this._vimpBlip.handle;
+    if (handle && this._route?.enabled && (resetsRoute || handle !== this._routeHandle)) this._applyRoute(handle);
+  }
+
   // Route colour only applies once the route is on
   private _applyRoute(handle: number): void {
     const route = this._route;
     if (!route) return;
     vimp.natives.hud.setBlipRoute(handle, route.enabled);
     if (route.enabled && route.colour !== undefined) vimp.natives.hud.setBlipRouteColour(handle, route.colour);
+    this._routeHandle = handle;
   }
 
   // Метка ещё не на карте (handle 0) или уже уничтожена — менять нечего
