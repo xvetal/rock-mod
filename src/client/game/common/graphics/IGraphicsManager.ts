@@ -55,7 +55,7 @@ export interface IGraphicsManager {
   clearDrawOrigin(): void;
   /**
    * Создаёт или обновляет текстуру `textureName` в runtime-словаре `textureDict` из PNG.
-   * Повторный вызов с тем же именем допустим только с тем же размером картинки.
+   * VIMP обновляет пиксели при том же размере и может пересоздать текстуру при смене размера.
    */
   createRuntimeTexture(textureDict: string, textureName: string, png: Uint8Array): IRuntimeTextureResult;
   world3dToScreen2d(position: IVector3D): IVector2D | null;
