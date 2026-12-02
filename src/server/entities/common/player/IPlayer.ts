@@ -47,6 +47,8 @@ export interface IPlayer extends IEntity {
   getWeaponState(weapon: string): IWeaponState;
   get name(): string;
   get socialClub(): string;
+  /** Rockstar account id; an empty string means the platform does not report it. Reported by the client, not verified. */
+  get rgscId(): string;
   get heading(): number;
   get health(): number;
   get armour(): number;

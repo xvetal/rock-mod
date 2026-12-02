@@ -28,6 +28,10 @@ export class AltVPlayer extends AltVEntity<Player> implements IPlayer {
     return this.mpEntity.socialClubName;
   }
 
+  public get rgscId(): string {
+    return this.mpEntity.socialID;
+  }
+
   public get heading(): number {
     return this.mpEntity.headRot.z;
   }

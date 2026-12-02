@@ -73,6 +73,10 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     return this._vimpPlayer.socialClub;
   }
 
+  public get rgscId(): string {
+    return this._vimpPlayer.rgscId;
+  }
+
   public get heading(): number {
     return this._vimpPlayer.heading;
   }
@@ -153,7 +157,7 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
 
   // VIMP does not expose the player's address yet; an empty value keeps callers that list players working.
   public get ip(): string {
-    return "";
+    return this._vimpPlayer.ip;
   }
 
   public get serial(): string {

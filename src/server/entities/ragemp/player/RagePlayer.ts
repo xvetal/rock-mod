@@ -29,6 +29,10 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
     return this.mpEntity.socialClub;
   }
 
+  public get rgscId(): string {
+    return this.mpEntity.rgscId;
+  }
+
   public get heading(): number {
     return this.mpEntity.heading;
   }

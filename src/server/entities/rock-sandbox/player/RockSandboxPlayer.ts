@@ -87,6 +87,10 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
     return this._nativePlayer.profileId;
   }
 
+  public get rgscId(): string {
+    return "";
+  }
+
   public get heading(): number {
     return this._nativePlayer.heading;
   }
