@@ -146,6 +146,17 @@ test("server extra colours survive client paint, and cleared channels restore in
   assert.deepEqual(client.getExtraColours(), { pearlescentColor: 9, wheelColor: 156 });
 });
 
+test("a paint update before the queued pearl event preserves the colour to restore", (t) => {
+  const { client, meta, write } = setup(t);
+  const key = "rockMod:pearlescentColor";
+  meta.set(key, 42);
+  client.setModColor1(3, 1, 5);
+  write(key, 42);
+  assert.equal(client.getExtraColours().pearlescentColor, 42);
+  write(key, null);
+  assert.equal(client.getExtraColours().pearlescentColor, 5);
+});
+
 test("previously serialized RGBA and current server colours reach a streamed vehicle", (t) => {
   const { server, raw, meta } = setup(t, { "rockMod:customPrimaryColor": { _r: 7, _g: 8, _b: 9, _a: 40 } });
   assert.deepEqual(raw.primary, { r: 7, g: 8, b: 9 });
@@ -190,4 +201,27 @@ test("stream-in applies pending tuning and a replacement handle receives every a
   assert.deepEqual([raw.wheelType, raw.mods.get(23), raw.mods.get(18), raw.windowTint], [2, 3, true, 1]);
   server.setWheelType(4);
   assert.equal(raw.mods.get(23), 3);
+});
+
+test("a failed first override does not retain an old baseline for the next override", (t) => {
+  const { server, raw, write } = setup(t);
+  const warn = t.mock.method(console, "warn", () => {});
+  const fail = () => {
+    throw Error("unavailable vehicle");
+  };
+  t.mock.method(raw, "setWindowTint").mock.mockImplementationOnce(fail);
+  t.mock.method(raw, "setNeonLightsColour").mock.mockImplementationOnce(fail);
+  server.setWindowTint(1);
+  server.setNeonColor(3, 5, 0);
+  assert.equal(warn.mock.callCount(), 2);
+  write("rockMod:windowTint", null);
+  write("rockMod:neonColor", null);
+  raw.setWindowTint(4);
+  raw.setNeonLightsColour({ r: 4, g: 5, b: 6 });
+  server.setWindowTint(2);
+  server.setNeonColor(0, 0, 0);
+  write("rockMod:windowTint", null);
+  write("rockMod:neonColor", null);
+  assert.equal(raw.windowTint, 4);
+  assert.deepEqual(raw.neon, { r: 4, g: 5, b: 6 });
 });

@@ -171,9 +171,11 @@ export class VIMPVehiclesManager implements IVehiclesManager {
     if (existingVehicle && existingVehicle.isExists) return existingVehicle;
     if (existingVehicle) this._unregister(existingVehicle);
 
-    const vehicle = new VIMPVehicle(vimpVehicle, (destroyedVehicle) => {
-      this._unregister(destroyedVehicle);
-    });
+    const vehicle = new VIMPVehicle(
+      vimpVehicle,
+      (destroyedVehicle) => this._unregister(destroyedVehicle),
+      this._tuning,
+    );
     this._vehicles.set(vehicle.id, vehicle);
     if (vehicle.remoteId !== null) {
       this._vehiclesByRemoteId.set(vehicle.remoteId, vehicle);

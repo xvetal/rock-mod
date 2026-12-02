@@ -5,6 +5,7 @@ import { BaseObjectType } from "@shared/entities";
 import { type IRGB, type IVector3D, Vector3D } from "@shared/common/utils";
 import { type IBaseObject } from "../../common/baseObject/IBaseObject";
 import { type ILightState, type IVehicle } from "../../common/vehicle/IVehicle";
+import { type VIMPVehicleTuningSync } from "./VIMPVehicleTuningSync";
 
 export type IVIMPNativeVehicle = VimpVehicle;
 
@@ -32,6 +33,7 @@ export class VIMPVehicle implements IVehicle {
   public constructor(
     private readonly _vimpVehicle: IVIMPNativeVehicle,
     private readonly _onDestroy: (vehicle: VIMPVehicle) => void = () => {},
+    private readonly _tuning?: VIMPVehicleTuningSync,
   ) {}
 
   public get id(): number {
@@ -411,8 +413,7 @@ export class VIMPVehicle implements IVehicle {
       vimp.natives.vehicle.setVehicleModKit(handle, 0);
     }
     // Applying a paint finish also writes the pearlescent channel.
-    const pearl = this.getSyncedMeta("rockMod:pearlescentColor");
-    const pearlescentColor = typeof pearl === "number" && Number.isFinite(pearl) ? pearl : p3;
+    const pearlescentColor = this._tuning?.getAppliedPearlescentColor(this) ?? p3;
     this._vimpVehicle.setModColor1(paintType, color, pearlescentColor);
   }
 
