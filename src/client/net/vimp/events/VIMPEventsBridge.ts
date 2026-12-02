@@ -1,4 +1,4 @@
-/// <reference types="@vimp-mp/types/client" />
+import { type ClickEventPayload } from "@vimp-mp/types/client";
 import { type IVehicle } from "@RockMod/client/entities/common";
 import { ClientInternalEventName } from "@RockMod/client/net/common/events/types";
 import { RockMod } from "@RockMod/client/RockMod";
@@ -40,11 +40,34 @@ export class VIMPEventsBridge implements IEventsBridge {
 
       this._events.emitInternal(ClientInternalEventName.PlayerLeaveVehicle, event.vehicle, event.seat);
     });
+
+    // One event per local shot; the payload is dropped because the internal event carries no arguments.
+    this._events.register("playerWeaponShot", () => {
+      this._events.emitInternal(ClientInternalEventName.PlayerWeaponShot);
+    });
+
+    this._events.register("click", (payload) => this._emitClick(payload as ClickEventPayload));
   }
 
   public registerServerEvents(): void {
     // No-op: ранее тут жил handler для cooperation `rm::clientReady`-ответа.
     // Теперь это responsibility `VIMPPlayersManager`.
+  }
+
+  // The internal event knows only left/right buttons; VIMP reports no world hit, so those fields stay null.
+  private _emitClick(payload: ClickEventPayload): void {
+    if (payload.button === "middle") return;
+
+    this._events.emitInternal(ClientInternalEventName.Click, {
+      absoluteX: payload.x,
+      absoluteY: payload.y,
+      upOrDown: payload.state,
+      leftOrRight: payload.button,
+      relativeX: payload.relativeX,
+      relativeY: payload.relativeY,
+      worldPosition: null,
+      hitEntity: null,
+    });
   }
 
   private _resolveVehicleEventPayload(payload: unknown): { vehicle: IVehicle; seat: number } | null {
