@@ -3,19 +3,11 @@
 import { type IGuiManager } from "../../common/gui/IGuiManager";
 
 export class VIMPGuiManager implements IGuiManager {
-  private _warnedTakeScreenshot = false;
-
-  public takeScreenshot(name: string, type: number, quality: number, compressionQuality: number): void {
-    void name;
-    void type;
-    void quality;
-    void compressionQuality;
-
-    if (this._warnedTakeScreenshot) {
-      return;
-    }
-
-    this._warnedTakeScreenshot = true;
-    console.warn("[VIMPGuiManager] takeScreenshot is not available in VIMP client JS.");
+  // VIMP always saves a PNG of the next frame: type and quality have no counterpart, another image extension is dropped.
+  public takeScreenshot(name: string): void {
+    const fileName = name.replace(/\.(jpe?g|bmp)$/i, "");
+    vimp.graphics.takeScreenshot(fileName).catch((error: unknown) => {
+      console.error(`[VIMPGuiManager] takeScreenshot("${name}") failed:`, error);
+    });
   }
 }
