@@ -406,10 +406,14 @@ export class VIMPVehicle implements IVehicle {
   public setModColor1(paintType: number, color: number, p3: number): void {
     // Like setMod, needs a mod kit; without one the game ignores the paint.
     const handle = this.handle;
-    if (handle !== 0 && vimp.natives.vehicle.getVehicleModKit(handle) === VIMPVehicle._noModKit) {
+    if (handle === 0 || !vimp.natives.entity.doesEntityExist(handle)) return;
+    if (vimp.natives.vehicle.getVehicleModKit(handle) === VIMPVehicle._noModKit) {
       vimp.natives.vehicle.setVehicleModKit(handle, 0);
     }
-    this._vimpVehicle.setModColor1(paintType, color, p3);
+    // Applying a paint finish also writes the pearlescent channel.
+    const pearl = this.getSyncedMeta("rockMod:pearlescentColor");
+    const pearlescentColor = typeof pearl === "number" && Number.isFinite(pearl) ? pearl : p3;
+    this._vimpVehicle.setModColor1(paintType, color, pearlescentColor);
   }
 
   public setExtraColours(pearlescentColor: number, wheelColor: number): void {
