@@ -71,6 +71,13 @@ export class VIMPVehicleTuningSync {
     this._applied.delete(vehicle);
   }
 
+  public getAppliedPearlescentColor(vehicle: VIMPVehicle): number | undefined {
+    const state = this._applied.get(vehicle);
+    if (!state || state.handle !== vehicle.handle) return undefined;
+    const colour = state.values.get(META_KEYS.pearlescentColor);
+    return colour === undefined ? undefined : Number(colour);
+  }
+
   private _sync(vehicle: VIMPVehicle, changed?: TuningMetaKey, value?: unknown): void {
     if (vehicle.remoteId === null) return;
     const handle = vehicle.handle;
@@ -142,8 +149,9 @@ export class VIMPVehicleTuningSync {
             });
         } else {
           this._applyColor(state, key, value, (color) => {
-            state.stockNeon ??= vimp.natives.vehicle.getVehicleNeonColour(state.handle);
+            const stock = state.stockNeon ?? vimp.natives.vehicle.getVehicleNeonColour(state.handle);
             vehicle.setNeonLightsColour(color);
+            state.stockNeon = stock;
           });
         }
         return;
@@ -224,8 +232,9 @@ export class VIMPVehicleTuningSync {
     const numeric = Math.trunc(Number(value));
     if (!Number.isFinite(numeric)) return;
     this._apply(state, key, String(numeric), () => {
-      if (!state.stock.has(key)) state.stock.set(key, readCurrent());
+      const stock = state.stock.get(key) ?? readCurrent();
       apply(numeric);
+      state.stock.set(key, stock);
     });
   }
 
