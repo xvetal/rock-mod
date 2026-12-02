@@ -7,7 +7,7 @@ export interface IServerLifecycle {
   markReady(): boolean;
 }
 
-/** Signals the platform at most once; `signal` is the platform's own readiness call, if it has one. */
+/** A completed signal is final. A platform exception allows the caller to retry. */
 export function createServerLifecycle(signal?: () => boolean): IServerLifecycle {
   let ready = false;
 
@@ -18,7 +18,12 @@ export function createServerLifecycle(signal?: () => boolean): IServerLifecycle 
       }
       ready = true;
 
-      return signal ? signal() : true;
+      try {
+        return signal ? signal() : true;
+      } catch (error) {
+        ready = false;
+        throw error;
+      }
     },
   };
 }
