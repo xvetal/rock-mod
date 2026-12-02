@@ -22,6 +22,12 @@ export class RageWorldManager implements IWorldManager {
     mp.world.time.second = RageWorldManager._normalizeSeconds(value);
   }
 
+  public setTime(hour: number, minute = 0, second = 0): void {
+    this.setTimeHour(hour);
+    this.setTimeMinute(minute);
+    this.setTimeSecond(second);
+  }
+
   public setWeather(value: WeatherTypeEnum): void {
     mp.world.weather = value;
   }
