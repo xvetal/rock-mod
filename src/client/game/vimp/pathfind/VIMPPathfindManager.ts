@@ -6,7 +6,12 @@ import {
   type IPathfindManager,
   type IStreetNameHash,
 } from "../../common/pathfind/IPathfindManager";
-import { gpsRouteTypeIndex, sampleGpsRoute, toRoutePoint } from "../../common/pathfind/sampleGpsRoute";
+import {
+  gpsRouteDistance,
+  gpsRouteTypeIndex,
+  sampleGpsRoute,
+  toRoutePoint,
+} from "../../common/pathfind/sampleGpsRoute";
 import { type IVector3D } from "@shared/common/utils";
 
 /**
@@ -25,7 +30,11 @@ export class VIMPPathfindManager implements IPathfindManager {
   /** The generated wrapper tags the distance as Float, so whole numbers need no nudge. */
   public getPointAlongGpsRoute(type: GpsRouteType, distance: number, fromPlayer = true): IVector3D | null {
     try {
-      const raw = vimp.natives.pathfind.getPosAlongGpsTypeRoute(fromPlayer, distance, gpsRouteTypeIndex(type));
+      const raw = vimp.natives.pathfind.getPosAlongGpsTypeRoute(
+        fromPlayer,
+        gpsRouteDistance(distance),
+        gpsRouteTypeIndex(type),
+      );
       return raw?.return ? toRoutePoint(raw.result) : null;
     } catch {
       return null;
