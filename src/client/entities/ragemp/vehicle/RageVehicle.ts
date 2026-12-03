@@ -230,6 +230,18 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
     }
   }
 
+  public breakOffBumper(front: boolean): boolean {
+    // Only test builds of the platform expose the bumper break-off; elsewhere nothing would happen.
+    const breakOff = (this.mpEntity as unknown as { breakOffBumper?: unknown }).breakOffBumper;
+    if (typeof breakOff !== "function" || !this.handle) return false;
+    try {
+      breakOff.call(this.mpEntity, front, true);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   public placeOnGround(): boolean {
     return Boolean(this.mpEntity.setOnGroundProperly());
   }

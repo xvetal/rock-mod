@@ -458,6 +458,17 @@ export class VIMPVehicle implements IVehicle {
     }
   }
 
+  // Builds of the platform without the binding, or game builds it does not support, give false.
+  public breakOffBumper(front: boolean): boolean {
+    const vehicle = this._vimpVehicle as unknown as { breakOffBumper?: (front: boolean) => boolean };
+    if (typeof vehicle.breakOffBumper !== "function" || !this._streamedHandle()) return false;
+    try {
+      return vehicle.breakOffBumper(front) === true;
+    } catch {
+      return false;
+    }
+  }
+
   public placeOnGround(): boolean {
     const handle = this._streamedHandle();
     return handle ? Boolean(vimp.natives.vehicle.setVehicleOnGroundProperly(handle, 5)) : false;
