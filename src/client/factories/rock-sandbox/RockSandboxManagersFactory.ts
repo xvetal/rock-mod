@@ -174,6 +174,7 @@ export class RockSandboxManagersFactory implements IManagersFactory {
         noAutoSwap: false,
         weaponShot: true,
         damageEvents: false,
+        damageCancel: false,
       }),
       peds: Object.freeze({ controllerChange: false }),
       input: Object.freeze({ click: false }),

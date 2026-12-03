@@ -256,7 +256,9 @@ export class VIMPManagersFactory implements IManagersFactory {
       noAutoSwap: typeof game?.setWeaponsNoAutoSwap === "function",
       // VIMP emits playerWeaponShot for local firearm shots; VIMPEventsBridge forwards it.
       weaponShot: true,
-      damageEvents: false,
+      // Emulated from GTA's damage records after the damage is applied; outgoing covers peds only.
+      damageEvents: true,
+      damageCancel: false,
     });
     const peds = Object.freeze({ controllerChange: false });
     // VIMP reports clicks but no page-load event; client→server RPC goes over net.events.
