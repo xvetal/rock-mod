@@ -72,6 +72,8 @@ export interface IVehicle extends IEntity {
   applyDamage(offset: IVector3D, damage: number, radius: number, focusOnModel: boolean): void;
   /** False where the platform cannot break a wheel off. */
   breakOffWheel(wheelIndex: number, deleteWheel: boolean): boolean;
+  /** Removes the front or rear bumper; false where the platform cannot or the bumper is already off. */
+  breakOffBumper(front: boolean): boolean;
   placeOnGround(): boolean;
   setForwardSpeed(speed: number): void;
   get isAlarmActive(): boolean;

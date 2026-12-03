@@ -372,6 +372,10 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
     return rockSandboxNotImplemented("client", "RockSandboxVehicle.breakOffWheel");
   }
 
+  public breakOffBumper(_front: boolean): boolean {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.breakOffBumper");
+  }
+
   public placeOnGround(): boolean {
     return rockSandboxNotImplemented("client", "RockSandboxVehicle.placeOnGround");
   }
