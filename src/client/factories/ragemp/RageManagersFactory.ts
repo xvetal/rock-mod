@@ -174,6 +174,7 @@ export class RageManagersFactory implements IManagersFactory {
         noAutoSwap: false,
         weaponShot: true,
         damageEvents: true,
+        damageCancel: true,
       }),
       peds: Object.freeze({ controllerChange: true }),
       input: Object.freeze({ click: true }),

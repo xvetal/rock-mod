@@ -1,8 +1,9 @@
-import { type ClickEventPayload } from "@vimp-mp/types/client";
+import { type ClickEventPayload, type PlayerWeaponShotPayload } from "@vimp-mp/types/client";
 import { type IVehicle } from "@RockMod/client/entities/common";
 import { ClientInternalEventName } from "@RockMod/client/net/common/events/types";
 import { RockMod } from "@RockMod/client/RockMod";
 import { type IEventsBridge } from "../../common/events/IEventsBridge";
+import { VIMPDamageEmulator } from "./VIMPDamageEmulator";
 import { type VIMPEventsManager } from "./VIMPEventsManager";
 
 interface IVIMPVehicleEventPayload {
@@ -20,10 +21,15 @@ interface IVIMPVehicleEventPayload {
  * Rock-Mod `VIMPPlayer` instance before emitting internal `rm::*` events.
  */
 export class VIMPEventsBridge implements IEventsBridge {
-  public constructor(private readonly _events: VIMPEventsManager) {}
+  private readonly _damage: VIMPDamageEmulator;
+
+  public constructor(private readonly _events: VIMPEventsManager) {
+    this._damage = new VIMPDamageEmulator(_events);
+  }
 
   public registerRawEvents(): void {
     vimp.on("render", () => {
+      this._damage.onRender();
       this._events.emitInternal(ClientInternalEventName.Render);
     });
 
@@ -41,9 +47,10 @@ export class VIMPEventsBridge implements IEventsBridge {
       this._events.emitInternal(ClientInternalEventName.PlayerLeaveVehicle, event.vehicle, event.seat);
     });
 
-    // One event per local shot; the payload is dropped because the internal event carries no arguments.
-    this._events.register("playerWeaponShot", () => {
+    // One event per local shot; the internal event carries no arguments, the payload feeds damage emulation.
+    this._events.register("playerWeaponShot", (payload) => {
       this._events.emitInternal(ClientInternalEventName.PlayerWeaponShot);
+      this._damage.onShot(payload as PlayerWeaponShotPayload);
     });
 
     this._events.register("click", (payload) => this._emitClick(payload as ClickEventPayload));

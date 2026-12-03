@@ -8,6 +8,8 @@ export interface IClientCombatCapabilities {
   readonly weaponShot: boolean;
   /** `rm::outgoingDamage` and `rm::incomingDamage` fire. */
   readonly damageEvents: boolean;
+  /** `cancel()` in a damage event prevents the damage; otherwise it is already applied. */
+  readonly damageCancel: boolean;
 }
 
 /** Client-controlled peds, see the server `capabilities.peds`. */
