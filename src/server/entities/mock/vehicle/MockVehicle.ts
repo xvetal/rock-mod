@@ -290,6 +290,22 @@ export class MockVehicle extends MockEntity implements IVehicle {
     this._appearance.set("interiorColor", colorIndex);
   }
 
+  public get dirtLevel(): number {
+    return (this._appearance.get("dirtLevel") as number | undefined) ?? 0;
+  }
+
+  public setDirtLevel(value: number): void {
+    this._appearance.set("dirtLevel", value);
+  }
+
+  public get livery(): number {
+    return (this._appearance.get("livery") as number | undefined) ?? -1;
+  }
+
+  public setLivery(value: number): void {
+    this._appearance.set("livery", value);
+  }
+
   public explode(): void {
     this.setBodyHealth(0);
     this.setEngineHealth(0);

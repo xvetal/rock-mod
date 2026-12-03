@@ -242,6 +242,22 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
     return rockSandboxNotImplemented("server", "RockSandboxVehicle.setInteriorColor");
   }
 
+  public get dirtLevel(): number {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.dirtLevel");
+  }
+
+  public setDirtLevel(_value: number): void {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.setDirtLevel");
+  }
+
+  public get livery(): number {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.livery");
+  }
+
+  public setLivery(_value: number): void {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.setLivery");
+  }
+
   public explode(): void {
     return rockSandboxNotImplemented("server", "RockSandboxVehicle.explode");
   }

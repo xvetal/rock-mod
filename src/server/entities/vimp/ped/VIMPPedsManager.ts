@@ -13,16 +13,15 @@ export class VIMPPedsManager extends VIMPEntitiesManager<VIMPPed> implements IPe
   }
 
   public create(options: IVIMPPedCreateOptions): VIMPPed {
-    const { model, frozen, invincible = false, placeOnGround, position, rotation, dimension } = options;
+    const { model, frozen, invincible = false, placeOnGround = false, position, rotation, dimension } = options;
 
+    // VIMP grounds peds by default, which lifts them onto any floor above; RAGE keeps the given z.
     const extras: PedExtras = {
       dimension,
       frozen,
       invincible,
+      placeOnGround,
     };
-    if (placeOnGround !== undefined) {
-      extras.placeOnGround = placeOnGround;
-    }
 
     const vimpPed = vimp.peds.create(vimp.hash(model), position.x, position.y, position.z, rotation.z, extras);
     if (!vimpPed) {

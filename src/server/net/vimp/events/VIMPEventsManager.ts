@@ -34,6 +34,9 @@ export class VIMPEventsManager implements IEventsManager {
   // The VIMP event bus also receives client events. Keep rm:: listeners on the server.
   private readonly _internalListeners = new Map<string, AnyListener[]>();
 
+  /** Event names already reported as undelivered, so a broken event does not flood the log. */
+  private readonly _failedEmits = new Set<string>();
+
   public onInternal(events: Partial<IVIMPServerInternalEvents>): void {
     for (const eventName of Object.keys(events)) {
       const listener = events[eventName as keyof IVIMPServerInternalEvents] as AnyListener | undefined;
@@ -55,6 +58,11 @@ export class VIMPEventsManager implements IEventsManager {
   }
 
   public offInternal<K extends keyof IServerInternalEvents>(eventName: K, listener: IServerInternalEvents[K]): void {
+    // Native events are registered straight on the VIMP bus by onInternal.
+    if (!eventName.startsWith("rm::")) {
+      vimp.off(eventName, listener as AnyListener);
+      return;
+    }
     const listeners = this._internalListeners.get(eventName);
     const index = listeners?.indexOf(listener as AnyListener) ?? -1;
     if (!listeners || index < 0) return;
@@ -111,11 +119,12 @@ export class VIMPEventsManager implements IEventsManager {
   ): void {
     const vimpPlayer = vimp.players.getById(player.id);
 
-    if (!vimpPlayer) {
+    // A reused id belongs to a new session: a stale wrapper must not address it.
+    if (!vimpPlayer || !player.isExists) {
       throw new Error(`Player with id ${player.id} not found`);
     }
 
-    vimpPlayer.emit(eventName, ...args);
+    if (vimpPlayer.emit(eventName, ...args) === false) this._warnEmitFailed(eventName);
   }
 
   public emitAllClients<K extends keyof IServerToClientEvents>(
@@ -146,6 +155,12 @@ export class VIMPEventsManager implements IEventsManager {
     const attacker = damage.attacker ? players.findByID(damage.attacker.id) : null;
     this.emitInternal(DAMAGE, player, damage.health, damage.armour, attacker);
   };
+
+  private _warnEmitFailed(eventName: string): void {
+    if (this._failedEmits.has(eventName)) return;
+    this._failedEmits.add(eventName);
+    console.warn(`[rock-mod] VIMP did not deliver "${eventName}" to a client (session not ready or gone); warned once`);
+  }
 
   private _getRockModPlayer(player: unknown): VIMPPlayer {
     const playerId = (player as { id?: unknown } | null)?.id;

@@ -218,6 +218,22 @@ export class AltVVehicle extends AltVEntity<Vehicle> implements IVehicle {
     throw new Error(`Not implemented (setInteriorColor: ${colorIndex})`);
   }
 
+  public get dirtLevel(): number {
+    return this.mpEntity.dirtLevel;
+  }
+
+  public setDirtLevel(value: number): void {
+    this.mpEntity.dirtLevel = value;
+  }
+
+  public get livery(): number {
+    return this.mpEntity.livery;
+  }
+
+  public setLivery(value: number): void {
+    this.mpEntity.livery = value;
+  }
+
   public explode(): void {
     this.mpEntity.engineHealth = 0;
     this.mpEntity.bodyHealth = 0;

@@ -11,11 +11,14 @@ import { type VIMPColshape } from "./VIMPColshape";
 import { VIMPCircleColshape } from "./VIMPCircleColshape";
 import { VIMPCuboidColshape } from "./VIMPCuboidColshape";
 import { VIMPCylinderColshape } from "./VIMPCylinderColshape";
-import { type VIMPRectangleColshape } from "./VIMPRectangleColshape";
+import { VIMPRectangleColshape } from "./VIMPRectangleColshape";
 import { VIMPSphereColshape } from "./VIMPSphereColshape";
 import { type VIMPPlayer } from "../player/VIMPPlayer";
 import { RockMod } from "../../../RockMod";
 import { ServerInternalEventName } from "../../../net/common/events/types";
+
+/** Covers every reachable height, from the sea floor to the flight ceiling. */
+const RECTANGLE_HALF_HEIGHT = 10000;
 
 export interface IVIMPCircleColshapeCreateOptions extends ICircleColshapeCreateOptions {}
 
@@ -115,8 +118,33 @@ export class VIMPColshapesManager extends VIMPWorldObjectsManager<VIMPColshape> 
     return colshape;
   }
 
-  public createRectangle(_options: IVIMPRectangleColshapeCreateOptions): VIMPRectangleColshape {
-    throw new Error("VIMPColshapesManager.createRectangle: not supported by VIMP");
+  /** VIMP has no 2D rectangle: a box spanning every height, `position` being the min corner as on alt:V. */
+  public createRectangle(options: IVIMPRectangleColshapeCreateOptions): VIMPRectangleColshape {
+    const { position, width, height, dimension, key } = options;
+    const extras = key === undefined ? { dimension } : { dimension, key };
+
+    const halfX = width / 2;
+    const halfY = height / 2;
+    const vimpColshape = vimp.colshapes.createCube(
+      position.x + halfX,
+      position.y + halfY,
+      0,
+      halfX,
+      halfY,
+      RECTANGLE_HALF_HEIGHT,
+      extras,
+    );
+    if (!vimpColshape) {
+      throw new Error("VIMPColshapesManager.createRectangle: vimp.colshapes.createCube failed (server full?)");
+    }
+
+    const colshape = new VIMPRectangleColshape({
+      vimpColshape,
+      onDestroy: (c): void => this.unregisterBaseObject(c),
+    });
+    this.registerBaseObject(colshape);
+
+    return colshape;
   }
 
   public createSphere(options: IVIMPSphereColshapeCreateOptions): VIMPSphereColshape {

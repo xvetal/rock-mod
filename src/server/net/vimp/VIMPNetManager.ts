@@ -3,15 +3,6 @@ import { VIMPEventsManager } from "./events/VIMPEventsManager";
 import { VIMPRPCManager } from "./rpc/VIMPRPCManager";
 
 /**
- * Имя cooperation-события для синтеза `rm::playerReady` на клиенте.
- *
- * Клиент шлёт это сразу после `connectionStateChanged.connected = true`;
- * сервер отвечает тому же игроку этим же именем с `{ remoteId }`. Клиентский
- * `VIMPEventsBridge` ловит ответ и эмитит `rm::playerReady`.
- */
-const CLIENT_READY_EVENT = "rm::clientReady";
-
-/**
  * Имя приватного события для зеркалирования клиентских `console.*` вызовов
  * в серверный stdout. Реализация клиента — `VIMPConsoleForwarder`.
  */
@@ -109,24 +100,7 @@ export class VIMPNetManager implements INetManager {
     this._eventsManager = new VIMPEventsManager();
     this._rpcManager = new VIMPRPCManager();
 
-    this._registerClientReadyCooperation();
     this._registerClientLogForwarder();
-  }
-
-  private _registerClientReadyCooperation(): void {
-    // Регистрируем напрямую через `vimp.on` (а не через events.onClient),
-    // потому что событие не входит в `IClientToServerEvents` — это
-    // приватный rock-mod протокол.
-    vimp.on(CLIENT_READY_EVENT, (player: VimpPlayerLike) => {
-      const vimpPlayer = vimp.players.getById(player.id);
-      if (!vimpPlayer) {
-        return;
-      }
-
-      // Зеркалит контракт client-side `VIMPEventsManager`: payload всегда
-      // массивом, на клиенте развернётся обратно в позиционные аргументы.
-      vimpPlayer.emit(CLIENT_READY_EVENT, [{ remoteId: player.id }]);
-    });
   }
 
   /**
