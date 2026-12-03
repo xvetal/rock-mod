@@ -65,6 +65,10 @@ export interface IVehicle extends IEntity {
   setExtraEnabled(extraId: number, enabled: boolean): void;
   setDirtLevel(level: number): void;
   setTyreBurst(tyreIndex: number, onRim: boolean, damage: number): void;
+  /** Removes the window glass without shards; 0..7 as in the game's window bones. */
+  removeWindow(windowIndex: number): void;
+  /** Rust and fade of the paint, 0..1. */
+  setEnvEffScale(scale: number): void;
   applyDamage(offset: IVector3D, damage: number, radius: number, focusOnModel: boolean): void;
   /** False where the platform cannot break a wheel off. */
   breakOffWheel(wheelIndex: number, deleteWheel: boolean): boolean;

@@ -429,6 +429,16 @@ export class VIMPVehicle implements IVehicle {
     if (handle) vimp.natives.vehicle.setVehicleTyreBurst(handle, tyreIndex, onRim, damage);
   }
 
+  public removeWindow(windowIndex: number): void {
+    const handle = this._streamedHandle();
+    if (handle) vimp.natives.vehicle.removeVehicleWindow(handle, windowIndex);
+  }
+
+  public setEnvEffScale(scale: number): void {
+    const handle = this._streamedHandle();
+    if (handle) vimp.natives.vehicle.setVehicleEnveffScale(handle, scale);
+  }
+
   public applyDamage(offset: IVector3D, damage: number, radius: number, focusOnModel: boolean): void {
     const handle = this._streamedHandle();
     if (handle) {

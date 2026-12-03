@@ -356,6 +356,14 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
     return rockSandboxNotImplemented("client", "RockSandboxVehicle.setTyreBurst");
   }
 
+  public removeWindow(_windowIndex: number): void {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.removeWindow");
+  }
+
+  public setEnvEffScale(_scale: number): void {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.setEnvEffScale");
+  }
+
   public applyDamage(_offset: IVector3D, _damage: number, _radius: number, _focusOnModel: boolean): void {
     return rockSandboxNotImplemented("client", "RockSandboxVehicle.applyDamage");
   }

@@ -210,10 +210,20 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
     this.mpEntity.setDamage(offset.x, offset.y, offset.z, damage, radius, focusOnModel);
   }
 
+  public removeWindow(windowIndex: number): void {
+    this.mpEntity.removeWindow(windowIndex);
+  }
+
+  public setEnvEffScale(scale: number): void {
+    if (this.handle) mp.game.vehicle.setEnveffScale(this.handle, scale);
+  }
+
   public breakOffWheel(wheelIndex: number, deleteWheel: boolean): boolean {
+    // Only test builds of the platform expose the wheel break-off; elsewhere nothing would happen.
+    const breakOff = (this.mpEntity as unknown as { breakOffWheel?: unknown }).breakOffWheel;
+    if (typeof breakOff !== "function" || !this.handle) return false;
     try {
-      // BREAK_OFF_VEHICLE_WHEEL has no wrapper outside test branches.
-      mp.game.invoke("0xA274CADB62F1A6F6", this.handle, wheelIndex, false, deleteWheel, false, false);
+      breakOff.call(this.mpEntity, wheelIndex, false, deleteWheel, false, false);
       return true;
     } catch {
       return false;
