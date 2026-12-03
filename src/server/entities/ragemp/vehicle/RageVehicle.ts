@@ -57,6 +57,16 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
     return this.mpEntity.dead;
   }
 
+  public get trailer(): RageVehicle | null {
+    const trailer = this.mpEntity.trailer;
+    return trailer ? (RockMod.instance.vehicles.findByID(trailer.id) as RageVehicle | null) : null;
+  }
+
+  public get traileredBy(): RageVehicle | null {
+    const tractor = this.mpEntity.traileredBy;
+    return tractor ? (RockMod.instance.vehicles.findByID(tractor.id) as RageVehicle | null) : null;
+  }
+
   public get isEngineOn(): boolean {
     return this.mpEntity.engine;
   }

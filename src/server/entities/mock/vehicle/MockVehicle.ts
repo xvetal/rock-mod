@@ -102,6 +102,14 @@ export class MockVehicle extends MockEntity implements IVehicle {
     return this._isDead;
   }
 
+  public get trailer(): MockVehicle | null {
+    return null;
+  }
+
+  public get traileredBy(): MockVehicle | null {
+    return null;
+  }
+
   public get primaryColor(): number {
     return this._primaryColor;
   }

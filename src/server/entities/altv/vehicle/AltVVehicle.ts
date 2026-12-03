@@ -57,6 +57,16 @@ export class AltVVehicle extends AltVEntity<Vehicle> implements IVehicle {
     return this.mpEntity.destroyed;
   }
 
+  public get trailer(): AltVVehicle | null {
+    const attached = this.mpEntity.attached;
+    return attached ? (RockMod.instance.vehicles.findByID(attached.id) as AltVVehicle | null) : null;
+  }
+
+  public get traileredBy(): AltVVehicle | null {
+    const tractor = this.mpEntity.attachedTo;
+    return tractor ? (RockMod.instance.vehicles.findByID(tractor.id) as AltVVehicle | null) : null;
+  }
+
   public get isEngineOn(): boolean {
     return this.mpEntity.engineOn;
   }
