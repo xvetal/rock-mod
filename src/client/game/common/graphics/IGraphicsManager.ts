@@ -1,4 +1,5 @@
 import { type IRGBA, type IVector2D, type IVector3D } from "@shared/common/utils";
+import { type IEntityOverlayBatch, type IEntityOverlayStyle } from "./IEntityOverlay";
 
 export type IParticleFxVector3D = Pick<IVector3D, "x" | "y" | "z">;
 export type IPolyVertex = Pick<IVector3D, "x" | "y" | "z">;
@@ -74,4 +75,7 @@ export interface IGraphicsManager {
   stopParticleFxLooped(handle: number, p1: boolean): void;
   getSafeZoneSize(): number;
   getActiveScreenResolution(): IVector2D;
+  /** Contour highlight for entities; drawn only while the overlay pass is enabled. */
+  createEntityOverlayBatch(style: IEntityOverlayStyle): IEntityOverlayBatch;
+  setEntityOverlayPassEnabled(enabled: boolean): void;
 }
