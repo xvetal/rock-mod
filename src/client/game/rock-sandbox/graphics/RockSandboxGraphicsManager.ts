@@ -1,3 +1,4 @@
+import { type IEntityOverlayBatch, type IEntityOverlayStyle } from "../../common/graphics/IEntityOverlay";
 import {
   type IGraphicsManager,
   type IScreenTextOptions,
@@ -91,5 +92,13 @@ export class RockSandboxGraphicsManager implements IGraphicsManager {
   public getActiveScreenResolution(): IVector2D {
     const { width, height } = getRockSandbox().screen.getResolution();
     return new Vector2D(width, height);
+  }
+
+  public createEntityOverlayBatch(_style: IEntityOverlayStyle): IEntityOverlayBatch {
+    return rockSandboxNotImplemented("client", "RockSandboxGraphicsManager.createEntityOverlayBatch");
+  }
+
+  public setEntityOverlayPassEnabled(_enabled: boolean): void {
+    return rockSandboxNotImplemented("client", "RockSandboxGraphicsManager.setEntityOverlayPassEnabled");
   }
 }

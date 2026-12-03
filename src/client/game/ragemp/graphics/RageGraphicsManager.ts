@@ -1,4 +1,6 @@
 import {
+  type IEntityOverlayBatch,
+  type IEntityOverlayStyle,
   type IGraphicsManager,
   type ILoopedParticleFxAtCoordOptions,
   type IParticleFxAtCoordOptions,
@@ -8,6 +10,7 @@ import {
   type ISpriteOptions,
 } from "@RockMod/client/game";
 import { type IRGBA, type IVector3D, type IVector2D, Vector2D } from "@shared/index";
+import { RageEntityOverlayBatch } from "./RageEntityOverlayBatch";
 
 export class RageGraphicsManager implements IGraphicsManager {
   public readonly supportsRuntimeTextures = false;
@@ -145,5 +148,13 @@ export class RageGraphicsManager implements IGraphicsManager {
   public getActiveScreenResolution(): IVector2D {
     const result = mp.game.graphics.getActiveScreenResolution();
     return new Vector2D(result.x, result.y);
+  }
+
+  public createEntityOverlayBatch(style: IEntityOverlayStyle): IEntityOverlayBatch {
+    return new RageEntityOverlayBatch(style);
+  }
+
+  public setEntityOverlayPassEnabled(enabled: boolean): void {
+    mp.game.graphics.setEntityOverlayPassEnabled(enabled);
   }
 }
