@@ -9,6 +9,8 @@ export interface IPlayer extends IEntity {
   get health(): number;
   get armour(): number;
   get isDead(): boolean;
+  /** Shooting right now or a moment ago; for remote players it follows their replicated shots. */
+  get isShooting(): boolean;
   get vehicle(): IVehicle | null;
 
   get isVoice3DEnabled(): boolean;

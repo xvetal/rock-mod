@@ -114,6 +114,10 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
     return this._nativePlayer.isDead;
   }
 
+  public get isShooting(): boolean {
+    return rockSandboxNotImplemented("client", "RockSandboxPlayer.isShooting");
+  }
+
   public get vehicle(): IVehicle | null {
     const vehicle = this._nativePlayer.vehicle;
     return vehicle === null ? null : wrapVehicle(vehicle);

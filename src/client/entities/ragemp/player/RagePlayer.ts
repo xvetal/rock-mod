@@ -25,6 +25,10 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
     return this.mpEntity.health <= 0;
   }
 
+  public get isShooting(): boolean {
+    return this.mpEntity.isShooting();
+  }
+
   public constructor(options: IRagePlayerOptions) {
     super(options);
   }

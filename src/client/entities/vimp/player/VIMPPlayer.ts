@@ -284,6 +284,15 @@ export class VIMPPlayer implements IPlayer {
     return handle ? vimp.natives.ped.getPedArmour(handle) : 0;
   }
 
+  // Remote peds replay shots without the engine shooting flag; platform builds with the replay
+  // window report it on the player, older ones fall back to the engine flag.
+  public get isShooting(): boolean {
+    const shooting = (vimp.players.getById(this._id) as { isShooting?: unknown } | null)?.isShooting;
+    if (typeof shooting === "boolean") return shooting;
+    const handle = this._getHandle();
+    return handle ? Boolean(vimp.natives.ped.isPedShooting(handle)) : false;
+  }
+
   public get isDead(): boolean {
     const handle = this._getHandle();
     if (!handle) return false;
