@@ -18,6 +18,8 @@ const notImplemented = (name: string): never => {
   throw new Error(`Not implemented yet: ${name}`);
 };
 
+const WEAPON_UNARMED = 0xa2719263;
+
 const toHash = (value: string | number): number =>
   typeof value === "number" ? value : RockMod.instance.utils.hash(value);
 
@@ -43,7 +45,8 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
   }
 
   public override get isExists(): boolean {
-    return vimp.players.getById(this._vimpPlayer.id) !== null;
+    // Ids are reused: only this wrapper's own session counts, not a newer player with the same id.
+    return vimp.players.getById(this._vimpPlayer.id) === this._vimpPlayer;
   }
 
   public override get position(): IVector3D {
@@ -174,8 +177,9 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     return fromVimpSeat(this._vimpPlayer.seat);
   }
 
+  /** `WEAPON_UNARMED` when nothing is in hand, as on RAGE (VIMP reports 0). */
   public get weapon(): number {
-    return this._vimpPlayer.currentWeapon;
+    return this._vimpPlayer.currentWeapon || WEAPON_UNARMED;
   }
 
   public get weaponAmmo(): number {
@@ -257,6 +261,10 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     // VIMP truncates fractions, so a living player below 1 HP would be killed outright.
     const health = MathClamp(value, 0, 100);
     this._vimpPlayer.health = health > 0 && health < 1 && !this.isDead ? 1 : health;
+    // Without auto-respawn VIMP ignores health written to the dead; only spawn revives them.
+    if (health > 0 && this._vimpPlayer.health <= 0) {
+      console.warn(`[rock-mod] VIMPPlayer.setHealth(${value}) ignored for dead player ${this.id}; use spawn to revive`);
+    }
   }
 
   public setArmour(value: number): void {
@@ -293,6 +301,18 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
 
   public removeWeapon(weapon: string): void {
     this._vimpPlayer.removeWeapon(RockMod.instance.utils.hash(weapon));
+  }
+
+  public removeAllWeapons(): void {
+    if (!this._vimpPlayer.removeAllWeapons()) {
+      throw new Error(`[VIMP:server] VIMPPlayer.removeAllWeapons failed for player ${this.id}`);
+    }
+  }
+
+  public setWeaponTint(weapon: string | number, tint: number): boolean {
+    const { setWeaponTint } = this._vimpPlayer;
+    if (typeof setWeaponTint !== "function") return false;
+    return setWeaponTint.call(this._vimpPlayer, toHash(weapon), tint);
   }
 
   /** May lag a shot by one sync frame; VIMP reports shots through `rm::playerWeaponShotCheck`. */

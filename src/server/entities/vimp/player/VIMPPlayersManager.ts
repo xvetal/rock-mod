@@ -7,21 +7,40 @@ import { fromVimpSeat } from "../vehicle/VIMPSeat";
 import { type VIMPNetManager } from "../../../net/vimp/VIMPNetManager";
 import { ServerInternalEventName } from "../../../net/common/events/types";
 import { RockMod } from "../../../RockMod";
-import type { PlayerDeath, PlayerDeathCause } from "@vimp-mp/types/server";
+import type { PlayerDeath, PlayerDeathCause, PlayerDisconnectInfo } from "@vimp-mp/types/server";
 import { detectVIMPCombatCapabilities } from "./VIMPCombatApi";
 import { toSlotLimit } from "../../common/player/toSlotLimit";
 
-/** GTA death-cause hashes (joaat), as RAGE reports them when no weapon is involved. */
-const DEATH_CAUSE_HASH: Partial<Record<PlayerDeathCause, number>> = {
+/** GTA death-cause hashes (joaat), as RAGE reports them when no weapon is involved; 0 = unknown. */
+const DEATH_CAUSE_HASH: Record<PlayerDeathCause, number> = {
   drown: 0xff58c4fb, // WEAPON_DROWNING
   fall: 0xcdc174b0, // WEAPON_FALL
   fire: 0xdf8e89eb, // WEAPON_FIRE
   explosion: 0x2024f4e8, // WEAPON_EXPLOSION
   vehicle: 0xa36d413e, // WEAPON_RUN_OVER_BY_CAR
   melee: 0xa2719263, // WEAPON_UNARMED
+  weapon: 0, // the weapon hash is unknown
+  npc: 0, // an NPC's weapon that VIMP did not name
+  other: 0,
+  script: 0, // health set to 0 by a script
 };
 
 const getDeathReason = (death: PlayerDeath): number => death.weapon ?? DEATH_CAUSE_HASH[death.cause] ?? 0;
+
+/** RAGE `playerQuit` exit types: "disconnect", "timeout" or "kicked". */
+const QUIT_EXIT_TYPE: Record<string, string> = {
+  quit: "disconnect",
+  replaced: "disconnect",
+  error: "disconnect",
+  timeout: "timeout",
+  kicked: "kicked",
+};
+
+/** Builds without the second `playerDisconnected` argument report a plain disconnect. */
+const toQuitReason = (info: PlayerDisconnectInfo | undefined): [exitType: string, reason: string] => [
+  (info && QUIT_EXIT_TYPE[info.type]) ?? "disconnect",
+  info?.reason ?? "",
+];
 
 /** The VIMP server's default when config.json has no `max_players`. */
 const VIMP_DEFAULT_MAX_PLAYERS = 100;
@@ -122,9 +141,10 @@ export class VIMPPlayersManager extends VIMPEntitiesManager<VIMPPlayer> implemen
         this.registerBaseObject(player);
         net.events.emitInternal(ServerInternalEventName.PlayerConnected, player);
       },
-      playerDisconnected: (vimpPlayer) => {
+      playerDisconnected: (vimpPlayer, info?: PlayerDisconnectInfo) => {
         const player = this.getByID(vimpPlayer.id);
-        net.events.emitInternal(ServerInternalEventName.PlayerQuit, player, "disconnect", "");
+        const [exitType, reason] = toQuitReason(info);
+        net.events.emitInternal(ServerInternalEventName.PlayerQuit, player, exitType, reason);
         this.unregisterBaseObject(player);
         net.events.emitInternal(ServerInternalEventName.PlayerDisconnected, player);
       },

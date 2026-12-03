@@ -1,6 +1,9 @@
 import { type IWorldManager, type IWorldTime } from "../common";
 import type { WeatherTypeEnum } from "../../../shared/common/world";
 
+/** Negative values count back, as in `setTime` (`-1` hour is 23). */
+const wrap = (value: number, period: number): number => ((value % period) + period) % period;
+
 export class VIMPWorldManager implements IWorldManager {
   public get time(): IWorldTime {
     return vimp.world.time;
@@ -11,15 +14,15 @@ export class VIMPWorldManager implements IWorldManager {
   }
 
   public setTimeHour(value: number): void {
-    vimp.world.hour = value;
+    vimp.world.hour = wrap(value, 24);
   }
 
   public setTimeMinute(value: number): void {
-    vimp.world.minute = value;
+    vimp.world.minute = wrap(value, 60);
   }
 
   public setTimeSecond(value: number): void {
-    vimp.world.second = value;
+    vimp.world.second = wrap(value, 60);
   }
 
   /** One server update for the whole time (a split update would show a wrong hour in between). */

@@ -107,6 +107,10 @@ export interface IPlayer extends IEntity {
   setWeaponAmmo(weapon: string, ammo: number): void;
   giveWeapon(weapon: string, ammo: number): void;
   removeWeapon(weapon: string): void;
+  /** Takes every weapon and its ammunition. */
+  removeAllWeapons(): void;
+  /** Sets the tint index of an owned weapon; `false` when it is not owned or the platform cannot do it. */
+  setWeaponTint(weapon: string | number, tint: number): boolean;
   /**
    * Total ammunition of an owned weapon (clip included), or `null` when it is not owned or the
    * platform does not report it. Weapons are names (`"weapon_pistol"`) or hashes.

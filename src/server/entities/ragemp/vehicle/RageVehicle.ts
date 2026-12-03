@@ -232,6 +232,23 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
     this.mpEntity.setVariable(VEHICLE_STATE_META.interiorColor, Math.trunc(colorIndex));
   }
 
+  /** The RAGE:MP server has no vehicle dirt. */
+  public get dirtLevel(): number {
+    throw new Error("[RAGE:server] Vehicle.dirtLevel: unsupported operation");
+  }
+
+  public setDirtLevel(_value: number): void {
+    throw new Error("[RAGE:server] Vehicle.setDirtLevel: unsupported operation");
+  }
+
+  public get livery(): number {
+    return this.mpEntity.livery;
+  }
+
+  public setLivery(value: number): void {
+    this.mpEntity.livery = value;
+  }
+
   public explode(): void {
     return this.mpEntity.explode();
   }

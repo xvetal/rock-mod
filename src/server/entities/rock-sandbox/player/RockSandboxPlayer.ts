@@ -262,6 +262,14 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
     this._nativePlayer.removeWeapon(weapon);
   }
 
+  public removeAllWeapons(): void {
+    return rockSandboxNotImplemented("server", "RockSandboxPlayer.removeAllWeapons");
+  }
+
+  public setWeaponTint(_weapon: string | number, _tint: number): boolean {
+    return false;
+  }
+
   public getWeaponAmmo(weapon: string | number): number | null {
     const state = this._findWeaponState(weapon);
     return state && state.owned ? state.ammo : null;

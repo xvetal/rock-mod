@@ -294,6 +294,22 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
     this._setCompatibilityMeta(VEHICLE_STATE_META.interiorColor, Math.trunc(colorIndex));
   }
 
+  public get dirtLevel(): number {
+    return this._vimpVehicle.dirtLevel;
+  }
+
+  public setDirtLevel(value: number): void {
+    this._vimpVehicle.dirtLevel = value;
+  }
+
+  public get livery(): number {
+    return this._vimpVehicle.livery;
+  }
+
+  public setLivery(value: number): void {
+    this._vimpVehicle.livery = value;
+  }
+
   public setNeonColor(r: number, g: number, b: number): void {
     this._setCompatibilityMeta(VIMPVehicle._neonColorMeta, new RGBA(r, g, b));
   }

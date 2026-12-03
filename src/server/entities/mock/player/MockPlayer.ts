@@ -283,6 +283,15 @@ export class MockPlayer extends MockEntity implements IPlayer {
     }
   }
 
+  public removeAllWeapons(): void {
+    this._playerData.weapon = 0;
+    this._playerData.weaponAmmo = 0;
+  }
+
+  public setWeaponTint(_weapon: string | number, _tint: number): boolean {
+    return false;
+  }
+
   public enableVoiceTo(player: MockPlayer): void {
     throw new Error(`${player.name}: Not implemented: enableVoiceTo`);
   }

@@ -110,6 +110,7 @@ export enum ServerInternalEventName {
   PlayerDamageRequest = "rm::playerDamageRequest",
   PlayerEnterVehicle = "rm::playerEnterVehicle",
   PlayerExitVehicle = "rm::playerExitVehicle",
+  VehicleDeath = "rm::vehicleDeath",
   PlayerEnteredColshape = "rm::playerEnteredColshape",
   PlayerLeftColshape = "rm::playerLeftColshape",
   PlayerDimensionChange = "rm::playerDimensionChange",
@@ -134,6 +135,7 @@ export interface IServerInternalEvents {
     reason: string,
     snapshot?: IPlayerQuitSnapshot,
   ) => void;
+  /** `reason` is the weapon or death-cause hash (`WEAPON_FALL`, ...); 0 when the cause is unknown. */
   [ServerInternalEventName.PlayerDeath]: (player: IPlayer, reason: number, killer: IPlayer | null) => void;
   /**
    * Damage that has been applied. VIMP servers with `playerDamageApplied` report actual health
@@ -155,6 +157,8 @@ export interface IServerInternalEvents {
   [ServerInternalEventName.PlayerDamageRequest]: (victim: IPlayer, request: IPlayerDamageRequest) => void;
   [ServerInternalEventName.PlayerEnterVehicle]: (player: IPlayer, vehicle: IVehicle, seat: number) => void;
   [ServerInternalEventName.PlayerExitVehicle]: (player: IPlayer, vehicle: IVehicle) => void;
+  /** The vehicle was wrecked and stays registered. Fires on RAGE:MP and VIMP builds with health sync only. */
+  [ServerInternalEventName.VehicleDeath]: (vehicle: IVehicle) => void;
   [ServerInternalEventName.PlayerEnteredColshape]: (player: IPlayer, colshape: IColshape) => void;
   [ServerInternalEventName.PlayerLeftColshape]: (player: IPlayer, colshape: IColshape) => void;
   [ServerInternalEventName.PlayerDimensionChange]: (

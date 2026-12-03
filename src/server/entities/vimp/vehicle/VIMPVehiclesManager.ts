@@ -1,6 +1,8 @@
 import { type IVehicleCreateOptions, type IVehiclesManager } from "../../common/vehicle/IVehiclesManager";
 import { VIMPEntitiesManager } from "../entity/VIMPEntitiesManager";
 import { VIMPVehicle } from "./VIMPVehicle";
+import { RockMod } from "../../../RockMod";
+import { ServerInternalEventName } from "../../../net/common/events/types";
 
 export interface IVIMPVehicleCreateOptions extends IVehicleCreateOptions {}
 
@@ -8,6 +10,12 @@ export class VIMPVehiclesManager extends VIMPEntitiesManager<VIMPVehicle> implem
   public constructor() {
     super({
       baseObjectsType: "vehicle",
+    });
+    // Builds without health sync never dispatch it; subscribing to an unknown event is harmless.
+    vimp.on("vehicleDeath", (vimpVehicle: { id: number }) => {
+      const vehicle = this.findByID(vimpVehicle.id);
+      if (!vehicle) return;
+      RockMod.instance.net.events.emitInternal(ServerInternalEventName.VehicleDeath, vehicle);
     });
   }
 

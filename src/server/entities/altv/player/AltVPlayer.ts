@@ -221,6 +221,16 @@ export class AltVPlayer extends AltVEntity<Player> implements IPlayer {
     return this.mpEntity.removeWeapon(hash(weapon));
   }
 
+  public removeAllWeapons(): void {
+    this.mpEntity.removeAllWeapons(true);
+  }
+
+  public setWeaponTint(weapon: string | number, tint: number): boolean {
+    if (!this.mpEntity.hasWeapon(weapon)) return false;
+    this.mpEntity.setWeaponTintIndex(this._hash(weapon), tint);
+    return true;
+  }
+
   public getWeaponAmmo(weapon: string | number): number | null {
     if (!this.mpEntity.hasWeapon(weapon)) return null;
     return this.mpEntity.getWeaponAmmo(weapon);

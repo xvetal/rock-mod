@@ -30,7 +30,12 @@ export abstract class VIMPEntity extends VIMPWorldObject implements IEntity {
     return this.vimpMeta.getStreamSyncedMeta(name);
   }
 
+  /** `undefined` deletes the key: VIMP rejects it as a value. */
   public setNetData(name: string, value: unknown): void {
+    if (value === undefined) {
+      this.vimpMeta.deleteStreamSyncedMeta(name);
+      return;
+    }
     this.vimpMeta.setStreamSyncedMeta(name, value);
   }
 }

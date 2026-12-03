@@ -219,6 +219,15 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
     return this.mpEntity.removeWeapon(mp.joaat(weapon));
   }
 
+  public removeAllWeapons(): void {
+    this.mpEntity.removeAllWeapons();
+  }
+
+  /** The RAGE:MP server cannot tint weapons. */
+  public setWeaponTint(_weapon: string | number, _tint: number): boolean {
+    return false;
+  }
+
   public getWeaponAmmo(weapon: string | number): number | null {
     const hash = toHash(weapon);
     if (!this._ownsWeapon(hash)) return null;
