@@ -8,6 +8,7 @@ import { VIMPColshapesManager } from "../../entities/vimp/colshape/VIMPColshapes
 import { VIMPMarkersManager } from "../../entities/vimp/marker/VIMPMarkersManager";
 import { VIMPObjectsManager } from "../../entities/vimp/object/VIMPObjectsManager";
 import { VIMPPedsManager } from "../../entities/vimp/ped/VIMPPedsManager";
+import { vimpSupportsDynamicPeds } from "../../entities/vimp/ped/VIMPPed";
 import { VIMPPlayersManager } from "../../entities/vimp/player/VIMPPlayersManager";
 import { VIMPUtilsManager } from "../../utils/vimp/VIMPUtilsManager";
 import { VIMPVehiclesManager } from "../../entities/vimp/vehicle/VIMPVehiclesManager";
@@ -56,7 +57,12 @@ export class VIMPManagersFactory implements IManagersFactory {
 
   public createCapabilities(): IServerCapabilities {
     return Object.freeze({
-      peds: Object.freeze({ dynamic: false, controller: false, controllerChange: false }),
+      // Builds with dynamic peds pick a controller client and report its changes.
+      peds: Object.freeze({
+        dynamic: vimpSupportsDynamicPeds(),
+        controller: vimpSupportsDynamicPeds(),
+        controllerChange: vimpSupportsDynamicPeds(),
+      }),
       get combat(): IServerCombatCapabilities | null {
         return getVIMPCombatCapabilities();
       },

@@ -8,7 +8,7 @@ import { VIMPNametagsManager } from "@RockMod/client/game/vimp/nametags/VIMPName
 import { VIMPChatManager } from "@RockMod/client/game/vimp/chat/VIMPChatManager";
 import { VIMPControlsManager } from "@RockMod/client/game/vimp/controls/VIMPControlsManager";
 import { VIMPPlayersManager } from "@RockMod/client/entities/vimp/player/VIMPPlayersManager";
-import { VIMPPedsManager } from "@RockMod/client/entities/vimp/ped/VIMPPedsManager";
+import { VIMPPedsManager, vimpSupportsDynamicPeds } from "@RockMod/client/entities/vimp/ped/VIMPPedsManager";
 import { VIMPVehiclesManager } from "@RockMod/client/entities/vimp/vehicle/VIMPVehiclesManager";
 import { VIMPObjectsManager } from "@RockMod/client/entities/vimp/object/VIMPObjectsManager";
 import { VIMPMarkersManager } from "@RockMod/client/entities/vimp/marker/VIMPMarkersManager";
@@ -260,7 +260,8 @@ export class VIMPManagersFactory implements IManagersFactory {
       damageEvents: true,
       damageCancel: false,
     });
-    const peds = Object.freeze({ controllerChange: false });
+    // Builds with dynamic peds tell every streaming client who controls each one.
+    const peds = Object.freeze({ controllerChange: vimpSupportsDynamicPeds() });
     // VIMP reports clicks but no page-load event; client→server RPC goes over net.events.
     const input = Object.freeze({ click: true });
     const browser = Object.freeze({ domReady: false });
