@@ -25,6 +25,9 @@ export {
   type IClientCapabilities as IRockModClientCapabilities,
   type IClientCombatCapabilities as IRockModClientCombatCapabilities,
   type IClientPedCapabilities as IRockModClientPedCapabilities,
+  type IClientInputCapabilities as IRockModClientInputCapabilities,
+  type IClientBrowserCapabilities as IRockModClientBrowserCapabilities,
+  type IClientNetCapabilities as IRockModClientNetCapabilities,
 } from "./capabilities/ICapabilities";
 export * from "./game";
 export * from "./console";

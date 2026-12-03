@@ -33,7 +33,7 @@ import { VIMPWeaponManager } from "@RockMod/client/game/vimp/weapon/VIMPWeaponMa
 import { VIMPVoiceChatManager } from "@RockMod/client/game/vimp/voiceChat/VIMPVoiceChatManager";
 import { VIMPLocalPlayerManager } from "@RockMod/client/game/vimp/localPlayer/VIMPLocalPlayerManager";
 import { VIMPGameCameraManager } from "@RockMod/client/game/vimp/camera/VIMPGameCameraManager";
-import { createNotImplementedProxy } from "./createNotImplementedProxy";
+import { VIMPConsoleManager } from "@RockMod/client/console/vimp/VIMPConsoleManager";
 
 type ManagerReturn<K extends keyof IManagersFactory> = IManagersFactory[K] extends (...args: never[]) => infer R
   ? R
@@ -246,7 +246,7 @@ export class VIMPManagersFactory implements IManagersFactory {
   }
 
   public createConsoleManager(): ManagerReturn<"createConsoleManager"> {
-    return createNotImplementedProxy("VIMPConsoleManager");
+    return new VIMPConsoleManager();
   }
 
   public createCapabilities(): IClientCapabilities {
@@ -259,6 +259,10 @@ export class VIMPManagersFactory implements IManagersFactory {
       damageEvents: false,
     });
     const peds = Object.freeze({ controllerChange: false });
-    return Object.freeze({ combat, peds });
+    // VIMP reports clicks but no page-load event; client→server RPC goes over net.events.
+    const input = Object.freeze({ click: true });
+    const browser = Object.freeze({ domReady: false });
+    const net = Object.freeze({ rpcToServer: false, sharedDataScope: "stream" as const });
+    return Object.freeze({ combat, peds, input, browser, net });
   }
 }

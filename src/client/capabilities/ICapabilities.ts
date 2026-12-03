@@ -16,7 +16,30 @@ export interface IClientPedCapabilities {
   readonly controllerChange: boolean;
 }
 
+export interface IClientInputCapabilities {
+  /** `rm::click` fires for mouse clicks while the cursor is shown. */
+  readonly click: boolean;
+}
+
+export interface IClientBrowserCapabilities {
+  /** `rm::browserDomReady` fires when a browser page finishes loading. */
+  readonly domReady: boolean;
+}
+
+export interface IClientNetCapabilities {
+  /** `net.rpc.emitServer` reaches the server; otherwise it rejects and requests go over `net.events`. */
+  readonly rpcToServer: boolean;
+  /**
+   * Where synced entity data is readable: `global` for every entity known to the client,
+   * `stream` only while the entity is streamed in (data handlers fire again on stream-in).
+   */
+  readonly sharedDataScope: "global" | "stream";
+}
+
 export interface IClientCapabilities {
   readonly combat: IClientCombatCapabilities;
   readonly peds: IClientPedCapabilities;
+  readonly input: IClientInputCapabilities;
+  readonly browser: IClientBrowserCapabilities;
+  readonly net: IClientNetCapabilities;
 }

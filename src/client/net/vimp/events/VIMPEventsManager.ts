@@ -7,6 +7,51 @@ import { type IClientToServerEvents, type IServerToClientEvents } from "@shared/
 type Listener = (...args: unknown[]) => void;
 
 /**
+ * RAGE built-in event names that VIMP either never fires or fires with other arguments, mapped to the
+ * rock-mod event that carries the same meaning (null: none). `render` has the same contract and is absent.
+ */
+const RAGE_RAW_EVENT_REPLACEMENTS: ReadonlyMap<string, string | null> = new Map<string, string | null>([
+  ["browserCreated", null],
+  ["browserDomReady", null],
+  ["browserLoadingFailed", null],
+  ["playerEnterCheckpoint", null],
+  ["playerExitCheckpoint", null],
+  ["consoleCommand", null],
+  ["click", ClientInternalEventName.Click],
+  ["playerChat", null],
+  ["playerCommand", null],
+  ["playerDeath", ClientInternalEventName.PlayerDeath],
+  ["playerJoin", ClientInternalEventName.PlayerConnected],
+  ["playerQuit", ClientInternalEventName.PlayerDisconnected],
+  ["playerReady", ClientInternalEventName.PlayerReady],
+  ["playerResurrect", null],
+  ["playerRuleTriggered", null],
+  ["playerSpawn", ClientInternalEventName.PlayerSpawn],
+  ["playerWeaponShot", ClientInternalEventName.PlayerWeaponShot],
+  ["dummyEntityCreated", null],
+  ["dummyEntityDestroyed", null],
+  ["entityControllerChange", null],
+  ["replayEditorRequest", null],
+  ["incomingDamage", null],
+  ["outgoingDamage", null],
+  ["meleeActionDamage", null],
+  ["playerEnterVehicle", ClientInternalEventName.PlayerEnterVehicle],
+  ["playerLeaveVehicle", ClientInternalEventName.PlayerLeaveVehicle],
+  ["playerStartTalking", null],
+  ["playerStopTalking", null],
+  ["entityStreamIn", ClientInternalEventName.EntityStreamIn],
+  ["entityStreamOut", ClientInternalEventName.EntityStreamOut],
+  ["playerCreateWaypoint", null],
+  ["playerReachWaypoint", null],
+  ["playerEnterColshape", null],
+  ["playerExitColshape", null],
+  ["explosion", null],
+  ["projectile", null],
+  ["uncaughtException", null],
+  ["unhandledRejection", null],
+]);
+
+/**
  * `IEventsManager` over the VIMP client API.
  *
  * VIMP delivers built-in, server and CEF events through one `vimp.on` registry
@@ -17,6 +62,10 @@ type Listener = (...args: unknown[]) => void;
 export class VIMPEventsManager implements IEventsManager {
   private readonly _sticky = new Map<string, unknown[]>();
 
+  private readonly _warnedRawEvents = new Set<string>();
+
+  private readonly _warnedEntityArgEvents = new Set<string>();
+
   /** Isolated wrappers by event and original listener; `off` pops the latest one, as `vimp.off` does. */
   private readonly _wrapped = new Map<string, Map<Listener, Listener[]>>();
 
@@ -24,6 +73,7 @@ export class VIMPEventsManager implements IEventsManager {
   private readonly _playerSpawnListeners: Listener[] = [];
 
   public onRaw(events: Partial<IClientEvents>): void {
+    for (const event of Object.keys(events)) this._warnRageRawEvent(event);
     this._onAll(events);
   }
 
@@ -82,6 +132,7 @@ export class VIMPEventsManager implements IEventsManager {
     eventName: K,
     ...args: Parameters<IClientToServerEvents[K]>
   ): void {
+    this._warnEntityArgs(eventName, args);
     vimp.emitServer(eventName, ...args);
   }
 
@@ -95,6 +146,29 @@ export class VIMPEventsManager implements IEventsManager {
 
   public unregister(event: string): void {
     this._off(event);
+  }
+
+  /** Entity wrappers reach the server as empty objects; say so once per event instead of sending `{}` silently. */
+  private _warnEntityArgs(event: string, args: readonly unknown[]): void {
+    if (this._warnedEntityArgEvents.has(event)) return;
+    const hasEntity = args.some((arg) => {
+      if (typeof arg !== "object" || arg === null || Array.isArray(arg)) return false;
+      const proto: unknown = Object.getPrototypeOf(arg);
+      return proto !== Object.prototype && proto !== null && "remoteId" in arg;
+    });
+    if (!hasEntity) return;
+    this._warnedEntityArgEvents.add(event);
+    console.warn(`[VIMPEventsManager] emitServer("${event}"): entity wrappers are not serialized; pass remoteId.`);
+  }
+
+  private _warnRageRawEvent(event: string): void {
+    if (!RAGE_RAW_EVENT_REPLACEMENTS.has(event) || this._warnedRawEvents.has(event)) return;
+    this._warnedRawEvents.add(event);
+    const replacement = RAGE_RAW_EVENT_REPLACEMENTS.get(event);
+    console.warn(
+      `[VIMPEventsManager] onRaw("${event}") is a RAGE event: VIMP never fires it or passes other arguments. ` +
+        (replacement ? `Subscribe to "${replacement}" via onInternal instead.` : "There is no VIMP counterpart."),
+    );
   }
 
   private _onAll(events: object): void {

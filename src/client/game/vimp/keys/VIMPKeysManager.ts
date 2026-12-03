@@ -30,10 +30,9 @@ interface KeyBinding {
  *    чтобы `isDown`/`isUp` отвечали синхронно (у VIMP нет API запроса
  *    состояния клавиши).
  *
- * Auto-repeat: если VIMP-клиент эмитит `keyDown` повторно при удержании
- * (как WM_KEYDOWN auto-repeat), то и наши `down`-handler'ы будут срабатывать
- * повторно — это зеркало RageMP-поведения. Не маскируем намеренно: gamemod-
- * консьюмеры писались под такую семантику.
+ * Auto-repeat: VIMP emits `keyDown` once per press and does not repeat it while
+ * the key is held, so `down` handlers fire once per press. Code that needs a
+ * repeating action while held has to poll `isDown` itself.
  *
  * Snapshot при диспатче (`[...binding.down]`) защищает от модификации Set
  * из handler'а — `bind`/`unbind` внутри callback'а не ломают текущую итерацию.
