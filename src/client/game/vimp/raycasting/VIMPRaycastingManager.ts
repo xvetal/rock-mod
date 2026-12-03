@@ -15,6 +15,11 @@ import { Vector3D, type IVector3D } from "../../../../shared/common/utils";
 const START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE = "0x377906D8A31E5586";
 const GET_SHAPE_TEST_RESULT = "0x3D87450E15D98694";
 const DEFAULT_TRACE_FLAG = 7;
+/** Intersect with everything when the caller gives no flags, as RAGE does. */
+const DEFAULT_INTERSECT_FLAGS = -1;
+/** The probe takes one entity to ignore; extra excludes are skipped by re-casting past them. */
+const MAX_EXCLUDE_RECASTS = 8;
+const RECAST_STEP = 0.01;
 
 type ShapeTestResultTuple = [
   number,
@@ -33,16 +38,40 @@ export class VIMPRaycastingManager implements IRaycastingManager {
     ignoreEntity?: TIgnoreEntityType,
     flags?: number | number[],
   ): IRaycastResult | null {
+    const intersectFlags = this._resolveFlags(flags);
+    const excluded = this._resolveIgnoreHandles(ignoreEntity);
+    const direction = new Vector3D(endPos.x - startPos.x, endPos.y - startPos.y, endPos.z - startPos.z);
+    const length = Math.hypot(direction.x, direction.y, direction.z);
+
+    let from: IVector3D = startPos;
+    let ignoreHandle = excluded[0] ?? 0;
+    for (let attempt = 0; attempt <= MAX_EXCLUDE_RECASTS; attempt++) {
+      const result = this._probe(from, endPos, intersectFlags, ignoreHandle);
+      if (!result || !excluded.includes(result.entityHandle) || result.entityHandle === 0 || length === 0) {
+        return result;
+      }
+      ignoreHandle = result.entityHandle;
+      const step = RECAST_STEP / length;
+      from = new Vector3D(
+        result.position.x + direction.x * step,
+        result.position.y + direction.y * step,
+        result.position.z + direction.z * step,
+      );
+    }
+    return null;
+  }
+
+  private _probe(from: IVector3D, to: IVector3D, flags: number, ignoreHandle: number): IRaycastResult | null {
     const shapeTestHandle = this._native.callNative(
       START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE,
-      startPos.x,
-      startPos.y,
-      startPos.z,
-      endPos.x,
-      endPos.y,
-      endPos.z,
-      this._resolveFlags(flags),
-      this._resolveIgnoreHandle(ignoreEntity),
+      from.x,
+      from.y,
+      from.z,
+      to.x,
+      to.y,
+      to.z,
+      flags,
+      ignoreHandle,
       DEFAULT_TRACE_FLAG,
     ) as number;
 
@@ -62,19 +91,19 @@ export class VIMPRaycastingManager implements IRaycastingManager {
 
   private _resolveFlags(flags?: number | number[]): number {
     if (Array.isArray(flags)) {
-      return flags.reduce((acc, flag) => acc | flag, 0);
+      return flags.length > 0 ? flags.reduce((acc, flag) => acc | flag, 0) : DEFAULT_INTERSECT_FLAGS;
     }
 
-    return flags ?? 0;
+    return flags ?? DEFAULT_INTERSECT_FLAGS;
   }
 
-  private _resolveIgnoreHandle(ignoreEntity?: TIgnoreEntityType): number {
+  private _resolveIgnoreHandles(ignoreEntity?: TIgnoreEntityType): number[] {
     if (!ignoreEntity) {
-      return 0;
+      return [];
     }
 
-    const entity = Array.isArray(ignoreEntity) ? ignoreEntity[0] : ignoreEntity;
-    return this._isIgnoreEntity(entity) ? entity.handle : 0;
+    const entities = Array.isArray(ignoreEntity) ? ignoreEntity : [ignoreEntity];
+    return entities.filter((entity) => this._isIgnoreEntity(entity) && entity.handle !== 0).map((e) => e.handle);
   }
 
   private _isIgnoreEntity(entity: IRaycastIgnoreEntity | undefined): entity is IRaycastIgnoreEntity {

@@ -176,6 +176,9 @@ export class RageManagersFactory implements IManagersFactory {
         damageEvents: true,
       }),
       peds: Object.freeze({ controllerChange: true }),
+      input: Object.freeze({ click: true }),
+      browser: Object.freeze({ domReady: true }),
+      net: Object.freeze({ rpcToServer: true, sharedDataScope: "global" as const }),
     });
   }
 }

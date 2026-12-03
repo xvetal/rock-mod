@@ -14,6 +14,7 @@ export interface IEventsManager {
 
   onServer(events: Partial<IServerToClientEvents>): void;
   offServer<K extends keyof IServerToClientEvents>(eventName: K, listener?: IServerToClientEvents[K]): void;
+  /** Arguments travel as plain data: entity wrappers are not resolved on the server, pass `remoteId` instead. */
   emitServer<K extends keyof IClientToServerEvents>(eventName: K, ...args: Parameters<IClientToServerEvents[K]>): void;
 
   register(event: string, listener: (...args: unknown[]) => void): void;
