@@ -351,6 +351,8 @@ export class VIMPVehicle implements IVehicle {
   }
 
   public getNumMods(modType: number): number {
+    // Without a mod kit the game reports no mods at all.
+    this._ensureModKit();
     return this._vimpVehicle.getNumMods(modType);
   }
 
@@ -566,11 +568,15 @@ export class VIMPVehicle implements IVehicle {
 
   public setModColor1(paintType: number, color: number, p3: number): void {
     // Like setMod, needs a mod kit; without one the game ignores the paint.
+    this._ensureModKit();
+    this._vimpVehicle.setModColor1(paintType, color, p3);
+  }
+
+  private _ensureModKit(): void {
     const handle = this.handle;
     if (handle !== 0 && vimp.natives.vehicle.getVehicleModKit(handle) === VIMPVehicle._noModKit) {
       vimp.natives.vehicle.setVehicleModKit(handle, 0);
     }
-    this._vimpVehicle.setModColor1(paintType, color, p3);
   }
 
   public setExtraColours(pearlescentColor: number, wheelColor: number): void {
@@ -591,12 +597,17 @@ export class VIMPVehicle implements IVehicle {
     this._vimpVehicle.setHeadlightColor(colorIndex);
   }
 
+  // The platform's own setters look up natives the game does not have; the extra colours 6 and 5 are them.
   public setDashboardColor(colorIndex: number): void {
     this._vimpVehicle.setDashboardColor(colorIndex);
+    const handle = this.handle;
+    if (handle !== 0) vimp.natives.vehicle.setVehicleExtraColour6(handle, colorIndex);
   }
 
   public setInteriorColor(colorIndex: number): void {
     this._vimpVehicle.setInteriorColor(colorIndex);
+    const handle = this.handle;
+    if (handle !== 0) vimp.natives.vehicle.setVehicleExtraColour5(handle, colorIndex);
   }
 
   public getMaxBraking(): number {
