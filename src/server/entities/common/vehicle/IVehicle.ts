@@ -39,6 +39,10 @@ export interface IVehicle extends IEntity {
   get numberPlate(): string;
   get isLocked(): boolean;
   get isDead(): boolean;
+  /** Vehicle hanging on this one's hitch or tow hook; null when none or the platform does not report it. */
+  get trailer(): IVehicle | null;
+  /** Vehicle towing this one; null when none or the platform does not report it. */
+  get traileredBy(): IVehicle | null;
   /** Engine state decided by the server; clients read it as `syncedEngineOn`. */
   get isEngineOn(): boolean;
   /** RockSandbox uses -1 when the model retains its authored base paint. */

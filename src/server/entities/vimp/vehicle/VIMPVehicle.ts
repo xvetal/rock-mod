@@ -118,7 +118,24 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   }
 
   public get isDead(): boolean {
-    return !this.isExists || this.bodyHealth <= 0;
+    if (!this.isExists) return true;
+    // Platform builds with health sync report the wreck itself; older ones only know the body health.
+    const dead = (this._vimpVehicle as { isDead?: unknown }).isDead;
+    return typeof dead === "boolean" ? dead : this.bodyHealth <= 0;
+  }
+
+  // Platform builds without driverless vehicle sync have no such fields and report null.
+  public get trailer(): VIMPVehicle | null {
+    return VIMPVehicle._wrap((this._vimpVehicle as { trailer?: { id: number } | null }).trailer);
+  }
+
+  public get traileredBy(): VIMPVehicle | null {
+    return VIMPVehicle._wrap((this._vimpVehicle as { traileredBy?: { id: number } | null }).traileredBy);
+  }
+
+  private static _wrap(vehicle: { id: number } | null | undefined): VIMPVehicle | null {
+    if (!vehicle) return null;
+    return RockMod.instance.vehicles.findByID(vehicle.id) as VIMPVehicle | null;
   }
 
   public get isEngineOn(): boolean {
@@ -308,6 +325,12 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   }
 
   public repair(): void {
+    // Platform builds with health sync also fix dents, glass and tyres on every client.
+    const repair = (this._vimpVehicle as { repair?: () => boolean }).repair;
+    if (typeof repair === "function") {
+      repair.call(this._vimpVehicle);
+      return;
+    }
     this._vimpVehicle.bodyHealth = 1000;
     this._vimpVehicle.engineHealth = 1000;
   }

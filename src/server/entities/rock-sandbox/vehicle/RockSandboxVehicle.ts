@@ -109,6 +109,14 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
     return rockSandboxNotImplemented("server", "RockSandboxVehicle.isDead");
   }
 
+  public get trailer(): RockSandboxVehicle | null {
+    return null;
+  }
+
+  public get traileredBy(): RockSandboxVehicle | null {
+    return null;
+  }
+
   public get isEngineOn(): boolean {
     return this._nativeVehicle.engineOn;
   }
