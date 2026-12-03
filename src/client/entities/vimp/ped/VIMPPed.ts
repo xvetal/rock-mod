@@ -5,14 +5,23 @@ import { type IBaseObject } from "../../common/baseObject/IBaseObject";
 import { type IPed } from "../../common/ped/IPed";
 import { waitForEntityHandle } from "../../../internal/waitUntil";
 import { reportUnsupportedOnce } from "../../../internal/reportUnsupported";
+import { VIMPEntityDimensionState, vimpLocalDimension } from "../dimension/VIMPLocalDimension";
 
 export class VIMPPed implements IPed {
   private _destroyed = false;
 
+  private readonly _dimensionState: VIMPEntityDimensionState | null = null;
+
   public constructor(
     private readonly _vimpPed: VimpPed,
     private readonly _onDestroy: (ped: VIMPPed) => void = () => {},
-  ) {}
+  ) {
+    // Server entities are filtered by the server streamer; only client-created ones follow the local dimension.
+    if (!_vimpPed.isRemote) {
+      this._dimensionState = new VIMPEntityDimensionState(_vimpPed);
+      vimpLocalDimension.add(this);
+    }
+  }
 
   public get id(): number {
     return this._vimpPed.id;
@@ -44,6 +53,7 @@ export class VIMPPed implements IPed {
       return;
     }
     this._destroyed = true;
+    vimpLocalDimension.delete(this);
     this._vimpPed.destroy();
     this._onDestroy(this);
   }
@@ -63,6 +73,7 @@ export class VIMPPed implements IPed {
 
   public setDimension(value: number): void {
     this._vimpPed.setDimension(value);
+    vimpLocalDimension.refresh(this);
   }
 
   public setCoords(
@@ -116,11 +127,13 @@ export class VIMPPed implements IPed {
   }
 
   public freezePosition(freeze: boolean): void {
-    this._vimpPed.freezePosition(freeze);
+    if (this._dimensionState) this._dimensionState.freezePosition(freeze);
+    else this._vimpPed.freezePosition(freeze);
   }
 
   public setCollision(collision: boolean, keepPhysics: boolean): void {
-    this._vimpPed.setCollision(collision, keepPhysics);
+    if (this._dimensionState) this._dimensionState.setCollision(collision, keepPhysics);
+    else this._vimpPed.setCollision(collision, keepPhysics);
   }
 
   public setInvincible(invincible: boolean): void {
@@ -128,7 +141,8 @@ export class VIMPPed implements IPed {
   }
 
   public setVisible(visible: boolean): void {
-    this._vimpPed.setVisible(visible);
+    if (this._dimensionState) this._dimensionState.setVisible(visible);
+    else this._vimpPed.setVisible(visible);
   }
 
   public setAlpha(alpha: number): void {
@@ -141,6 +155,11 @@ export class VIMPPed implements IPed {
 
   public resetAlpha(): void {
     this._vimpPed.resetAlpha();
+  }
+
+  /** Hides or shows a client-created entity when the local player changes dimension. */
+  public applyDimensionVisibility(seen: boolean): void {
+    this._dimensionState?.apply(seen);
   }
 
   public getOffsetFromInWorldCoords(offsetX: number, offsetY: number, offsetZ: number): IVector3D {
