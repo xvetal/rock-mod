@@ -4,7 +4,12 @@ import {
   type IPathfindManager,
   type IStreetNameHash,
 } from "@RockMod/client/game";
-import { gpsRouteTypeIndex, sampleGpsRoute, toRoutePoint } from "@RockMod/client/game/common/pathfind/sampleGpsRoute";
+import {
+  gpsRouteDistance,
+  gpsRouteTypeIndex,
+  sampleGpsRoute,
+  toRoutePoint,
+} from "@RockMod/client/game/common/pathfind/sampleGpsRoute";
 import { type IVector3D } from "@shared/common/utils";
 
 type PosAlongRoute = (p1: number, distance: number, routeType: number) => unknown;
@@ -45,7 +50,9 @@ export class RagePathfindManager implements IPathfindManager {
     const wrapper = this._getPosAlongRoute();
     if (!wrapper) return null;
     try {
-      return readRoutePoint(wrapper(fromPlayer ? 1 : 0, floatBitsAsInt(distance), gpsRouteTypeIndex(type)));
+      return readRoutePoint(
+        wrapper(fromPlayer ? 1 : 0, floatBitsAsInt(gpsRouteDistance(distance)), gpsRouteTypeIndex(type)),
+      );
     } catch {
       return null;
     }

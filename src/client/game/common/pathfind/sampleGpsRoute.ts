@@ -53,6 +53,11 @@ export function sampleGpsRoute(
   return downsample(points, maxPoints);
 }
 
+/** Exactly 0 makes the native return the route end (the waypoint), not its start. */
+export function gpsRouteDistance(distance: number): number {
+  return Math.max(distance, 0.001);
+}
+
 /** Native route type: 0 waypoint, 1 blip route slot, 2 script custom route. */
 export function gpsRouteTypeIndex(type: GpsRouteType): number {
   return type === "waypoint" ? 0 : type === "blip" ? 1 : 2;
