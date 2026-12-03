@@ -42,7 +42,7 @@ export class VIMPMarkersManager implements IMarkersManager {
       throw new Error(`VIMPMarkersManager.create: vimp.markers.create failed for marker type "${options.type}"`);
     }
 
-    return this._register(vimpMarker);
+    return this._registerCreated(vimpMarker);
   }
 
   public syncWithMpPool(): void {
@@ -129,6 +129,12 @@ export class VIMPMarkersManager implements IMarkersManager {
     return this._iterator;
   }
 
+  private _registerCreated(vimpMarker: VimpMarker): VIMPMarker {
+    const created = this._register(vimpMarker);
+    this._events.emitInternal(ClientInternalEventName.EntityCreated, created);
+    return created;
+  }
+
   private _register(vimpMarker: VimpMarker): VIMPMarker {
     const existingMarker = this._findRegistered(vimpMarker);
     if (existingMarker && existingMarker.isExists) {
@@ -139,7 +145,9 @@ export class VIMPMarkersManager implements IMarkersManager {
     }
 
     const marker = new VIMPMarker(vimpMarker, (destroyedMarker) => {
+      // Only local entities reach here; server ones are announced by the platform events.
       this._unregister(destroyedMarker);
+      this._events.emitInternal(ClientInternalEventName.EntityDestroyed, destroyedMarker);
     });
     this._markers.set(marker.id, marker);
     if (marker.remoteId !== null) {

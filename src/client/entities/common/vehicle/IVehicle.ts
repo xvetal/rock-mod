@@ -2,6 +2,13 @@ import { type IEntity, type IEntityOptions } from "../entity/IEntity";
 import { type IRGB, type IVector3D } from "@shared/common/utils";
 import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../../shared/common/vehicle-lights";
 
+export interface IVehicleExplodeOptions {
+  /** Explosion sound plays; default `true`. */
+  audible?: boolean;
+  /** No visible explosion effect; default `true`. */
+  invisible?: boolean;
+}
+
 export interface IVehicleOptions extends IEntityOptions {}
 
 export interface ILightState {
@@ -21,7 +28,8 @@ export interface IVehicle extends IEntity {
   setBodyHealth(value: number): void;
   setEngineHealth(value: number): void;
   setNumberPlate(value: string): void;
-  explode(): void;
+  /** Defaults: audible and invisible (no fireball). */
+  explode(options?: IVehicleExplodeOptions): void;
 
   getPedInSeat(seat: number): number;
   setUndriveable(toggle: boolean): void;

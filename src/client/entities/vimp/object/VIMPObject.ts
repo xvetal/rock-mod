@@ -4,6 +4,7 @@ import { BaseObjectType } from "@shared/entities";
 import { type IVector3D, Vector3D } from "@shared/common/utils";
 import { type IBaseObject } from "../../common/baseObject/IBaseObject";
 import { type IObject } from "../../common/object/IObject";
+import { reportUnsupportedOnce } from "../../../internal/reportUnsupported";
 
 export class VIMPObject implements IObject {
   private _destroyed = false;
@@ -35,6 +36,13 @@ export class VIMPObject implements IObject {
 
   public destroy(): void {
     if (this._destroyed) return;
+    if (this._vimpObject.isRemote) {
+      reportUnsupportedOnce(
+        `destroy:object:${this.remoteId}`,
+        `VIMPObject.destroy(): object ${this.remoteId} is server-owned and stays in the world; destroy it on the server.`,
+      );
+      return;
+    }
     this._destroyed = true;
     this._vimpObject.destroy();
     this._onDestroy(this);
@@ -81,8 +89,9 @@ export class VIMPObject implements IObject {
     this._vimpObject.setHeading(heading);
   }
 
+  // VIMP keeps the model of a created object; recreate it with the new model instead.
   public setModel(value: string): void {
-    this._vimpObject.setModel(value);
+    throw new Error(`VIMPObject.setModel("${value}"): changing the model is not supported on this platform.`);
   }
 
   public get rotation(): Vector3D {

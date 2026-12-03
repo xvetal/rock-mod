@@ -1,5 +1,5 @@
 import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../../shared/common/vehicle-lights";
-import { type IVehicle, type ILightState } from "../../common/vehicle/IVehicle";
+import { type IVehicle, type ILightState, type IVehicleExplodeOptions } from "../../common/vehicle/IVehicle";
 import { type IRGB } from "../../../../shared/common/utils";
 import { RockSandboxEntity } from "../entity/RockSandboxEntity";
 import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
@@ -130,7 +130,7 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
     return rockSandboxNotImplemented("client", "RockSandboxVehicle.setNumberPlate");
   }
 
-  public explode(): void {
+  public explode(_options?: IVehicleExplodeOptions): void {
     return rockSandboxNotImplemented("client", "RockSandboxVehicle.explode");
   }
 

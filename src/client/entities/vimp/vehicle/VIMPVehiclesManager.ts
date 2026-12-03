@@ -84,7 +84,7 @@ export class VIMPVehiclesManager implements IVehiclesManager {
       throw new Error(`VIMPVehiclesManager.create: vimp.vehicles.create failed for model "${options.model}"`);
     }
 
-    return this._register(vimpVehicle);
+    return this._registerCreated(vimpVehicle);
   }
 
   public getDisplayNameFromVehicleModel(modelHash: number): string {
@@ -176,6 +176,12 @@ export class VIMPVehiclesManager implements IVehiclesManager {
     return this._iterator;
   }
 
+  private _registerCreated(vimpVehicle: IVIMPNativeVehicle): VIMPVehicle {
+    const created = this._register(vimpVehicle);
+    RockMod.instance.net.events.emitInternal(ClientInternalEventName.EntityCreated, created);
+    return created;
+  }
+
   private _register(vimpVehicle: IVIMPNativeVehicle): VIMPVehicle {
     const existingVehicle = this._findRegistered(vimpVehicle);
     if (existingVehicle && existingVehicle.isExists) return existingVehicle;
@@ -183,7 +189,11 @@ export class VIMPVehiclesManager implements IVehiclesManager {
 
     const vehicle = new VIMPVehicle(
       vimpVehicle,
-      (destroyedVehicle) => this._unregister(destroyedVehicle),
+      (destroyedVehicle) => {
+        // Only local entities reach here; server ones are announced by the platform events.
+        this._unregister(destroyedVehicle);
+        RockMod.instance.net.events.emitInternal(ClientInternalEventName.EntityDestroyed, destroyedVehicle);
+      },
       this._tuning,
     );
     this._vehicles.set(vehicle.id, vehicle);

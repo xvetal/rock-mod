@@ -3,6 +3,7 @@ import { BaseObjectType, type IMarkerType } from "@shared/entities";
 import { type IRGBA, RGBA, type IVector3D, Vector3D } from "@shared/common/utils";
 import { type Marker as VimpMarker } from "@vimp-mp/types/client";
 import { type IMarker } from "../../common/marker/IMarker";
+import { reportUnsupportedOnce } from "../../../internal/reportUnsupported";
 
 export class VIMPMarker implements IMarker {
   private _destroyed = false;
@@ -34,6 +35,13 @@ export class VIMPMarker implements IMarker {
 
   public destroy(): void {
     if (this._destroyed) return;
+    if (this._vimpMarker.isRemote) {
+      reportUnsupportedOnce(
+        `destroy:marker:${this.remoteId}`,
+        `VIMPMarker.destroy(): marker ${this.remoteId} is server-owned and stays in the world; destroy it on the server.`,
+      );
+      return;
+    }
     this._destroyed = true;
     this._vimpMarker.destroy();
     this._onDestroy(this);

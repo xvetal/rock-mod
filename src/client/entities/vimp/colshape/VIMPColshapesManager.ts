@@ -41,7 +41,7 @@ export class VIMPColshapesManager implements IColshapesManager {
     const vimpColshape = vimp.colshapes.createCircle(options.position, options.range, {
       dimension: options.dimension,
     });
-    return this._register(vimpColshape);
+    return this._registerCreated(vimpColshape);
   }
 
   public createCuboid(options: ICuboidColshapeCreateOptions): VIMPColshape {
@@ -50,7 +50,7 @@ export class VIMPColshapesManager implements IColshapesManager {
       { x: options.width, y: options.depth, z: options.height },
       { dimension: options.dimension },
     );
-    return this._register(vimpColshape);
+    return this._registerCreated(vimpColshape);
   }
 
   public createCylinder(options: ICylinderColshapeCreateOptions): VIMPColshape {
@@ -58,7 +58,7 @@ export class VIMPColshapesManager implements IColshapesManager {
     const vimpColshape = vimp.colshapes.createCylinder(options.position, options.range, options.height * 2, {
       dimension: options.dimension,
     });
-    return this._register(vimpColshape);
+    return this._registerCreated(vimpColshape);
   }
 
   public createRectangle(options: IRectangleColshapeCreateOptions): VIMPColshape {
@@ -70,7 +70,7 @@ export class VIMPColshapesManager implements IColshapesManager {
     const vimpColshape = vimp.colshapes.createSphere(options.position, options.range, {
       dimension: options.dimension,
     });
-    return this._register(vimpColshape);
+    return this._registerCreated(vimpColshape);
   }
 
   public syncWithMpPool(): void {
@@ -157,6 +157,12 @@ export class VIMPColshapesManager implements IColshapesManager {
     return this._iterator;
   }
 
+  private _registerCreated(vimpColshape: VimpColshape): VIMPColshape {
+    const created = this._register(vimpColshape);
+    this._events.emitInternal(ClientInternalEventName.EntityCreated, created);
+    return created;
+  }
+
   private _register(vimpColshape: VimpColshape): VIMPColshape {
     const existingColshape = this._findRegistered(vimpColshape);
     if (existingColshape && existingColshape.isExists) {
@@ -167,7 +173,9 @@ export class VIMPColshapesManager implements IColshapesManager {
     }
 
     const colshape = new VIMPColshape(vimpColshape, (destroyedColshape) => {
+      // Only local entities reach here; server ones are announced by the platform events.
       this._unregister(destroyedColshape);
+      this._events.emitInternal(ClientInternalEventName.EntityDestroyed, destroyedColshape);
     });
     this._colshapes.set(colshape.id, colshape);
     if (colshape.remoteId !== null) {

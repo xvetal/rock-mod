@@ -3,6 +3,7 @@ import { type Colshape as VimpColshape } from "@vimp-mp/types/client";
 import { BaseObjectType } from "@shared/entities";
 import { type IVector3D, Vector3D } from "@shared/common/utils";
 import { type IColshape } from "../../common/colshape/IColshape";
+import { reportUnsupportedOnce } from "../../../internal/reportUnsupported";
 
 const notImplemented = (memberName: string): never => {
   throw new Error(`VIMPColshape.${memberName}: not implemented`);
@@ -38,6 +39,13 @@ export class VIMPColshape implements IColshape {
 
   public destroy(): void {
     if (this._destroyed) return;
+    if (this._vimpColshape.isRemote) {
+      reportUnsupportedOnce(
+        `destroy:colshape:${this.remoteId}`,
+        `VIMPColshape.destroy(): colshape ${this.remoteId} is server-owned and stays in the world; destroy it on the server.`,
+      );
+      return;
+    }
     this._destroyed = true;
     this._vimpColshape.destroy();
     this._onDestroy(this);

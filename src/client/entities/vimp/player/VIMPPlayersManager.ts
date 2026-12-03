@@ -148,7 +148,22 @@ export class VIMPPlayersManager implements IPlayersManager {
   }
 
   public findByRemoteId(remoteId: number): VIMPPlayer | null {
-    return this._players.get(remoteId) ?? null;
+    const known = this._players.get(remoteId);
+    if (known) return known;
+    // The player may already be in the VIMP pool before its connect event reaches us.
+    let vimpPlayer: IVIMPNativePlayer | null = null;
+    try {
+      vimpPlayer = vimp.players.getById(remoteId) as unknown as IVIMPNativePlayer | null;
+    } catch {
+      return null;
+    }
+    if (!vimpPlayer) return null;
+    const isLocal = this._readNativeLocalPlayer()?.id === remoteId;
+    if (isLocal) {
+      this._tryEmitLocalPlayerReady();
+      return this._players.get(remoteId) ?? null;
+    }
+    return this._ensurePlayer(vimpPlayer.id, vimpPlayer.name ?? "", /* isLocal */ false);
   }
 
   public getByRemoteId(remoteId: number): VIMPPlayer {

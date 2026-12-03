@@ -66,7 +66,7 @@ export class VIMPBlipsManager implements IBlipsManager {
       throw new Error(`VIMPBlipsManager.create: vimp.blips.create failed for sprite "${options.sprite}"`);
     }
 
-    return this._register(vimpBlip);
+    return this._registerCreated(vimpBlip);
   }
 
   public createRadius(options: IRadiusBlipCreateOptions): HandleBlip {
@@ -165,6 +165,12 @@ export class VIMPBlipsManager implements IBlipsManager {
     return this._iterator;
   }
 
+  private _registerCreated(vimpBlip: VimpBlip): VIMPBlip {
+    const created = this._register(vimpBlip);
+    this._events.emitInternal(ClientInternalEventName.EntityCreated, created);
+    return created;
+  }
+
   private _register(vimpBlip: VimpBlip): VIMPBlip {
     const existingBlip = this._findRegistered(vimpBlip);
     if (existingBlip && existingBlip.isExists) {
@@ -175,7 +181,9 @@ export class VIMPBlipsManager implements IBlipsManager {
     }
 
     const blip = new VIMPBlip(vimpBlip, (destroyedBlip) => {
+      // Only local entities reach here; server ones are announced by the platform events.
       this._unregister(destroyedBlip);
+      this._events.emitInternal(ClientInternalEventName.EntityDestroyed, destroyedBlip);
     });
     this._blips.set(blip.id, blip);
     if (blip.remoteId !== null) {
