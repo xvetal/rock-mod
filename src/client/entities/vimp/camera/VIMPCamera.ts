@@ -4,7 +4,10 @@ import { type ICamera, type ICameraDofOptions } from "../../common/camera/ICamer
 import { type IVector3D, Vector3D } from "@shared/common/utils";
 
 export class VIMPCamera implements ICamera {
-  public constructor(private readonly _camera: VimpCamera) {}
+  public constructor(
+    private readonly _camera: VimpCamera,
+    private readonly _onDestroy: (camera: VIMPCamera) => void = () => {},
+  ) {}
 
   public get id(): number {
     return this._camera.id;
@@ -28,6 +31,7 @@ export class VIMPCamera implements ICamera {
 
   public destroy(): void {
     this._camera.destroy();
+    this._onDestroy(this);
   }
 
   public get isActive(): boolean {

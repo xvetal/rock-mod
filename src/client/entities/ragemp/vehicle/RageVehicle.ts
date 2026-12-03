@@ -1,6 +1,6 @@
 import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../../shared/common/vehicle-lights";
 import { type IRageEntityOptions, RageEntity } from "../entity/RageEntity";
-import { type ILightState, type IVehicle } from "../../common/vehicle/IVehicle";
+import { type ILightState, type IVehicle, type IVehicleExplodeOptions } from "../../common/vehicle/IVehicle";
 import { type IRGB, RGBA } from "@shared/index";
 import { type IVector3D } from "@shared/common/utils";
 import { VEHICLE_INDICATOR_MODES, VEHICLE_STATE_META } from "@shared/internal/vehicleStateMeta";
@@ -53,8 +53,8 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
     this.mpEntity.setNumberPlateText(value);
   }
 
-  public explode(): void {
-    return this.mpEntity.explode(true, true);
+  public explode(options?: IVehicleExplodeOptions): void {
+    return this.mpEntity.explode(options?.audible ?? true, options?.invisible ?? true);
   }
 
   public getPedInSeat(seat: number): number {

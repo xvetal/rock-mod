@@ -135,8 +135,20 @@ export class VIMPVehicleTuningSync {
         return;
       case META_KEYS.neonColor:
         if (cleared) {
-          state.values.delete(key);
+          // The colour the vehicle had before the first applied value, packed as 0xRRGGBB.
+          const stock = state.stock.get(key);
+          if (stock === undefined) {
+            state.values.delete(key);
+          } else {
+            this._reset(state, key, () =>
+              vehicle.setNeonLightsColour({ r: (stock >> 16) & 0xff, g: (stock >> 8) & 0xff, b: stock & 0xff }),
+            );
+          }
         } else {
+          if (!state.stock.has(key)) {
+            const { r, g, b } = vimp.natives.vehicle.getVehicleNeonColour(state.handle);
+            state.stock.set(key, ((r & 0xff) << 16) | ((g & 0xff) << 8) | (b & 0xff));
+          }
           this._applyColor(state, key, value, (color) => vehicle.setNeonLightsColour(color));
         }
         return;

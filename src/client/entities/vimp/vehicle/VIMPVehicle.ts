@@ -4,10 +4,19 @@ import { type Vehicle as VimpVehicle } from "@vimp-mp/types/client";
 import { BaseObjectType } from "@shared/entities";
 import { type IRGB, type IVector3D, Vector3D } from "@shared/common/utils";
 import { type IBaseObject } from "../../common/baseObject/IBaseObject";
-import { type ILightState, type IVehicle } from "../../common/vehicle/IVehicle";
+import { type ILightState, type IVehicle, type IVehicleExplodeOptions } from "../../common/vehicle/IVehicle";
 import { VEHICLE_INDICATOR_MODES, VEHICLE_STATE_META } from "@shared/internal/vehicleStateMeta";
+import { reportUnsupportedOnce } from "../../../internal/reportUnsupported";
 
 export type IVIMPNativeVehicle = VimpVehicle;
+
+const VIMP_READABLE_HANDLING_FIELDS: ReadonlySet<string> = new Set([
+  "nInitialDriveGears",
+  "fInitialDriveForce",
+  "fBrakeForce",
+  "fTractionCurveMax",
+  "fTractionCurveMin",
+]);
 
 type VimpVehicleWithNumberPlateType = VimpVehicle & {
   setNumberPlateType(index: number): void;
@@ -60,6 +69,13 @@ export class VIMPVehicle implements IVehicle {
 
   public destroy(): void {
     if (this._destroyed) return;
+    if (this._vimpVehicle.isRemote) {
+      reportUnsupportedOnce(
+        `destroy:vehicle:${this.remoteId}`,
+        `VIMPVehicle.destroy(): vehicle ${this.remoteId} is server-owned and stays in the world; destroy it on the server.`,
+      );
+      return;
+    }
     this._destroyed = true;
     this._vimpVehicle.destroy();
     this._onDestroy(this);
@@ -108,8 +124,9 @@ export class VIMPVehicle implements IVehicle {
     this._vimpVehicle.setHeading(heading);
   }
 
+  // VIMP keeps the model of a created vehicle; recreate it with the new model instead.
   public setModel(value: string): void {
-    this._vimpVehicle.setModel(value);
+    throw new Error(`VIMPVehicle.setModel("${value}"): changing the model is not supported on this platform.`);
   }
 
   public get rotation(): Vector3D {
@@ -270,8 +287,8 @@ export class VIMPVehicle implements IVehicle {
     this._vimpVehicle.setNumberPlate(value);
   }
 
-  public explode(): void {
-    this._vimpVehicle.explode();
+  public explode(options?: IVehicleExplodeOptions): void {
+    this._vimpVehicle.explode(options?.audible ?? true, options?.invisible ?? true);
   }
 
   public getPedInSeat(seat: number): number {
@@ -534,11 +551,16 @@ export class VIMPVehicle implements IVehicle {
     return handle ? this._normalizeHandle(vimp.natives.vehicle.getEntityAttachedToTowTruck(handle)) : 0;
   }
 
+  // VIMP keeps handling writes in a JS map the game never sees, so writing is refused.
   public setHandling(field: string, value: number): void {
-    this._vimpVehicle.setHandling(field, value);
+    throw new Error(`VIMPVehicle.setHandling("${field}", ${value}): handling is not writable on this platform.`);
   }
 
+  /** Only the fields VIMP reads from the game; any other field would be a made-up constant. */
   public getHandling(field: string): number {
+    if (!VIMP_READABLE_HANDLING_FIELDS.has(field)) {
+      throw new Error(`VIMPVehicle.getHandling("${field}"): this handling field is not readable on this platform.`);
+    }
     return this._vimpVehicle.getHandling(field);
   }
 

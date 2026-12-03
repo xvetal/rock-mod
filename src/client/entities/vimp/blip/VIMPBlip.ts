@@ -3,6 +3,7 @@ import { type Blip as VimpBlip } from "@vimp-mp/types/client";
 import { BaseObjectType, type IBlipColor, type IBlipSprite } from "@shared/entities";
 import { type IVector3D, Vector3D } from "@shared/common/utils";
 import { type IBlip } from "../../common/blip/IBlip";
+import { reportUnsupportedOnce } from "../../../internal/reportUnsupported";
 
 const notImplemented = (memberName: string): never => {
   throw new Error(`VIMPBlip.${memberName}: not implemented`);
@@ -64,6 +65,13 @@ export class VIMPBlip implements IBlip {
 
   public destroy(): void {
     if (this._destroyed) return;
+    if (this._vimpBlip.isRemote) {
+      reportUnsupportedOnce(
+        `destroy:blip:${this.remoteId}`,
+        `VIMPBlip.destroy(): blip ${this.remoteId} is server-owned and stays in the world; destroy it on the server.`,
+      );
+      return;
+    }
     this._destroyed = true;
     this._vimpBlip.destroy();
     this._onDestroy(this);

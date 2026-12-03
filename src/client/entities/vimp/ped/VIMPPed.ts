@@ -4,6 +4,7 @@ import { type Ped as VimpPed } from "@vimp-mp/types/client";
 import { type IBaseObject } from "../../common/baseObject/IBaseObject";
 import { type IPed } from "../../common/ped/IPed";
 import { waitForEntityHandle } from "../../../internal/waitUntil";
+import { reportUnsupportedOnce } from "../../../internal/reportUnsupported";
 
 export class VIMPPed implements IPed {
   private _destroyed = false;
@@ -34,10 +35,14 @@ export class VIMPPed implements IPed {
   }
 
   public destroy(): void {
-    if (this._destroyed) {
+    if (this._destroyed) return;
+    if (this._vimpPed.isRemote) {
+      reportUnsupportedOnce(
+        `destroy:ped:${this.remoteId}`,
+        `VIMPPed.destroy(): ped ${this.remoteId} is server-owned and stays in the world; destroy it on the server.`,
+      );
       return;
     }
-
     this._destroyed = true;
     this._vimpPed.destroy();
     this._onDestroy(this);
@@ -85,11 +90,20 @@ export class VIMPPed implements IPed {
   }
 
   public setModel(value: string): void {
+    if (this._vimpPed.isRemote) {
+      // VIMP only rewrites the cached model of a server ped; the game ped keeps the old one.
+      reportUnsupportedOnce(
+        `setModel:ped:${this.remoteId}`,
+        `VIMPPed.setModel("${value}"): ped ${this.remoteId} is server-owned; change its model on the server.`,
+      );
+      return;
+    }
     this._vimpPed.setModel(value);
   }
 
   public get rotation(): Vector3D {
-    return new Vector3D(0, 0, this._vimpPed.heading);
+    const { x, y, z } = this._vimpPed.rotation;
+    return new Vector3D(x, y, z);
   }
 
   public setRotation(value: IVector3D): void {
@@ -294,6 +308,7 @@ export class VIMPPed implements IPed {
   }
 
   public tryGetBoneCoords(boneId: number, offsetX: number, offsetY: number, offsetZ: number): IVector3D | null {
+    if (!this.isExists || this._vimpPed.handle === 0) return null;
     return this.getBoneCoords(boneId, offsetX, offsetY, offsetZ);
   }
 

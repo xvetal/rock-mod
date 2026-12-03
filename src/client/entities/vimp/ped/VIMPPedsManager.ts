@@ -37,7 +37,7 @@ export class VIMPPedsManager implements IPedsManager {
       throw new Error(`VIMPPedsManager.create: vimp.peds.create failed for model "${model}"`);
     }
 
-    return this._register(vimpPed);
+    return this._registerCreated(vimpPed);
   }
 
   public syncWithMpPool(): void {
@@ -137,6 +137,12 @@ export class VIMPPedsManager implements IPedsManager {
     }
   }
 
+  private _registerCreated(vimpPed: VimpPed): VIMPPed {
+    const created = this._register(vimpPed);
+    this._events.emitInternal(ClientInternalEventName.EntityCreated, created);
+    return created;
+  }
+
   private _register(vimpPed: VimpPed): VIMPPed {
     const existingPed = this._findRegistered(vimpPed);
     if (existingPed && existingPed.isExists) {
@@ -147,7 +153,9 @@ export class VIMPPedsManager implements IPedsManager {
     }
 
     const ped = new VIMPPed(vimpPed, (destroyedPed) => {
+      // Only local entities reach here; server ones are announced by the platform events.
       this._unregister(destroyedPed);
+      this._events.emitInternal(ClientInternalEventName.EntityDestroyed, destroyedPed);
     });
     this._peds.set(ped.id, ped);
     if (ped.remoteId !== null) {

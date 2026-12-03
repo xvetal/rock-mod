@@ -394,10 +394,15 @@ export class VIMPPlayer implements IPlayer {
     overlayId: number,
     index: number,
     opacity: number,
-    _firstColor: number,
-    _secondColor: number,
+    firstColor: number,
+    secondColor: number,
   ): void {
-    this._getNativePlayer()?.setHeadOverlay(overlayId, index, opacity);
+    const nativePlayer = this._getNativePlayer();
+    if (!nativePlayer) return;
+    nativePlayer.setHeadOverlay(overlayId, index, opacity);
+    // RAGE colours the overlay in the same call: hair-type for beard, eyebrows, chest hair; makeup for blush, lipstick.
+    const colorType = [1, 2, 10].includes(overlayId) ? 1 : [5, 8].includes(overlayId) ? 2 : 0;
+    if (colorType !== 0) nativePlayer.setHeadOverlayColor(overlayId, colorType, firstColor, secondColor);
   }
 
   public setHeadOverlayColor(overlayId: number, colorTypeId: number, firstColor: number, secondColor: number): void {

@@ -40,7 +40,7 @@ export class VIMPObjectsManager implements IObjectsManager {
       throw new Error(`VIMPObjectsManager.create: vimp.objects.create failed for model "${options.model}"`);
     }
 
-    return this._register(vimpObject);
+    return this._registerCreated(vimpObject);
   }
 
   public syncWithMpPool(): void {
@@ -127,6 +127,12 @@ export class VIMPObjectsManager implements IObjectsManager {
     return this._iterator;
   }
 
+  private _registerCreated(vimpObject: VimpObject): VIMPObject {
+    const created = this._register(vimpObject);
+    this._events.emitInternal(ClientInternalEventName.EntityCreated, created);
+    return created;
+  }
+
   private _register(vimpObject: VimpObject): VIMPObject {
     const existingObject = this._findRegistered(vimpObject);
     if (existingObject && existingObject.isExists) {
@@ -137,7 +143,9 @@ export class VIMPObjectsManager implements IObjectsManager {
     }
 
     const object = new VIMPObject(vimpObject, (destroyedObject) => {
+      // Only local entities reach here; server ones are announced by the platform events.
       this._unregister(destroyedObject);
+      this._events.emitInternal(ClientInternalEventName.EntityDestroyed, destroyedObject);
     });
     this._objects.set(object.id, object);
     if (object.remoteId !== null) {
