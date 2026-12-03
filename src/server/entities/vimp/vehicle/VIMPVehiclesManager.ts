@@ -39,6 +39,10 @@ export class VIMPVehiclesManager extends VIMPEntitiesManager<VIMPVehicle> implem
     if (!vimpVehicle) {
       throw new Error("VIMPVehiclesManager.create: vimp.vehicles.create failed (server full?)");
     }
+    // Creation takes only the heading; pitch and roll are set afterwards.
+    if (rotation.x !== 0 || rotation.y !== 0) {
+      vimpVehicle.rotation = { x: rotation.x, y: rotation.y, z: rotation.z };
+    }
 
     const vehicle = new VIMPVehicle({
       vimpVehicle,
