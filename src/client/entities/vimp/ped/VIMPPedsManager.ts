@@ -1,10 +1,16 @@
-import { type Ped as VimpPed } from "@vimp-mp/types/client";
+import { type Player as VimpPlayer, type Ped as VimpPed } from "@vimp-mp/types/client";
+import { RockMod } from "@RockMod/client/RockMod";
 import { type VIMPEventsManager } from "@RockMod/client/net/vimp/events/VIMPEventsManager";
 import { ClientInternalEventName } from "@RockMod/client/net/common/events/types";
 import { type IPedCreateOptions, type IPedsManager } from "../../common/ped/IPedsManager";
 import { type IWorldObjectsIterator } from "../../common/worldObject/IWorldObjectsIterator";
 import { type Vector2D, type Vector3D } from "@shared/common/utils";
 import { VIMPPed } from "./VIMPPed";
+
+/** Whether this VIMP build syncs dynamic server peds through a controller client. */
+export function vimpSupportsDynamicPeds(): boolean {
+  return (vimp.peds as { supportsDynamic?: boolean }).supportsDynamic === true;
+}
 
 export class VIMPPedsManager implements IPedsManager {
   private readonly _peds = new Map<number, VIMPPed>();
@@ -200,6 +206,18 @@ export class VIMPPedsManager implements IPedsManager {
         const ped = this._register(vimpPed);
         this._events.emitInternal(ClientInternalEventName.EntityStreamIn, ped);
       }
+    });
+
+    // Builds without dynamic peds never dispatch it; subscribing to an unknown event is harmless.
+    vimp.on("pedControllerChange", (vimpPed: VimpPed | null, controller: VimpPlayer | null, isLocal: boolean) => {
+      if (!vimpPed) return;
+      const ped = this._register(vimpPed);
+      this._events.emitInternal(
+        ClientInternalEventName.PedControllerChange,
+        ped,
+        controller ? RockMod.instance.players.findByID(controller.id) : null,
+        isLocal === true,
+      );
     });
 
     vimp.on("pedStreamOut", (vimpPed: VimpPed | null) => {

@@ -5,7 +5,18 @@ import { BaseObjectType } from "../../../../shared";
 import { type IVector3D, Vector3D } from "../../../../shared/common/utils/math/Vectors";
 import { MathClamp } from "../../../../shared/common/utils/math/Math";
 import { RockMod } from "../../../RockMod";
-import type { Ped as VimpPed } from "@vimp-mp/types/server";
+import type { Ped as VimpPed, Player as VimpPlayer } from "@vimp-mp/types/server";
+
+/** Ped members of VIMP builds with `vimp.peds.supportsDynamic`; older builds lack them. */
+export interface IVimpDynamicPed {
+  readonly controller: VimpPlayer | null;
+  setController(player: number | null): boolean;
+}
+
+/** Whether this VIMP build creates dynamic peds with a controller client. */
+export function vimpSupportsDynamicPeds(): boolean {
+  return (vimp.peds as { supportsDynamic?: boolean }).supportsDynamic === true;
+}
 
 export interface IVIMPPedOptions {
   vimpPed: VimpPed;
@@ -59,9 +70,12 @@ export class VIMPPed extends VIMPEntity implements IPed {
     return this._vimpPed.armour;
   }
 
-  // VIMP peds have no controller link: the server simulates them.
+  // Only dynamic peds have a controller; older builds have none.
   public get controller(): IPlayer | null {
-    return null;
+    if (!vimpSupportsDynamicPeds() || !this._vimpPed.isExists) return null;
+    const vimpController = (this._vimpPed as VimpPed & IVimpDynamicPed).controller;
+    if (!vimpController) return null;
+    return RockMod.instance.players.findByID(vimpController.id);
   }
 
   protected override get vimpMeta(): VimpPed {
@@ -110,7 +124,9 @@ export class VIMPPed extends VIMPEntity implements IPed {
     this._vimpPed.armour = MathClamp(value, 0, 100);
   }
 
-  public setController(_player: IPlayer | null): boolean {
-    return false;
+  // `null` hands the choice back to the server: the nearest player streaming the ped.
+  public setController(player: IPlayer | null): boolean {
+    if (!vimpSupportsDynamicPeds() || !this._vimpPed.isExists) return false;
+    return (this._vimpPed as VimpPed & IVimpDynamicPed).setController(player ? player.id : null);
   }
 }
