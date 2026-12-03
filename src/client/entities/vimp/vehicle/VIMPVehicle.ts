@@ -7,6 +7,7 @@ import { type IBaseObject } from "../../common/baseObject/IBaseObject";
 import { type ILightState, type IVehicle, type IVehicleExplodeOptions } from "../../common/vehicle/IVehicle";
 import { VEHICLE_INDICATOR_MODES, VEHICLE_STATE_META } from "@shared/internal/vehicleStateMeta";
 import { reportUnsupportedOnce } from "../../../internal/reportUnsupported";
+import { VIMPEntityDimensionState, vimpLocalDimension } from "../dimension/VIMPLocalDimension";
 
 export type IVIMPNativeVehicle = VimpVehicle;
 
@@ -40,10 +41,18 @@ export class VIMPVehicle implements IVehicle {
 
   private _destroyed = false;
 
+  private readonly _dimensionState: VIMPEntityDimensionState | null = null;
+
   public constructor(
     private readonly _vimpVehicle: IVIMPNativeVehicle,
     private readonly _onDestroy: (vehicle: VIMPVehicle) => void = () => {},
-  ) {}
+  ) {
+    // Server entities are filtered by the server streamer; only client-created ones follow the local dimension.
+    if (!_vimpVehicle.isRemote) {
+      this._dimensionState = new VIMPEntityDimensionState(_vimpVehicle);
+      vimpLocalDimension.add(this);
+    }
+  }
 
   public get id(): number {
     return this._vimpVehicle.id;
@@ -77,6 +86,7 @@ export class VIMPVehicle implements IVehicle {
       return;
     }
     this._destroyed = true;
+    vimpLocalDimension.delete(this);
     this._vimpVehicle.destroy();
     this._onDestroy(this);
   }
@@ -97,6 +107,7 @@ export class VIMPVehicle implements IVehicle {
 
   public setDimension(value: number): void {
     this._vimpVehicle.setDimension(value);
+    vimpLocalDimension.refresh(this);
   }
 
   public setCoords(
@@ -151,11 +162,13 @@ export class VIMPVehicle implements IVehicle {
   }
 
   public freezePosition(freeze: boolean): void {
-    this._vimpVehicle.freezePosition(freeze);
+    if (this._dimensionState) this._dimensionState.freezePosition(freeze);
+    else this._vimpVehicle.freezePosition(freeze);
   }
 
   public setCollision(collision: boolean, keepPhysics: boolean): void {
-    this._vimpVehicle.setCollision(collision, keepPhysics);
+    if (this._dimensionState) this._dimensionState.setCollision(collision, keepPhysics);
+    else this._vimpVehicle.setCollision(collision, keepPhysics);
   }
 
   public setInvincible(invincible: boolean): void {
@@ -163,7 +176,8 @@ export class VIMPVehicle implements IVehicle {
   }
 
   public setVisible(visible: boolean): void {
-    this._vimpVehicle.setVisible(visible);
+    if (this._dimensionState) this._dimensionState.setVisible(visible);
+    else this._vimpVehicle.setVisible(visible);
   }
 
   public setAlpha(alpha: number): void {
@@ -176,6 +190,11 @@ export class VIMPVehicle implements IVehicle {
 
   public resetAlpha(): void {
     this._vimpVehicle.resetAlpha();
+  }
+
+  /** Hides or shows a client-created entity when the local player changes dimension. */
+  public applyDimensionVisibility(seen: boolean): void {
+    this._dimensionState?.apply(seen);
   }
 
   public getOffsetFromInWorldCoords(offsetX: number, offsetY: number, offsetZ: number): IVector3D {

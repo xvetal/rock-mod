@@ -4,14 +4,26 @@ import { type IRGBA, RGBA, type IVector3D, Vector3D } from "@shared/common/utils
 import { type Marker as VimpMarker } from "@vimp-mp/types/client";
 import { type IMarker } from "../../common/marker/IMarker";
 import { reportUnsupportedOnce } from "../../../internal/reportUnsupported";
+import { vimpLocalDimension } from "../dimension/VIMPLocalDimension";
 
 export class VIMPMarker implements IMarker {
   private _destroyed = false;
 
+  /** Hidden because the local player is in another dimension; `_visible` keeps the requested state. */
+  private _dimensionHidden = false;
+
+  private _visible = true;
+
   public constructor(
     private readonly _vimpMarker: VimpMarker,
     private readonly _onDestroy: (marker: VIMPMarker) => void = () => {},
-  ) {}
+  ) {
+    // Server markers are filtered by the server streamer; only client-created ones follow the local dimension.
+    if (!_vimpMarker.isRemote) {
+      this._visible = _vimpMarker.visible;
+      vimpLocalDimension.add(this);
+    }
+  }
 
   public get id(): number {
     return this._vimpMarker.id;
@@ -43,6 +55,7 @@ export class VIMPMarker implements IMarker {
       return;
     }
     this._destroyed = true;
+    vimpLocalDimension.delete(this);
     this._vimpMarker.destroy();
     this._onDestroy(this);
   }
@@ -62,6 +75,7 @@ export class VIMPMarker implements IMarker {
 
   public setDimension(value: number): void {
     this._vimpMarker.setDimension(value);
+    vimpLocalDimension.refresh(this);
   }
 
   public setCoords(
@@ -81,7 +95,7 @@ export class VIMPMarker implements IMarker {
   }
 
   public get visible(): boolean {
-    return this._vimpMarker.visible;
+    return this._dimensionHidden ? this._visible : this._vimpMarker.visible;
   }
 
   public get rotation(): Vector3D {
@@ -127,7 +141,16 @@ export class VIMPMarker implements IMarker {
   }
 
   public setVisible(value: boolean): void {
-    this._vimpMarker.setVisible(value);
+    this._visible = value;
+    if (!this._dimensionHidden) this._vimpMarker.setVisible(value);
+  }
+
+  /** Hides or shows a client-created marker when the local player changes dimension. */
+  public applyDimensionVisibility(seen: boolean): void {
+    if (seen === !this._dimensionHidden) return;
+    if (!seen) this._visible = this._vimpMarker.visible;
+    this._dimensionHidden = !seen;
+    this._vimpMarker.setVisible(seen && this._visible);
   }
 
   public setRotation(value: IVector3D): void {

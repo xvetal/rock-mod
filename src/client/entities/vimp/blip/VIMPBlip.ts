@@ -4,6 +4,7 @@ import { BaseObjectType, type IBlipColor, type IBlipSprite } from "@shared/entit
 import { type IVector3D, Vector3D } from "@shared/common/utils";
 import { type IBlip } from "../../common/blip/IBlip";
 import { reportUnsupportedOnce } from "../../../internal/reportUnsupported";
+import { vimpLocalDimension } from "../dimension/VIMPLocalDimension";
 
 const notImplemented = (memberName: string): never => {
   throw new Error(`VIMPBlip.${memberName}: not implemented`);
@@ -38,10 +39,19 @@ export class VIMPBlip implements IBlip {
   /** Map handle the route was last applied to; a recreated local blip loses its route. */
   private _routeHandle = 0;
 
+  // A local blip outside the player's dimension is hidden by alpha 0, which VIMP keeps across handle
+  // recreation; the requested alpha is kept here and the route is switched off meanwhile.
+  private _dimensionHidden = false;
+
+  private _dimensionAlpha = 255;
+
   public constructor(
     private readonly _vimpBlip: VimpBlip,
     private readonly _onDestroy: (blip: VIMPBlip) => void = () => {},
-  ) {}
+  ) {
+    // Server blips are filtered by the server streamer; only client-created ones follow the local dimension.
+    if (!_vimpBlip.isRemote) vimpLocalDimension.add(this);
+  }
 
   public get id(): number {
     return this._vimpBlip.id;
@@ -73,6 +83,7 @@ export class VIMPBlip implements IBlip {
       return;
     }
     this._destroyed = true;
+    vimpLocalDimension.delete(this);
     this._vimpBlip.destroy();
     this._onDestroy(this);
   }
@@ -106,6 +117,7 @@ export class VIMPBlip implements IBlip {
   public setDimension(value: number): void {
     if (!this._isLocal) notImplemented("setDimension");
     this._setLocal("setDimension", (blip) => blip.setDimension(value));
+    vimpLocalDimension.refresh(this);
   }
 
   public setCoords(
@@ -133,6 +145,7 @@ export class VIMPBlip implements IBlip {
   }
 
   public get alpha(): number {
+    if (this._dimensionHidden) return this._dimensionAlpha;
     return this._alpha ?? this._vimpBlip.alpha;
   }
 
@@ -216,6 +229,10 @@ export class VIMPBlip implements IBlip {
 
   public setAlpha(value: number): void {
     if (this._isLocal) {
+      if (this._dimensionHidden) {
+        this._dimensionAlpha = value;
+        return;
+      }
       this._setLocal("setAlpha", (blip) => blip.setAlpha(value));
       return;
     }
@@ -256,6 +273,15 @@ export class VIMPBlip implements IBlip {
   public setRoute(enabled: boolean, colour?: number): void {
     this._route = { enabled, colour };
     this._withHandle((handle) => this._applyRoute(handle));
+  }
+
+  /** Hides or shows a client-created blip when the local player changes dimension. */
+  public applyDimensionVisibility(seen: boolean): void {
+    if (seen === !this._dimensionHidden || !this.isExists) return;
+    if (!seen) this._dimensionAlpha = this._vimpBlip.alpha;
+    this._dimensionHidden = !seen;
+    this._setLocal("setAlpha", (blip) => blip.setAlpha(seen ? this._dimensionAlpha : 0));
+    if (this._route) this._withHandle((handle) => this._applyRoute(handle));
   }
 
   /** Re-applies local overrides of a remote blip and the route; called when the blip streams in. */
@@ -299,8 +325,9 @@ export class VIMPBlip implements IBlip {
   private _applyRoute(handle: number): void {
     const route = this._route;
     if (!route) return;
-    vimp.natives.hud.setBlipRoute(handle, route.enabled);
-    if (route.enabled && route.colour !== undefined) vimp.natives.hud.setBlipRouteColour(handle, route.colour);
+    const enabled = route.enabled && !this._dimensionHidden;
+    vimp.natives.hud.setBlipRoute(handle, enabled);
+    if (enabled && route.colour !== undefined) vimp.natives.hud.setBlipRouteColour(handle, route.colour);
     this._routeHandle = handle;
   }
 

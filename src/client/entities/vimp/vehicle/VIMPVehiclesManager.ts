@@ -84,6 +84,10 @@ export class VIMPVehiclesManager implements IVehiclesManager {
       throw new Error(`VIMPVehiclesManager.create: vimp.vehicles.create failed for model "${options.model}"`);
     }
 
+    // VIMP creates a client vehicle with the heading only; pitch and roll are applied afterwards.
+    const { x, y, z } = options.rotation;
+    if (x !== 0 || y !== 0) vimpVehicle.setRotation({ x, y, z });
+
     return this._registerCreated(vimpVehicle);
   }
 
