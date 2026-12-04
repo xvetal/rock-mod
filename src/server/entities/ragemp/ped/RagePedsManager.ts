@@ -15,7 +15,7 @@ export class RagePedsManager extends RageEntitiesManager<RagePed> implements IPe
     const { model, frozen, invincible = false, dynamic = false, position, dimension, rotation } = options;
 
     const mpEntity = mp.peds.new(mp.joaat(model), new mp.Vector3(position), {
-      dimension,
+      dimension: this.physicalDimension(dimension, true),
       heading: rotation.z,
       frozen,
       invincible,

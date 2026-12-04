@@ -16,7 +16,7 @@ export class RageObjectsManager extends RageEntitiesManager<RageObject> implemen
     const { model, position, dimension, rotation, alpha } = options;
 
     const mpEntity = mp.objects.new(model, new mp.Vector3(position), {
-      dimension,
+      dimension: this.physicalDimension(dimension),
       rotation: new mp.Vector3(rotation),
       alpha,
     });

@@ -22,13 +22,14 @@ export class RageObjectsManager extends RageEntitiesManager<RageObject> implemen
     const { model, position, dimension, rotation, alpha } = options;
 
     const mpEntity = mp.objects.new(model, new mp.Vector3(position), {
-      dimension,
+      dimension: this.physicalDimension(dimension),
       rotation: new mp.Vector3(rotation),
       alpha,
     });
     mpEntity.isExists = (): boolean => mp.objects.exists(mpEntity);
 
     const object = new RageObject({ mpEntity });
+    object.adoptDimension(dimension);
     this.registerBaseObject(object);
 
     return object;

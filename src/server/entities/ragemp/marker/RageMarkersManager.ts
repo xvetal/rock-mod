@@ -16,7 +16,7 @@ export class RageMarkersManager extends RageWorldObjectsManager<RageMarker> impl
 
     const mpEntity = mp.markers.new(type, new mp.Vector3(position), scale, {
       color: [color.r, color.g, color.b, color.a || 255],
-      dimension,
+      dimension: this.physicalDimension(dimension),
       rotation: new mp.Vector3(rotation),
     });
     mpEntity.isExists = (): boolean => mp.markers.exists(mpEntity);

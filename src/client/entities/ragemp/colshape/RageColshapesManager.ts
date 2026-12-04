@@ -35,10 +35,11 @@ export class RageColshapesManager extends RageWorldObjectsManager<RageColshape> 
     const { range, position, dimension } = options;
     const { x, y } = position;
 
-    const mpEntity = mp.colshapes.newCircle(x, y, range, dimension);
+    const mpEntity = mp.colshapes.newCircle(x, y, range, this.physicalDimension(dimension));
     mpEntity.isExists = (): boolean => mp.colshapes.exists(mpEntity);
 
     const colshape = new RageCircleColshape({ mpEntity });
+    colshape.adoptDimension(dimension);
     this.registerBaseObject(colshape);
 
     return colshape;
@@ -48,10 +49,11 @@ export class RageColshapesManager extends RageWorldObjectsManager<RageColshape> 
     const { width, depth, height, position, dimension } = options;
     const { x, y, z } = position;
 
-    const mpEntity = mp.colshapes.newCuboid(x, y, z, width, depth, height, dimension);
+    const mpEntity = mp.colshapes.newCuboid(x, y, z, width, depth, height, this.physicalDimension(dimension));
     mpEntity.isExists = (): boolean => mp.colshapes.exists(mpEntity);
 
     const colshape = new RageCuboidColshape({ mpEntity });
+    colshape.adoptDimension(dimension);
     this.registerBaseObject(colshape);
 
     return colshape;
@@ -61,10 +63,11 @@ export class RageColshapesManager extends RageWorldObjectsManager<RageColshape> 
     const { height, range, position, dimension } = options;
     const { x, y, z } = position;
 
-    const mpEntity = mp.colshapes.newTube(x, y, z, height, range, dimension);
+    const mpEntity = mp.colshapes.newTube(x, y, z, height, range, this.physicalDimension(dimension));
     mpEntity.isExists = (): boolean => mp.colshapes.exists(mpEntity);
 
     const colshape = new RageCylinderColshape({ mpEntity });
+    colshape.adoptDimension(dimension);
     this.registerBaseObject(colshape);
 
     return colshape;
@@ -74,10 +77,11 @@ export class RageColshapesManager extends RageWorldObjectsManager<RageColshape> 
     const { width, height, position, dimension } = options;
     const { x, y } = position;
 
-    const mpEntity = mp.colshapes.newRectangle(x, y, width, height, dimension);
+    const mpEntity = mp.colshapes.newRectangle(x, y, width, height, this.physicalDimension(dimension));
     mpEntity.isExists = (): boolean => mp.colshapes.exists(mpEntity);
 
     const colshape = new RageRectangleColshape({ mpEntity });
+    colshape.adoptDimension(dimension);
     this.registerBaseObject(colshape);
 
     return colshape;
@@ -87,10 +91,11 @@ export class RageColshapesManager extends RageWorldObjectsManager<RageColshape> 
     const { range, position, dimension } = options;
     const { x, y, z } = position;
 
-    const mpEntity = mp.colshapes.newSphere(x, y, z, range, dimension);
+    const mpEntity = mp.colshapes.newSphere(x, y, z, range, this.physicalDimension(dimension));
     mpEntity.isExists = (): boolean => mp.colshapes.exists(mpEntity);
 
     const colshape = new RageSphereColshape({ mpEntity });
+    colshape.adoptDimension(dimension);
     this.registerBaseObject(colshape);
 
     return colshape;

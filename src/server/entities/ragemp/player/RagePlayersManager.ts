@@ -79,7 +79,7 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
     const { position } = options;
     const ped = mp.peds.new(mp.joaat(options.model), new mp.Vector3(position.x, position.y, position.z), {
       dynamic: true,
-      dimension: options.dimension,
+      dimension: this.physicalDimension(options.dimension, true),
     });
     const fake = ped as unknown as Record<string, unknown>;
     const pedId = ped.id;
