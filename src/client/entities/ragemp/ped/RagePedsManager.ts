@@ -1,6 +1,7 @@
 import { type IPedCreateOptions, type IPedsManager } from "../../common";
 import { RageEntitiesManager } from "../entity/RageEntitiesManager";
 import { RagePed } from "./RagePed";
+import { rageClientDimensions } from "../worldObject/RageDimensions";
 
 export interface IRagePedCreateOptions extends IPedCreateOptions {}
 
@@ -14,10 +15,16 @@ export class RagePedsManager extends RageEntitiesManager<RagePed> implements IPe
   public create(options: IRagePedCreateOptions): RagePed {
     const { model, position, dimension, rotation } = options;
 
-    const mpEntity = mp.peds.new(mp.game.joaat(model), new mp.Vector3(position), rotation.z, dimension);
+    const mpEntity = mp.peds.new(
+      mp.game.joaat(model),
+      new mp.Vector3(position),
+      rotation.z,
+      rageClientDimensions.toPhysicalForPed(dimension),
+    );
     mpEntity.isExists = (): boolean => mp.peds.exists(mpEntity);
 
     const ped = new RagePed({ mpEntity });
+    ped.adoptDimension(dimension);
     this.registerBaseObject(ped);
 
     return ped;

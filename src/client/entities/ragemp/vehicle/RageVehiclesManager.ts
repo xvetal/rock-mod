@@ -18,7 +18,7 @@ export class RageVehiclesManager extends RageEntitiesManager<RageVehicle> implem
     const { model, position, dimension, rotation, engine, locked } = options;
 
     const mpEntity = mp.vehicles.new(model, new mp.Vector3(position), {
-      dimension,
+      dimension: this.physicalDimension(dimension),
       heading: rotation.z,
       engine,
       locked,
@@ -27,6 +27,7 @@ export class RageVehiclesManager extends RageEntitiesManager<RageVehicle> implem
     mpEntity.isExists = (): boolean => mp.vehicles.exists(mpEntity);
 
     const vehicle = new RageVehicle({ mpEntity });
+    vehicle.adoptDimension(dimension);
     this.registerBaseObject(vehicle);
 
     return vehicle;

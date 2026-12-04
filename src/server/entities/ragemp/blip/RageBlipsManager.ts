@@ -14,7 +14,10 @@ export class RageBlipsManager extends RageWorldObjectsManager<RageBlip> implemen
   public create(options: IRageBlipCreateOptions): RageBlip {
     const { sprite, position, global = false, ...createOptions } = options;
 
-    const mpEntity = mp.blips.new(sprite, new mp.Vector3(position), createOptions);
+    const mpEntity = mp.blips.new(sprite, new mp.Vector3(position), {
+      ...createOptions,
+      dimension: this.physicalDimension(createOptions.dimension),
+    });
     mpEntity.isExists = (): boolean => mp.blips.exists(mpEntity);
 
     const blip = new RageBlip({

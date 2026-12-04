@@ -22,7 +22,7 @@ export class RageVehiclesManager extends RageEntitiesManager<RageVehicle> implem
     const { model, position, dimension, rotation, engine, locked } = options;
 
     const mpEntity = mp.vehicles.new(model, new mp.Vector3(position), {
-      dimension,
+      dimension: this.physicalDimension(dimension),
       heading: rotation.z,
       engine,
       locked,
