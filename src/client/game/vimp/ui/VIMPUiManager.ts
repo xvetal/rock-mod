@@ -40,8 +40,11 @@ export class VIMPUiManager implements IUiManager {
     vimp.natives.hud.displayRadar(display);
   }
 
+  // VIMP opens its own pause menu on ESC, so only its switch keeps the menu closed.
   public setPauseMenuActive(toggle: boolean): void {
     vimp.natives.hud.setPauseMenuActive(toggle);
+    const game = vimp.game;
+    if (game && typeof game.setNoPauseMenu === "function") game.setNoPauseMenu(!toggle);
   }
 
   public setWaypoint(x: number, y: number): void {

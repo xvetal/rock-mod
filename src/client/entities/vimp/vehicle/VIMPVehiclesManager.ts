@@ -56,6 +56,7 @@ export class VIMPVehiclesManager implements IVehiclesManager {
   );
 
   public constructor() {
+    this._disablePassengerKey();
     this._registerLifecycleEvents();
     this.syncWithMpPool();
     for (const vehicle of this._vehicles.values()) {
@@ -216,6 +217,22 @@ export class VIMPVehiclesManager implements IVehiclesManager {
       this._vehicles.get(vimpVehicle.id) ??
       null
     );
+  }
+
+  // VIMP seats the player by G as a game task, past the server's seating; it resets the switch on reconnect.
+  private _disablePassengerKey(): void {
+    const apply = (): void => {
+      const game = vimp.game;
+      if (game && typeof game.setVehiclesNoPassengerKey === "function") {
+        game.setVehiclesNoPassengerKey(true);
+      } else {
+        console.warn("[rock-mod] this VIMP build cannot disable passenger entry by G");
+      }
+    };
+    apply();
+    vimp.on("connectionStateChanged", (state): void => {
+      if (state.connected) apply();
+    });
   }
 
   private _registerLifecycleEvents(): void {
