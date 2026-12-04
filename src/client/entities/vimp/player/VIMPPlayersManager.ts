@@ -279,6 +279,17 @@ export class VIMPPlayersManager implements IPlayersManager {
       this._events.emitInternal(ClientInternalEventName.EntityStreamOut, player);
     });
 
+    // A server model change recreates the local ped and drops its appearance; replay stream-in so
+    // the gamemode re-applies it as for a remote player. Remote players already get stream out/in.
+    // Older VIMP clients never emit this event.
+    vimp.on("playerModelChange", (vimpPlayer: VimpClientPlayer): void => {
+      const player = this._resolveLocalPlayer(vimpPlayer);
+      if (!player) {
+        return;
+      }
+      this._events.emitInternal(ClientInternalEventName.EntityStreamIn, player);
+    });
+
     // Older VIMP clients never emit these local-player events.
     vimp.on("playerDeath", (vimpPlayer): void => {
       const player = this._resolveLocalPlayer(vimpPlayer);
