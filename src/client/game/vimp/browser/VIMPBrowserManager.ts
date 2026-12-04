@@ -81,16 +81,8 @@ class VIMPBrowserHandle implements IBrowserHandle {
     this._browser = null;
   }
 
-  // Platform builds without browser input control refuse loudly rather than leave input on.
   public setInputEnabled(enabled: boolean): void {
-    if (!this._browser) {
-      return;
-    }
-    const setter = (this._browser as { setInputEnabled?: (enabled: boolean) => void }).setInputEnabled;
-    if (typeof setter !== "function") {
-      throw new Error("VIMPBrowserHandle.setInputEnabled: this platform build cannot gate browser input");
-    }
-    setter.call(this._browser, enabled);
+    this._browser?.setInputEnabled(enabled);
   }
 
   public execute(code: string): void {

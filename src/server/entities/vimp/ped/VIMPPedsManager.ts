@@ -42,7 +42,7 @@ export class VIMPPedsManager extends VIMPEntitiesManager<VIMPPed> implements IPe
     } = options;
 
     // VIMP grounds peds by default, which lifts them onto any floor above; RAGE keeps the given z.
-    const extras: PedExtras & { dynamic?: boolean } = {
+    const extras: PedExtras = {
       dimension,
       frozen,
       invincible,
