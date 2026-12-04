@@ -27,7 +27,12 @@ export abstract class RageBaseObject<T extends EntityMp = EntityMp> implements I
   }
 
   public get isExists(): boolean {
-    return this._mpEntity.isExists();
+    // Contract: never throws; RAGE raises "Expired multiplayer object" for a removed entity.
+    try {
+      return this._mpEntity.isExists();
+    } catch {
+      return false;
+    }
   }
 
   public destroy(): void {
