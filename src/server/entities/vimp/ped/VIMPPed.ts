@@ -111,7 +111,7 @@ export class VIMPPed extends VIMPEntity implements IPed {
   }
 
   public setHealth(value: number): void {
-    this._vimpPed.health = MathClamp(value, 0, 200);
+    this._vimpPed.health = Math.max(0, value);
   }
 
   public setArmour(value: number): void {
