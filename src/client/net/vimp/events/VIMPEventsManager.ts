@@ -72,6 +72,11 @@ export class VIMPEventsManager implements IEventsManager {
   // VIMP dispatches the handlers. Track SDK spawn subscriptions to decide when to replay.
   private readonly _playerSpawnListeners: Listener[] = [];
 
+  /** Called when an event gains its first or loses its last listener. */
+  private readonly _listenerWatchers = new Map<string, (listening: boolean) => void>();
+
+  private readonly _listening = new Map<string, boolean>();
+
   public onRaw(events: Partial<IClientEvents>): void {
     for (const event of Object.keys(events)) this._warnRageRawEvent(event);
     this._onAll(events);
@@ -148,6 +153,26 @@ export class VIMPEventsManager implements IEventsManager {
     this._off(event);
   }
 
+  public hasListeners(event: string): boolean {
+    return (this._wrapped.get(event)?.size ?? 0) > 0;
+  }
+
+  /** `onChange` runs now and whenever `event` gains its first or loses its last listener. */
+  public watchListeners(event: string, onChange: (listening: boolean) => void): void {
+    this._listenerWatchers.set(event, onChange);
+    this._listening.delete(event);
+    this._notifyListeners(event);
+  }
+
+  private _notifyListeners(event: string): void {
+    const watcher = this._listenerWatchers.get(event);
+    if (!watcher) return;
+    const listening = this.hasListeners(event);
+    if (this._listening.get(event) === listening) return;
+    this._listening.set(event, listening);
+    watcher(listening);
+  }
+
   /** Entity wrappers reach the server as empty objects; say so once per event instead of sending `{}` silently. */
   private _warnEntityArgs(event: string, args: readonly unknown[]): void {
     if (this._warnedEntityArgEvents.has(event)) return;
@@ -181,6 +206,7 @@ export class VIMPEventsManager implements IEventsManager {
       }
       const sticky = this._sticky.get(event);
       if (sticky) wrapped(...sticky);
+      this._notifyListeners(event);
     }
   }
 
@@ -194,6 +220,7 @@ export class VIMPEventsManager implements IEventsManager {
       vimp.off(event);
       this._wrapped.delete(event);
     }
+    this._notifyListeners(event);
     if (event !== ClientInternalEventName.PlayerSpawn) return;
 
     if (!listener) {
