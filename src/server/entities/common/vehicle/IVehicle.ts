@@ -79,7 +79,7 @@ export interface IVehicle extends IEntity {
   setPaintType(paintType: number): void;
   setDashboardColor(colorIndex: number): void;
   setInteriorColor(colorIndex: number): void;
-  /** Dirt on the body, 0 (clean) to 15. Unsupported on the RAGE:MP server. */
+  /** Dirt on the body, 0 (clean) to 15; on the RAGE:MP server the last set level, applied by clients. */
   get dirtLevel(): number;
   setDirtLevel(value: number): void;
   /** Livery index of the model, -1 for none. */
