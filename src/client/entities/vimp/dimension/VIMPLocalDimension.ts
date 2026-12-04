@@ -20,6 +20,8 @@ export interface IVIMPDimensionBound {
  * VIMP keeps the dimension of client-created entities as metadata only, while RAGE hides them from a
  * player in another dimension. VIMP has no dimension-change event, so the local dimension is polled per frame.
  */
+const PRUNE_EVERY_FRAMES = 300;
+
 class VIMPLocalDimensionRegistry {
   private readonly _entities = new Set<IVIMPDimensionBound>();
 
@@ -27,11 +29,14 @@ class VIMPLocalDimensionRegistry {
 
   private _subscribed = false;
 
+  private _framesSincePrune = 0;
+
   public get current(): number {
     return vimp.players.local?.dimension ?? 0;
   }
 
   public add(entity: IVIMPDimensionBound): void {
+    this._prune();
     this._entities.add(entity);
     this._subscribe();
     this.refresh(entity);
@@ -56,7 +61,12 @@ class VIMPLocalDimensionRegistry {
   private _poll(): void {
     if (this._entities.size === 0) return;
     const dimension = this.current;
-    if (dimension === this._lastDimension) return;
+    if (dimension === this._lastDimension) {
+      // Entities destroyed without delete() would otherwise stay until the next dimension change.
+      this._framesSincePrune += 1;
+      if (this._framesSincePrune >= PRUNE_EVERY_FRAMES) this._prune();
+      return;
+    }
     this._lastDimension = dimension;
 
     for (const entity of this._entities) {
@@ -69,6 +79,13 @@ class VIMPLocalDimensionRegistry {
       } catch (error) {
         console.error("[VIMPLocalDimension] failed to apply dimension visibility", error);
       }
+    }
+  }
+
+  private _prune(): void {
+    this._framesSincePrune = 0;
+    for (const entity of this._entities) {
+      if (!entity.isExists) this._entities.delete(entity);
     }
   }
 }
