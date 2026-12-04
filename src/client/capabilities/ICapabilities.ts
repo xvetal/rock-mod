@@ -6,7 +6,10 @@ export interface IClientCombatCapabilities {
   readonly noAutoSwap: boolean;
   /** `rm::playerWeaponShot` fires for the local player. */
   readonly weaponShot: boolean;
-  /** `rm::outgoingDamage` and `rm::incomingDamage` fire. */
+  /**
+   * `rm::outgoingDamage` and `rm::incomingDamage` fire. On VIMP they fire after the damage is applied, and outgoing
+   * damage covers players and peds only.
+   */
   readonly damageEvents: boolean;
   /** `cancel()` in a damage event prevents the damage; otherwise it is already applied. */
   readonly damageCancel: boolean;

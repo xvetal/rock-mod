@@ -24,6 +24,7 @@ import { VIMPNativeCallerManager } from "@RockMod/client/game/vimp/native/VIMPNa
 import { VIMPGuiManager } from "@RockMod/client/game/vimp/gui/VIMPGuiManager";
 import { VIMPRaycastingManager } from "@RockMod/client/game/vimp/raycasting/VIMPRaycastingManager";
 import { VIMPSyncedMetaBridge } from "@RockMod/client/net/vimp/events/VIMPSyncedMetaBridge";
+import { vimpSupportsDamageEvents } from "@RockMod/client/net/vimp/events/VIMPDamageEvents";
 import { VIMPCameraManager } from "@RockMod/client/entities/vimp/camera/VIMPCameraManager";
 import { VIMPStreamingManager } from "@RockMod/client/game/vimp/streaming/VIMPStreamingManager";
 import { VIMPCursorManager } from "@RockMod/client/game/vimp/cursor/VIMPCursorManager";
@@ -256,8 +257,8 @@ export class VIMPManagersFactory implements IManagersFactory {
       noAutoSwap: typeof game?.setWeaponsNoAutoSwap === "function",
       // VIMP emits playerWeaponShot for local firearm shots; VIMPEventsBridge forwards it.
       weaponShot: true,
-      // Emulated from GTA's damage records after the damage is applied; outgoing covers peds only.
-      damageEvents: true,
+      // After the damage is applied: incoming from any source, outgoing to players and peds (not vehicles or objects).
+      damageEvents: vimpSupportsDamageEvents(),
       damageCancel: false,
     });
     // Builds with dynamic peds tell every streaming client who controls each one.
