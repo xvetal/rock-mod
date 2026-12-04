@@ -119,18 +119,15 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
 
   public get isDead(): boolean {
     if (!this.isExists) return true;
-    // Platform builds with health sync report the wreck itself; older ones only know the body health.
-    const dead = (this._vimpVehicle as { isDead?: unknown }).isDead;
-    return typeof dead === "boolean" ? dead : this.bodyHealth <= 0;
+    return this._vimpVehicle.isDead;
   }
 
-  // Platform builds without driverless vehicle sync have no such fields and report null.
   public get trailer(): VIMPVehicle | null {
-    return VIMPVehicle._wrap((this._vimpVehicle as { trailer?: { id: number } | null }).trailer);
+    return VIMPVehicle._wrap(this._vimpVehicle.trailer);
   }
 
   public get traileredBy(): VIMPVehicle | null {
-    return VIMPVehicle._wrap((this._vimpVehicle as { traileredBy?: { id: number } | null }).traileredBy);
+    return VIMPVehicle._wrap(this._vimpVehicle.traileredBy);
   }
 
   private static _wrap(vehicle: { id: number } | null | undefined): VIMPVehicle | null {
@@ -341,14 +338,8 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   }
 
   public repair(): void {
-    // Platform builds with health sync also fix dents, glass and tyres on every client.
-    const repair = (this._vimpVehicle as { repair?: () => boolean }).repair;
-    if (typeof repair === "function") {
-      repair.call(this._vimpVehicle);
-      return;
-    }
-    this._vimpVehicle.bodyHealth = 1000;
-    this._vimpVehicle.engineHealth = 1000;
+    // Also fixes dents, glass and tyres on every client.
+    this._vimpVehicle.repair();
   }
 
   private _restoreCompatibilityState(): void {

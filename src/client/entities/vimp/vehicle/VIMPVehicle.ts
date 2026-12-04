@@ -484,24 +484,22 @@ export class VIMPVehicle implements IVehicle {
     }
   }
 
-  // Builds of the platform without the binding, or game builds it does not support, give false.
+  // Game builds VIMP does not support give false.
   // VIMP always deletes the detached wheel, so `deleteWheel` has no effect here.
   public breakOffWheel(wheelIndex: number, _deleteWheel: boolean): boolean {
-    const vehicle = this._vimpVehicle as unknown as { breakOffWheel?: (index: number) => boolean };
-    if (typeof vehicle.breakOffWheel !== "function" || !this._streamedHandle()) return false;
+    if (!this._streamedHandle()) return false;
     try {
-      return vehicle.breakOffWheel(wheelIndex) === true;
+      return this._vimpVehicle.breakOffWheel(wheelIndex);
     } catch {
       return false;
     }
   }
 
-  // Builds of the platform without the binding, or game builds it does not support, give false.
+  // Game builds VIMP does not support give false.
   public breakOffBumper(front: boolean): boolean {
-    const vehicle = this._vimpVehicle as unknown as { breakOffBumper?: (front: boolean) => boolean };
-    if (typeof vehicle.breakOffBumper !== "function" || !this._streamedHandle()) return false;
+    if (!this._streamedHandle()) return false;
     try {
-      return vehicle.breakOffBumper(front) === true;
+      return this._vimpVehicle.breakOffBumper(front);
     } catch {
       return false;
     }

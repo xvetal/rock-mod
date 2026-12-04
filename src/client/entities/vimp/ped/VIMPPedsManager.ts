@@ -9,7 +9,7 @@ import { VIMPPed } from "./VIMPPed";
 
 /** Whether this VIMP build syncs dynamic server peds through a controller client. */
 export function vimpSupportsDynamicPeds(): boolean {
-  return (vimp.peds as { supportsDynamic?: boolean }).supportsDynamic === true;
+  return vimp.peds.supportsDynamic === true;
 }
 
 export class VIMPPedsManager implements IPedsManager {
