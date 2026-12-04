@@ -14,12 +14,13 @@ test("VIMP returns a native float with or without additional output parameters",
   });
   global.vimp = {
     natives: {
-      cam: { getGameplayCamRelativePitch: () => -9.0625 },
-      datafile: {
-        datadictGetFloat: (key) => {
+      getByHash(hash) {
+        if (hash === "0x3A6867B4845BEDA2") return () => -9.0625;
+        assert.equal(hash, "0x06610343E73B9727");
+        return (key) => {
           assert.equal(key, "speed");
           return { return: 53.875, objectdata: 7 };
-        },
+        };
       },
     },
   };
