@@ -15,13 +15,20 @@ import { RockSandboxVehiclesManager } from "../../entities/rock-sandbox/vehicle/
 import { RockSandboxWorldManager } from "../../world/rock-sandbox/RockSandboxWorldManager";
 import { type RockModSandboxOptions } from "../../RockMod";
 
+// Same as the other platforms: the mod drives the clock and respawns.
+const SANDBOX_DEFAULTS: Required<RockModSandboxOptions> = {
+  timeMode: "external",
+  weather: "clear",
+  autoRespawn: false,
+};
+
 export class RockSandboxManagersFactory implements IManagersFactory {
   public constructor(options: RockModSandboxOptions = {}) {
     const runtime = getRockSandbox();
-    if (options.timeMode !== undefined) runtime.world.setTimeMode(options.timeMode);
-    if (options.weather !== undefined) runtime.world.setWeather(options.weather);
-    const { autoRespawn } = options;
-    if (autoRespawn !== undefined) runtime.on("playerConnected", (player) => player.setAutoRespawn(autoRespawn));
+    const { timeMode, weather, autoRespawn } = { ...SANDBOX_DEFAULTS, ...options };
+    runtime.world.setTimeMode(timeMode);
+    runtime.world.setWeather(weather);
+    runtime.on("playerConnected", (player) => player.setAutoRespawn(autoRespawn));
   }
 
   public createNetManager(): RockSandboxNetManager {

@@ -17,12 +17,13 @@ import { resolveRuntimePlatform } from "../shared/internal/runtimePlatform";
 
 type MultiplayerType = "RageMP" | "AltV" | "Mock" | "VIMP" | "RockSandbox";
 
-/** Start-up settings of the RockSandbox runtime; other platforms ignore them. */
+/** Start-up settings of the RockSandbox runtime; other platforms ignore them. Defaults match the other platforms. */
 export interface RockModSandboxOptions {
-  /** `external`: the sandbox clock moves only through `world.setTime*`. */
+  /** `external` (default): the sandbox clock moves only through `world.setTime*`. */
   timeMode?: "automatic" | "external";
+  /** Initial weather; `clear` by default. */
   weather?: "clear" | "cloudy" | "overcast";
-  /** Applied to every player on connect; the sandbox default is `true`. */
+  /** Applied to every player on connect; `false` by default, the mod respawns players itself. */
   autoRespawn?: boolean;
 }
 
