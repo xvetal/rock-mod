@@ -68,7 +68,11 @@ export class RageEventsBridge implements IEventsBridge {
       },
 
       entityStreamIn: (mpEntity) => {
-        const entity = this._entityPoolRouter.resolveFromMp(mpEntity);
+        // A server ped enters the RageMP pool only on stream-in, so its EntityCreated finds nothing to register.
+        const entity =
+          mpEntity.type === "ped"
+            ? this._resolveOrRegisterEntity(mpEntity)
+            : this._entityPoolRouter.resolveFromMp(mpEntity);
         if (!entity) {
           return;
         }

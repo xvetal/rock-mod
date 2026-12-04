@@ -79,9 +79,9 @@ export const RAGE_NATIVE_OVERRIDES: Readonly<Record<string, Override>> = {
     }
     return notFound;
   },
-  // GET_POSITION_BY_SIDE_OF_ROAD: output pointer.
+  // GET_POSITION_BY_SIDE_OF_ROAD: output pointer; current RageMP names the wrapper getPointOnRoadSide.
   "0x16f46fb18c8009e4": (args) => {
-    const found = wrapper("pathfind", "getPositionBySideOfRoad");
+    const found = wrapper("pathfind", "getPointOnRoadSide") ?? wrapper("pathfind", "getPositionBySideOfRoad");
     const node = found ? readRoadNode(found[1].call(found[0], args[0], args[1], args[2], args[3])) : null;
     return node ? [true, node[1]] : [false, [0, 0, 0]];
   },
@@ -113,10 +113,10 @@ export const RAGE_NATIVE_OVERRIDES: Readonly<Record<string, Override>> = {
   // Float-only signatures: CREATE/REMOVE_MODEL_SWAP, camera depth of field and shake, screen blur.
   "0x92c47782fda8b2a3": viaWrapper("entity", "createModelSwap"),
   "0x033c0f9a64e229ae": viaWrapper("entity", "removeModelSwap"),
-  "0x16a96863a17552bb": viaWrapper("cam", "setCamUseShallowDofMode"),
-  "0x3fa4bf0a7ab7de2c": viaWrapper("cam", "setCamNearDof"),
-  "0xedd91296cd01aee0": viaWrapper("cam", "setCamFarDof"),
-  "0x5ee29b4d7d5df897": viaWrapper("cam", "setCamDofStrength"),
+  "0x16a96863a17552bb": viaWrapper("cam", "setUseShallowDofMode"),
+  "0x3fa4bf0a7ab7de2c": viaWrapper("cam", "setNearDof"),
+  "0xedd91296cd01aee0": viaWrapper("cam", "setFarDof"),
+  "0x5ee29b4d7d5df897": viaWrapper("cam", "setDofStrength"),
   "0xa13b0222f3d94a94": viaWrapper("cam", "setUseHiDof"),
   "0xfd55e49555e017cf": viaWrapper("cam", "shakeGameplayCam"),
   "0x0ef93e9f3d08c178": viaWrapper("cam", "stopGameplayCamShaking"),
