@@ -2,10 +2,15 @@ import { type IEventsManager } from "../../common/events/IEventsManager";
 import { type IServerInternalEvents } from "../../common/events/types";
 import { type IClientToServerEvents, type IServerToClientEvents } from "../../../../shared";
 import { type RagePlayer } from "../../../entities/ragemp/player/RagePlayer";
+import { RockMod } from "../../../RockMod";
+
+type ClientListener = (player: RagePlayer, ...args: unknown[]) => void;
 
 interface IRageServerInternalEvents extends IServerInternalEvents, IServerEvents {}
 
 export class RageEventsManager implements IEventsManager {
+  private readonly _clientHandlers = new Map<string, Map<unknown, (player: PlayerMp, ...args: unknown[]) => void>>();
+
   public onInternal(events: Partial<IRageServerInternalEvents>): void {
     mp.events.add(events);
   }
@@ -22,11 +27,25 @@ export class RageEventsManager implements IEventsManager {
   }
 
   public onClient(events: Partial<IClientToServerEvents>): void {
-    mp.events.add(events);
+    for (const [eventName, listener] of Object.entries(events)) {
+      if (!listener) continue;
+      const callback = RageEventsManager._wrapClientListener(eventName, listener as ClientListener);
+      let handlers = this._clientHandlers.get(eventName);
+      if (!handlers) {
+        handlers = new Map();
+        this._clientHandlers.set(eventName, handlers);
+      }
+      handlers.set(listener, callback);
+      mp.events.add(eventName, callback);
+    }
   }
 
-  public offClient<K extends keyof IClientToServerEvents>(eventName: K): void {
-    mp.events.remove(eventName);
+  public offClient<K extends keyof IClientToServerEvents>(eventName: K, listener: IClientToServerEvents[K]): void {
+    const handlers = this._clientHandlers.get(eventName);
+    const callback = handlers?.get(listener);
+    if (!handlers || !callback) return;
+    handlers.delete(listener);
+    mp.events.remove(eventName, callback);
   }
 
   public emitClient<K extends keyof IServerToClientEvents>(
@@ -50,5 +69,23 @@ export class RageEventsManager implements IEventsManager {
     mp.players.forEach((mpPlayer) => {
       mpPlayer.call(eventName, args);
     });
+  }
+
+  // Only the sender changes: RAGE passes its native player, handlers expect the Rock-Mod one.
+  private static _wrapClientListener(
+    eventName: string,
+    handler: ClientListener,
+  ): (mpPlayer: PlayerMp, ...args: unknown[]) => void {
+    return (mpPlayer, ...args) => {
+      const player =
+        mpPlayer && mp.players.exists(mpPlayer)
+          ? (RockMod.instance.players.findByID(mpPlayer.id) as RagePlayer | null)
+          : null;
+      if (!player) {
+        console.warn(`[rock-mod] client event "${eventName}" dropped: sender is not a connected player`);
+        return;
+      }
+      handler(player, ...args);
+    };
   }
 }
