@@ -3,10 +3,16 @@ import { type IServerInternalEvents } from "../../common/events/types";
 import Player = AltVServer.Player;
 import { type IClientToServerEvents, type IServerToClientEvents } from "../../../../shared";
 import { type AltVPlayer } from "../../../entities/altv/player/AltVPlayer";
+import { RockMod } from "../../../RockMod";
+
+type ClientListener = (player: AltVPlayer, ...args: unknown[]) => void;
+type NativeClientListener = (player: Player, ...args: unknown[]) => void;
 
 interface IAltVServerInternalEvents extends IServerInternalEvents, AltVServer.IServerEvent {}
 
 export class AltVEventsManager implements IEventsManager {
+  private readonly _clientHandlers = new Map<string, Map<unknown, NativeClientListener>>();
+
   public onInternal(events: Partial<IAltVServerInternalEvents>): void {
     for (const eventName of Object.keys(events)) {
       // @ts-expect-error Add types
@@ -26,14 +32,25 @@ export class AltVEventsManager implements IEventsManager {
   }
 
   public onClient(events: Partial<IClientToServerEvents>): void {
-    for (const eventName of Object.keys(events)) {
-      // @ts-expect-error Add types
-      AltVServer.onClient(eventName, events[eventName]);
+    for (const [eventName, listener] of Object.entries(events)) {
+      if (!listener) continue;
+      const callback = AltVEventsManager._wrapClientListener(eventName, listener as ClientListener);
+      let handlers = this._clientHandlers.get(eventName);
+      if (!handlers) {
+        handlers = new Map();
+        this._clientHandlers.set(eventName, handlers);
+      }
+      handlers.set(listener, callback);
+      AltVServer.onClient(eventName, callback);
     }
   }
 
   public offClient<K extends keyof IClientToServerEvents>(eventName: K, listener: IClientToServerEvents[K]): void {
-    AltVServer.offClient(eventName, listener);
+    const handlers = this._clientHandlers.get(eventName);
+    const callback = handlers?.get(listener);
+    if (!handlers || !callback) return;
+    handlers.delete(listener);
+    AltVServer.offClient(eventName, callback);
   }
 
   public emitClient<K extends keyof IServerToClientEvents>(
@@ -55,5 +72,19 @@ export class AltVEventsManager implements IEventsManager {
     ...args: Parameters<IServerToClientEvents[K]>
   ): void {
     Player.all.forEach((player) => player.emit(eventName, ...args));
+  }
+
+  // Only the sender changes: alt:V passes its native player, handlers expect the Rock-Mod one.
+  private static _wrapClientListener(eventName: string, handler: ClientListener): NativeClientListener {
+    return (nativePlayer, ...args) => {
+      const player = nativePlayer?.valid
+        ? (RockMod.instance.players.findByID(nativePlayer.id) as AltVPlayer | null)
+        : null;
+      if (!player) {
+        console.warn(`[rock-mod] client event "${eventName}" dropped: sender is not a connected player`);
+        return;
+      }
+      handler(player, ...args);
+    };
   }
 }
