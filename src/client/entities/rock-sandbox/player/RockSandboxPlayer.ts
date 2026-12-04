@@ -8,6 +8,18 @@ import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandb
 import { type RockSandboxPlayer as NativePlayer } from "@rock-sandbox/types/client";
 import { BaseObjectType } from "../../../../shared";
 import { Vector3D } from "../../../../shared/common/utils/math/Vectors";
+import { getRockSandbox } from "../../../internal/getRockSandbox";
+
+// RockSandbox reports only accepted local shots, so "shooting" is a short window after one; remote players read false.
+const SHOT_WINDOW_MS = 300;
+const lastShotAt = new Map<number, number>();
+let shotTrackingStarted = false;
+
+function trackShots(): void {
+  if (shotTrackingStarted) return;
+  shotTrackingStarted = true;
+  getRockSandbox().on("playerWeaponShot", (player) => lastShotAt.set(player.id, Date.now()));
+}
 
 export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
   public constructor(private readonly _nativePlayer: NativePlayer) {
@@ -115,7 +127,10 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
   }
 
   public get isShooting(): boolean {
-    return rockSandboxNotImplemented("client", "RockSandboxPlayer.isShooting");
+    trackShots();
+    if (!this._nativePlayer.isLocalPlayer) return false;
+    const shotAt = lastShotAt.get(this._nativePlayer.id);
+    return shotAt !== undefined && Date.now() - shotAt < SHOT_WINDOW_MS;
   }
 
   public get vehicle(): IVehicle | null {
