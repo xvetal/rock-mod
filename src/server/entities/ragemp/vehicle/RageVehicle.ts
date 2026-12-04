@@ -37,12 +37,19 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
 
   private static readonly _maxColorId = 159;
 
+  private static readonly _engineHealthPollMs = 500;
+
+  private static readonly _engineHealthGraceMs = 2000;
+
+  private _engineHealthWatch: ReturnType<typeof setInterval> | null = null;
+
   public get bodyHealth(): number {
     return this.mpEntity.bodyHealth;
   }
 
   public get engineHealth(): number {
-    return this.mpEntity.engineHealth;
+    const pending = this.mpEntity.getVariable<number>(VEHICLE_STATE_META.engineHealth);
+    return typeof pending === "number" ? pending : this.mpEntity.engineHealth;
   }
 
   public get numberPlate(): string {
@@ -121,8 +128,11 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
     this.mpEntity.bodyHealth = value;
   }
 
+  // RAGE keeps engine health read-only on the server: streamed clients apply it and the syncer reports it back.
   public setEngineHealth(value: number): void {
-    throw new Error(`Not implemented (setEngineHealth: ${value})`);
+    const reported = this.mpEntity.engineHealth;
+    this.mpEntity.setVariable(VEHICLE_STATE_META.engineHealth, value);
+    this._awaitEngineHealthSync(reported, value);
   }
 
   public setNumberPlate(value: string): void {
@@ -232,13 +242,14 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
     this.mpEntity.setVariable(VEHICLE_STATE_META.interiorColor, Math.trunc(colorIndex));
   }
 
-  /** The RAGE:MP server has no vehicle dirt. */
+  /** The RAGE:MP server has no vehicle dirt: the last set level, applied by streamed clients. */
   public get dirtLevel(): number {
-    throw new Error("[RAGE:server] Vehicle.dirtLevel: unsupported operation");
+    const level = this.mpEntity.getVariable<number>(VEHICLE_STATE_META.dirtLevel);
+    return typeof level === "number" ? level : 0;
   }
 
-  public setDirtLevel(_value: number): void {
-    throw new Error("[RAGE:server] Vehicle.setDirtLevel: unsupported operation");
+  public setDirtLevel(value: number): void {
+    this.mpEntity.setVariable(VEHICLE_STATE_META.dirtLevel, value);
   }
 
   public get livery(): number {
@@ -255,6 +266,35 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
 
   public repair(): void {
     return this.mpEntity.repair();
+  }
+
+  public override destroy(): void {
+    this._stopEngineHealthWatch();
+    super.destroy();
+  }
+
+  // A stale value would heal the engine on the next stream-in, so it is dropped once a syncer reported a new health.
+  private _awaitEngineHealthSync(reported: number, value: number): void {
+    this._stopEngineHealthWatch();
+    const startedAt = Date.now();
+    this._engineHealthWatch = setInterval(() => {
+      if (!mp.vehicles.exists(this.mpEntity)) {
+        this._stopEngineHealthWatch();
+        return;
+      }
+      const synced = this.mpEntity.engineHealth !== reported;
+      // Nothing changes when the value equals the reported one; clients got it after the grace period.
+      const unchanged = value === reported && Date.now() - startedAt >= RageVehicle._engineHealthGraceMs;
+      if (!synced && !unchanged) return;
+      this._stopEngineHealthWatch();
+      this.mpEntity.setVariable(VEHICLE_STATE_META.engineHealth, null);
+    }, RageVehicle._engineHealthPollMs);
+  }
+
+  private _stopEngineHealthWatch(): void {
+    if (!this._engineHealthWatch) return;
+    clearInterval(this._engineHealthWatch);
+    this._engineHealthWatch = null;
   }
 
   private static _clampColorId(value: number): number {

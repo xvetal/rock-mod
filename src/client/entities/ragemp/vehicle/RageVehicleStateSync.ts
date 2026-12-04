@@ -11,6 +11,8 @@ const APPLIED_KEYS: readonly string[] = [
   VEHICLE_STATE_META.dashboardColor,
   VEHICLE_STATE_META.interiorColor,
   VEHICLE_STATE_META.indicatorMode,
+  VEHICLE_STATE_META.engineHealth,
+  VEHICLE_STATE_META.dirtLevel,
 ];
 
 function isVehicle(entity: EntityMp): boolean {
@@ -89,6 +91,17 @@ export class RageVehicleStateSync {
         case VEHICLE_STATE_META.indicatorMode: {
           const mode = unset ? "off" : String(value);
           vehicle.applyIndicatorLights(mode === "left" || mode === "hazard", mode === "right" || mode === "hazard");
+          return;
+        }
+        case VEHICLE_STATE_META.engineHealth: {
+          // The server clears the key once synced; clearing is not a reset.
+          const health = Number(value);
+          if (!unset && Number.isFinite(health)) vehicle.setEngineHealth(health);
+          return;
+        }
+        case VEHICLE_STATE_META.dirtLevel: {
+          const level = Number(value);
+          if (!unset && Number.isFinite(level)) vehicle.setDirtLevel(level);
           return;
         }
         default:

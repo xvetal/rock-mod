@@ -8,6 +8,9 @@ export const VEHICLE_STATE_META = {
   paintType: "rockMod:paintType",
   dashboardColor: "rockMod:dashboardColor",
   interiorColor: "rockMod:interiorColor",
+  // RAGE only: the server cannot write these, streamed clients apply them.
+  engineHealth: "rockMod:engineHealth",
+  dirtLevel: "rockMod:dirtLevel",
 } as const;
 
 export const VEHICLE_INDICATOR_MODES = ["off", "left", "right", "hazard"] as const;
