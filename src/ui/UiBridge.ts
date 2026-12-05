@@ -11,7 +11,7 @@ import {
 
 const DEFAULT_RPC_TIMEOUT_MS = 10_000;
 
-/** Channels and events of the game client side of the bridge. */
+/** Channels and events of the game client side of the bridge; must match `client/game/common/browser/uiPageProtocol.ts`. */
 export const UiBridgeChannel = {
   ClientEvent: "api:client:event:emit",
   ServerEvent: "api:server:event:emit",
