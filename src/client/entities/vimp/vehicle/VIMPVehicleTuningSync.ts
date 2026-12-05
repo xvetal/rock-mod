@@ -1,7 +1,7 @@
-import { readVimpVehicleColor } from "../../../../shared/internal/vimpVehicleColor";
 /// <reference types="@vimp-mp/types/client" />
 
 import { type IRGB } from "@shared/common/utils";
+import { readVimpVehicleColor } from "@shared/internal/vimpVehicleColor";
 import { VEHICLE_NEON_SIDES, VEHICLE_STATE_META, VIMP_LEGACY_TUNING_META } from "@shared/internal/vehicleStateMeta";
 import { type VIMPVehicle } from "./VIMPVehicle";
 
