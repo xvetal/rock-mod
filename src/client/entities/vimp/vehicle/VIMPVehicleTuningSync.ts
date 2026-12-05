@@ -1,19 +1,11 @@
 /// <reference types="@vimp-mp/types/client" />
 
 import { type IRGB } from "@shared/common/utils";
-import { VEHICLE_NEON_SIDES, VEHICLE_STATE_META } from "@shared/internal/vehicleStateMeta";
+import { VEHICLE_NEON_SIDES, VEHICLE_STATE_META, VIMP_LEGACY_TUNING_META } from "@shared/internal/vehicleStateMeta";
 import { type VIMPVehicle } from "./VIMPVehicle";
 
 const META_KEYS = {
-  wheelType: "rockMod:wheelType",
-  mods: "rockMod:vehicleMods",
-  windowTint: "rockMod:windowTint",
-  customPrimaryColor: "rockMod:customPrimaryColor",
-  customSecondaryColor: "rockMod:customSecondaryColor",
-  neonEnabled: "rockMod:neonEnabled",
-  neonColor: "rockMod:neonColor",
-  pearlescentColor: "rockMod:pearlescentColor",
-  wheelColor: "rockMod:wheelColor",
+  ...VIMP_LEGACY_TUNING_META,
   neonSides: VEHICLE_STATE_META.neonSides,
   tyreSmokeColor: VEHICLE_STATE_META.tyreSmokeColor,
   headlightColor: VEHICLE_STATE_META.headlightColor,
@@ -66,7 +58,10 @@ interface IAppliedTuning {
   readonly stock: Map<TuningMetaKey, number>;
 }
 
-/** Applies tuning that the server keeps in `rockMod:*` stream-synced meta to streamed vehicles. */
+/**
+ * TODO(remove): applies tuning that a server without vehicle tuning keeps in `rockMod:*` stream-synced meta.
+ * Clients with `vimp.supportsVehicleTuning` apply the server tuning themselves; drop once every stand runs protocol 50.
+ */
 export class VIMPVehicleTuningSync {
   private readonly _applied = new Map<number, IAppliedTuning>();
 

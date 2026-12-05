@@ -214,7 +214,7 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
     this.mpEntity.numberPlateType = plateType;
   }
 
-  // Per-side neon, tyre smoke, xenon, paint finish and cabin colours have no synced RAGE property: clients apply them.
+  // Per-side neon, tyre smoke and xenon have no synced RAGE property: clients apply them.
   public setNeonSides(sides: readonly number[]): void {
     this.mpEntity.setVariable(
       VEHICLE_STATE_META.neonSides,
@@ -230,16 +230,21 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
     this.mpEntity.setVariable(VEHICLE_STATE_META.headlightColor, Math.trunc(colorIndex));
   }
 
+  // The primary finish goes with RAGE's paint; the secondary finish and both colours stay, and so do pearlescent and wheel colours.
   public setPaintType(paintType: number): void {
-    this.mpEntity.setVariable(VEHICLE_STATE_META.paintType, Math.trunc(paintType));
+    const pearlescentColor = this.mpEntity.pearlescentColor;
+    const wheelColor = this.mpEntity.wheelColor;
+    this.mpEntity.setPaint(Math.trunc(paintType), this.primaryColor, this.mpEntity.getPaint(1), this.secondaryColor);
+    this.mpEntity.pearlescentColor = pearlescentColor;
+    this.mpEntity.wheelColor = wheelColor;
   }
 
   public setDashboardColor(colorIndex: number): void {
-    this.mpEntity.setVariable(VEHICLE_STATE_META.dashboardColor, Math.trunc(colorIndex));
+    this.mpEntity.dashboardColor = Math.trunc(colorIndex);
   }
 
   public setInteriorColor(colorIndex: number): void {
-    this.mpEntity.setVariable(VEHICLE_STATE_META.interiorColor, Math.trunc(colorIndex));
+    this.mpEntity.trimColor = Math.trunc(colorIndex);
   }
 
   /** The RAGE:MP server has no vehicle dirt: the last set level, applied by streamed clients. */

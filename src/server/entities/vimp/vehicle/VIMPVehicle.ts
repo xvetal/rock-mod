@@ -7,7 +7,14 @@ import { BaseObjectType } from "../../../../shared";
 import { RockMod } from "../../../RockMod";
 import { type VIMPPlayer } from "../player/VIMPPlayer";
 import type { Vehicle as VimpVehicle } from "@vimp-mp/types/server";
-import { VEHICLE_INDICATOR_MODES, VEHICLE_STATE_META } from "../../../../shared/internal/vehicleStateMeta";
+import {
+  VEHICLE_INDICATOR_LIGHTS,
+  VEHICLE_INDICATOR_MODES,
+  VEHICLE_STATE_META,
+  VIMP_LEGACY_TUNING_META,
+  indicatorModeFromLights,
+} from "../../../../shared/internal/vehicleStateMeta";
+import { VIMPVehicleLegacyTuning } from "./VIMPVehicleLegacyTuning";
 
 export interface IVIMPVehicleOptions {
   vimpVehicle: VimpVehicle;
@@ -18,10 +25,18 @@ type VimpVehicleWithNumberPlate = VimpVehicle & {
   numberPlate: string;
 };
 
+const NEON_ALL_SIDES = 0x0f;
+
+/** A tuning index the platform keeps; negative means the model's own value. */
+function tuningIndex(value: number): number {
+  const index = Math.trunc(value);
+  return Number.isFinite(index) && index >= 0 ? index : -1;
+}
+
 export class VIMPVehicle extends VIMPEntity implements IVehicle {
   public get indicatorMode(): VehicleIndicatorMode {
-    const mode = this._vimpVehicle.getStreamSyncedMeta<VehicleIndicatorMode>(VEHICLE_STATE_META.indicatorMode);
-    return mode !== undefined && VEHICLE_INDICATOR_MODES.includes(mode) ? mode : "off";
+    if (this._legacy) return this._legacy.indicatorMode;
+    return indicatorModeFromLights(this._vimpVehicle.indicatorLights);
   }
 
   public get indicatorPhaseOn(): boolean {
@@ -30,7 +45,8 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
 
   public setIndicatorMode(mode: VehicleIndicatorMode): void {
     if (!VEHICLE_INDICATOR_MODES.includes(mode)) throw new TypeError(`Unknown vehicle indicator mode: ${String(mode)}`);
-    this._setCompatibilityMeta(VEHICLE_STATE_META.indicatorMode, mode === "off" ? null : mode);
+    if (this._legacy) this._legacy.setIndicatorMode(mode);
+    else this._vimpVehicle.indicatorLights = VEHICLE_INDICATOR_LIGHTS[mode];
   }
 
   public get headlightMode(): VehicleHeadlightMode {
@@ -42,33 +58,12 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
     throw new Error("Vehicle.setHeadlightMode is only available on RockSandbox");
   }
 
-  private static readonly _customPrimaryColorMeta = "rockMod:customPrimaryColor";
-
-  private static readonly _customSecondaryColorMeta = "rockMod:customSecondaryColor";
-
-  private static readonly _vehicleModsMeta = "rockMod:vehicleMods";
-
-  private static readonly _neonEnabledMeta = "rockMod:neonEnabled";
-
-  private static readonly _neonColorMeta = "rockMod:neonColor";
-
-  private static readonly _windowTintMeta = "rockMod:windowTint";
-
-  private static readonly _wheelTypeMeta = "rockMod:wheelType";
-
-  private static readonly _pearlescentColorMeta = "rockMod:pearlescentColor";
-
-  private static readonly _wheelColorMeta = "rockMod:wheelColor";
-
   private readonly _vimpVehicle: VimpVehicle;
 
   private readonly _onDestroy: (vehicle: VIMPVehicle) => void;
 
-  private readonly _mods = new Map<number, number>();
-
-  private _customPrimaryColor = new RGBA(0, 0, 0);
-
-  private _customSecondaryColor = new RGBA(0, 0, 0);
+  // TODO(remove): meta path for servers without vehicle tuning (protocol below 50).
+  private readonly _legacy: VIMPVehicleLegacyTuning | null;
 
   public override get id(): number {
     return this._vimpVehicle.id;
@@ -148,11 +143,13 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   }
 
   public get customPrimaryColor(): IRGBA {
-    return this._customPrimaryColor;
+    if (this._legacy) return this._legacy.customPrimaryColor;
+    return VIMPVehicle._toRgba(this._vimpVehicle.customPrimaryColor);
   }
 
   public get customSecondaryColor(): IRGBA {
-    return this._customSecondaryColor;
+    if (this._legacy) return this._legacy.customSecondaryColor;
+    return VIMPVehicle._toRgba(this._vimpVehicle.customSecondaryColor);
   }
 
   public get driver(): VIMPPlayer | null {
@@ -180,7 +177,7 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
     super();
     this._vimpVehicle = options.vimpVehicle;
     this._onDestroy = options.onDestroy;
-    this._restoreCompatibilityState();
+    this._legacy = vimp.supportsVehicleTuning === true ? null : new VIMPVehicleLegacyTuning(options.vimpVehicle);
   }
 
   public override destroy(): void {
@@ -215,7 +212,7 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
 
   public setEngineOn(value: boolean): void {
     this._vimpVehicle.engineOn = value;
-    this._setCompatibilityMeta(VEHICLE_STATE_META.engineOn, value);
+    this._legacy?.setEngineOn(value);
   }
 
   public setNumberPlate(value: string): void {
@@ -229,66 +226,77 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   // A palette colour replaces the custom one.
   public setPrimaryColor(value: number): void {
     this._vimpVehicle.primaryColor = value;
-    this._customPrimaryColor = new RGBA(0, 0, 0);
-    this._setCompatibilityMeta(VIMPVehicle._customPrimaryColorMeta, null);
+    if (this._legacy) this._legacy.clearCustomPrimaryColor();
+    else this._vimpVehicle.customPrimaryColor = null;
   }
 
   public setSecondaryColor(value: number): void {
     this._vimpVehicle.secondaryColor = value;
-    this._customSecondaryColor = new RGBA(0, 0, 0);
-    this._setCompatibilityMeta(VIMPVehicle._customSecondaryColorMeta, null);
+    if (this._legacy) this._legacy.clearCustomSecondaryColor();
+    else this._vimpVehicle.customSecondaryColor = null;
   }
 
   public setCustomPrimaryColor(value: IRGBA): void {
-    this._customPrimaryColor = this._toRgba(value);
-    this._setCompatibilityMeta(VIMPVehicle._customPrimaryColorMeta, this._customPrimaryColor);
+    if (this._legacy) this._legacy.setCustomPrimaryColor(value);
+    else this._vimpVehicle.customPrimaryColor = { r: value.r, g: value.g, b: value.b };
   }
 
   public setCustomSecondaryColor(value: IRGBA): void {
-    this._customSecondaryColor = this._toRgba(value);
-    this._setCompatibilityMeta(VIMPVehicle._customSecondaryColorMeta, this._customSecondaryColor);
+    if (this._legacy) this._legacy.setCustomSecondaryColor(value);
+    else this._vimpVehicle.customSecondaryColor = { r: value.r, g: value.g, b: value.b };
   }
 
   public setMod(modType: number, modIndex: number): void {
-    this._mods.set(Math.trunc(modType), Math.trunc(modIndex));
-    this._setCompatibilityMeta(VIMPVehicle._vehicleModsMeta, Object.fromEntries(this._mods));
+    if (this._legacy) this._legacy.setMod(modType, modIndex);
+    else this._vimpVehicle.setMod(modType, modIndex);
   }
 
   public getMod(modType: number): number {
-    return this._mods.get(Math.trunc(modType)) ?? -1;
+    if (this._legacy) return this._legacy.getMod(modType);
+    return this._vimpVehicle.getMod(modType);
   }
 
   public setNeonEnabled(enabled: boolean): void {
-    this._setCompatibilityMeta(VEHICLE_STATE_META.neonSides, null);
-    this._setCompatibilityMeta(VIMPVehicle._neonEnabledMeta, enabled);
+    if (this._legacy) this._legacy.setNeonEnabled(enabled);
+    else this._vimpVehicle.neonEnabled = enabled;
   }
 
   public setNeonSides(sides: readonly number[]): void {
-    this._setCompatibilityMeta(VIMPVehicle._neonEnabledMeta, null);
-    this._setCompatibilityMeta(
-      VEHICLE_STATE_META.neonSides,
-      sides.map((side) => Math.trunc(side)),
-    );
+    if (this._legacy) {
+      this._legacy.setNeonSides(sides);
+      return;
+    }
+    let mask = 0;
+    for (const side of sides) {
+      const index = Math.trunc(side);
+      if (index >= 0 && index < 4) mask |= 1 << index;
+    }
+    this._vimpVehicle.neonSides = mask & NEON_ALL_SIDES;
   }
 
   public setTyreSmokeColor(r: number, g: number, b: number): void {
-    this._setCompatibilityMeta(VEHICLE_STATE_META.tyreSmokeColor, new RGBA(r, g, b));
+    if (this._legacy) this._legacy.setTyreSmokeColor(r, g, b);
+    else this._vimpVehicle.tyreSmokeColor = { r, g, b };
   }
 
   public setHeadlightColor(colorIndex: number): void {
-    this._setCompatibilityMeta(VEHICLE_STATE_META.headlightColor, Math.trunc(colorIndex));
+    if (this._legacy) this._legacy.setIndex(VEHICLE_STATE_META.headlightColor, colorIndex);
+    else this._vimpVehicle.headlightColor = tuningIndex(colorIndex);
   }
 
   public setPaintType(paintType: number): void {
-    this._setCompatibilityMeta(VEHICLE_STATE_META.paintType, Math.trunc(paintType));
+    if (this._legacy) this._legacy.setIndex(VEHICLE_STATE_META.paintType, paintType);
+    else this._vimpVehicle.paintType = tuningIndex(paintType);
   }
 
   public setDashboardColor(colorIndex: number): void {
-    this._setCompatibilityMeta(VEHICLE_STATE_META.dashboardColor, Math.trunc(colorIndex));
+    if (this._legacy) this._legacy.setIndex(VEHICLE_STATE_META.dashboardColor, colorIndex);
+    else this._vimpVehicle.dashboardColor = tuningIndex(colorIndex);
   }
 
   public setInteriorColor(colorIndex: number): void {
-    this._setCompatibilityMeta(VEHICLE_STATE_META.interiorColor, Math.trunc(colorIndex));
+    if (this._legacy) this._legacy.setIndex(VEHICLE_STATE_META.interiorColor, colorIndex);
+    else this._vimpVehicle.trimColor = tuningIndex(colorIndex);
   }
 
   public get dirtLevel(): number {
@@ -308,23 +316,28 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   }
 
   public setNeonColor(r: number, g: number, b: number): void {
-    this._setCompatibilityMeta(VIMPVehicle._neonColorMeta, new RGBA(r, g, b));
+    if (this._legacy) this._legacy.setNeonColor(r, g, b);
+    else this._vimpVehicle.neonColor = { r, g, b };
   }
 
   public setWindowTint(tintType: number): void {
-    this._setCompatibilityMeta(VIMPVehicle._windowTintMeta, Math.trunc(tintType));
+    if (this._legacy) this._legacy.setIndex(VIMP_LEGACY_TUNING_META.windowTint, tintType);
+    else this._vimpVehicle.windowTint = tuningIndex(tintType);
   }
 
   public setWheelType(wheelType: number): void {
-    this._setCompatibilityMeta(VIMPVehicle._wheelTypeMeta, Math.trunc(wheelType));
+    if (this._legacy) this._legacy.setIndex(VIMP_LEGACY_TUNING_META.wheelType, wheelType);
+    else this._vimpVehicle.wheelType = tuningIndex(wheelType);
   }
 
   public setPearlescentColor(colorIndex: number): void {
-    this._setCompatibilityMeta(VIMPVehicle._pearlescentColorMeta, Math.trunc(colorIndex));
+    if (this._legacy) this._legacy.setIndex(VIMP_LEGACY_TUNING_META.pearlescentColor, colorIndex);
+    else this._vimpVehicle.pearlescentColor = tuningIndex(colorIndex);
   }
 
   public setWheelColor(colorIndex: number): void {
-    this._setCompatibilityMeta(VIMPVehicle._wheelColorMeta, Math.trunc(colorIndex));
+    if (this._legacy) this._legacy.setIndex(VIMP_LEGACY_TUNING_META.wheelColor, colorIndex);
+    else this._vimpVehicle.wheelColor = tuningIndex(colorIndex);
   }
 
   public setPlateType(plateType: number): void {
@@ -342,40 +355,8 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
     this._vimpVehicle.repair();
   }
 
-  private _restoreCompatibilityState(): void {
-    if (this._vimpVehicle.getStreamSyncedMeta(VEHICLE_STATE_META.engineOn) !== this._vimpVehicle.engineOn) {
-      this._setCompatibilityMeta(VEHICLE_STATE_META.engineOn, this._vimpVehicle.engineOn);
-    }
-    this._customPrimaryColor = this._readColorMeta(VIMPVehicle._customPrimaryColorMeta);
-    this._customSecondaryColor = this._readColorMeta(VIMPVehicle._customSecondaryColorMeta);
-
-    const mods = this._vimpVehicle.getStreamSyncedMeta<Record<string, unknown>>(VIMPVehicle._vehicleModsMeta);
-    if (!mods || typeof mods !== "object") return;
-    for (const [key, value] of Object.entries(mods)) {
-      const modType = Number(key);
-      const modIndex = Number(value);
-      if (Number.isFinite(modType) && Number.isFinite(modIndex)) {
-        this._mods.set(Math.trunc(modType), Math.trunc(modIndex));
-      }
-    }
-  }
-
-  private _readColorMeta(key: string): RGBA {
-    const value = this._vimpVehicle.getStreamSyncedMeta<Partial<IRGBA>>(key);
-    if (!value || typeof value !== "object") {
-      return new RGBA(0, 0, 0);
-    }
-
-    return new RGBA(Number(value.r) || 0, Number(value.g) || 0, Number(value.b) || 0, value.a);
-  }
-
-  private _setCompatibilityMeta(key: string, value: unknown): void {
-    // Meta is JSON-encoded, and RGBA keeps its channels in private fields behind getters.
-    const serializable = value instanceof RGBA ? { r: value.r, g: value.g, b: value.b, a: value.a } : value;
-    this._vimpVehicle.setStreamSyncedMeta(key, serializable);
-  }
-
-  private _toRgba(value: IRGBA): RGBA {
-    return new RGBA(value.r, value.g, value.b, value.a);
+  // Without a custom colour the contract reports black, as before.
+  private static _toRgba(value: { r: number; g: number; b: number } | null): RGBA {
+    return value ? new RGBA(value.r, value.g, value.b) : new RGBA(0, 0, 0);
   }
 }

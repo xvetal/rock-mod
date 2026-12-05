@@ -5,11 +5,8 @@ const XENON_MOD = 22;
 
 const APPLIED_KEYS: readonly string[] = [
   VEHICLE_STATE_META.neonSides,
-  VEHICLE_STATE_META.paintType,
   VEHICLE_STATE_META.tyreSmokeColor,
   VEHICLE_STATE_META.headlightColor,
-  VEHICLE_STATE_META.dashboardColor,
-  VEHICLE_STATE_META.interiorColor,
   VEHICLE_STATE_META.indicatorMode,
   VEHICLE_STATE_META.engineHealth,
   VEHICLE_STATE_META.dirtLevel,
@@ -24,7 +21,7 @@ function toIndex(value: unknown): number | null {
   return value === null || value === undefined || !Number.isFinite(numeric) || numeric < 0 ? null : numeric;
 }
 
-/** Applies vehicle state that RAGE does not sync itself: the server keeps it in entity variables. */
+/** Applies vehicle state that RAGE does not sync itself: the server keeps it in entity variables. Paint finish and cabin colours are RAGE properties. */
 export class RageVehicleStateSync {
   public constructor(private readonly _resolve: (mpVehicle: VehicleMp) => RageVehicle | null) {
     mp.events.add("entityStreamIn", (entity: EntityMp) => {
@@ -67,25 +64,6 @@ export class RageVehicleStateSync {
           if (index === null) return;
           vehicle.toggleMod(XENON_MOD, true);
           vehicle.setHeadlightColor(index);
-          return;
-        }
-        case VEHICLE_STATE_META.paintType: {
-          const paintType = toIndex(value);
-          if (paintType === null) return;
-          // The paint type resets the extra colours, so they are put back.
-          const extra = vehicle.getExtraColours();
-          vehicle.setModColor1(paintType, 1, extra.pearlescentColor);
-          vehicle.setExtraColours(extra.pearlescentColor, extra.wheelColor);
-          return;
-        }
-        case VEHICLE_STATE_META.dashboardColor: {
-          const index = toIndex(value);
-          if (index !== null) vehicle.setDashboardColor(index);
-          return;
-        }
-        case VEHICLE_STATE_META.interiorColor: {
-          const index = toIndex(value);
-          if (index !== null) vehicle.setInteriorColor(index);
           return;
         }
         case VEHICLE_STATE_META.indicatorMode: {
