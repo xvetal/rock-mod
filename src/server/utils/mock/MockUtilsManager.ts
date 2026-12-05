@@ -1,4 +1,4 @@
-import { type IUtilsManager } from "../common";
+import { type IRuntimeEntityPool, type IUtilsManager, type RuntimeEntityPoolName } from "../common";
 
 export class MockUtilsManager implements IUtilsManager {
   public hash(value: string): number {
@@ -10,5 +10,13 @@ export class MockUtilsManager implements IUtilsManager {
       hash = hash & hash; // Convert to 32bit integer
     }
     return hash;
+  }
+
+  public readRuntimeEntities(_pool: RuntimeEntityPoolName): IRuntimeEntityPool | null {
+    return null;
+  }
+
+  public isPedVisibleToPlayer(_playerId: number, _pedId: number): boolean {
+    return true;
   }
 }

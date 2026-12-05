@@ -36,3 +36,4 @@ export {
   type IPlayerDamageRequest as IRockModPlayerDamageRequest,
   type PlayerDamageCause as RockModPlayerDamageCause,
 } from "./net/common/events/types";
+export { type RuntimeEntityPoolName as RockModRuntimeEntityPoolName } from "../shared/internal/runtimeEntityPool";

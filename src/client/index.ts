@@ -31,3 +31,4 @@ export {
 } from "./capabilities/ICapabilities";
 export * from "./game";
 export * from "./console";
+export { type RuntimeEntityPoolName as RockModRuntimeEntityPoolName } from "../shared/internal/runtimeEntityPool";
