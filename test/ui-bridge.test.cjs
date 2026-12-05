@@ -17,7 +17,7 @@ globalThis.setTimeout = (fn, ms, ...rest) => {
   return timer;
 };
 
-function loadUi() {
+function loadTs(entry) {
   const cache = new Map();
   function load(file) {
     if (!file.endsWith(".ts")) file += ".ts";
@@ -36,9 +36,11 @@ function loadUi() {
     );
     return mod.exports;
   }
-  return load(path.join(uiRoot, "index.ts"));
+  return load(entry);
 }
-const ui = loadUi();
+const ui = loadTs(path.join(uiRoot, "index.ts"));
+const clientPage = loadTs(path.resolve(__dirname, "../src/client/game/common/browser/UiPageBridge.ts"));
+const clientProtocol = loadTs(path.resolve(__dirname, "../src/client/game/common/browser/uiPageProtocol.ts"));
 
 // ---- Page environment ----
 const listeners = new Map();
@@ -336,6 +338,102 @@ test("RAGE:MP and VIMP: same protocol over mp.trigger and vimp.emitClient", asyn
     bridge.offServer("push", handler);
     globalThis.__receive_server_event("push", 2);
     assert.deepEqual(got, [1]);
+  }
+  resetWindow();
+});
+
+test("client and page halves agree on channels and page globals", () => {
+  assert.deepEqual({ ...clientProtocol.UI_PAGE_CHANNEL }, { ...ui.UiBridgeChannel });
+  resetWindow();
+  globalThis.vimp = { emitClient() {} };
+  new ui.VimpUiBridge();
+  for (const name of Object.values(clientProtocol.UI_PAGE_GLOBAL))
+    assert.equal(typeof globalThis[name], "function", name);
+  resetWindow();
+});
+
+test("RAGE:MP and VIMP: game client UiPageBridge against the page bridge", async () => {
+  for (const [Bridge, host, key] of [
+    [ui.RageUiBridge, "mp", "trigger"],
+    [ui.VimpUiBridge, "vimp", "emitClient"],
+  ]) {
+    resetWindow();
+    const clientHandlers = {};
+    const events = { onInternal: (map) => Object.assign(clientHandlers, map) };
+    const executed = [];
+    const browser = {
+      execute: (code) => {
+        executed.push(code);
+        vm.runInThisContext(code);
+      },
+    };
+    globalThis[host] = { [key]: (channel, payload) => clientHandlers[channel]?.(payload) };
+    const page = new Bridge({ rpcTimeoutMs: 50 });
+    const client = new clientPage.UiPageBridge(browser, events);
+
+    const fromPage = [];
+    const rpcCalls = [];
+    const rpcAnswers = [];
+    client.onEvent((target, eventName, args) => fromPage.push([target, eventName, args]));
+    client.onRpcCall((target, requestId, method, params) => rpcCalls.push([target, requestId, method, params]));
+    const off = client.onRpcResponse((requestId, response) => rpcAnswers.push([requestId, response]));
+
+    // Game -> page events, including quotes, undefined and nested objects.
+    const got = [];
+    page.onClient("c:evt", (...a) => got.push(["client", ...a]));
+    page.onServer("s:evt", (...a) => got.push(["server", ...a]));
+    client.emit("client", "c:evt", ['it\'s "q"', { a: [1, null] }, undefined, 7, true]);
+    client.emit("server", "s:evt", []);
+    assert.deepEqual(got, [["client", 'it\'s "q"', { a: [1, null] }, undefined, 7, true], ["server"]]);
+
+    // Page -> game events.
+    page.emitClientEvent("ui:ready", 1, { b: 2 });
+    page.emitServerEvent("srv:do", "x");
+    assert.deepEqual(fromPage, [
+      ["client", "ui:ready", [1, { b: 2 }]],
+      ["server", "srv:do", ["x"]],
+    ]);
+
+    // Page RPC -> game, answered through settleRpc.
+    const toServer = page.callServerRPC("srv.m", { p: 1 });
+    const toClient = page.callClientRPC("cli.m");
+    assert.deepEqual(rpcCalls, [
+      ["server", "0", "srv.m", '{"p":1}'],
+      ["client", "1", "cli.m", undefined],
+    ]);
+    client.settleRpc("0", { ok: 1 }, undefined);
+    client.settleRpc("1", undefined, { message: "no", code: "game.error.no" });
+    assert.deepEqual(await toServer, { ok: 1 });
+    await assert.rejects(toClient, (error) => error instanceof ui.UiRpcError && error.code === "game.error.no");
+
+    // Game RPC -> page, answered through onRpcResponse; RPC traffic never reaches onEvent.
+    // The game sends one JSON-serialized parameter, as the core RPC caller does.
+    page.onServerRPC("sum", ({ a, b }) => a + b);
+    client.requestRpc({ from: "server", requestId: "req-1", method: "sum", params: JSON.stringify({ a: 1, b: 2 }) });
+    client.requestRpc({ from: "client", requestId: "req-2", method: "missing" });
+    await tick();
+    assert.deepEqual(
+      [...rpcAnswers].sort(([a], [b]) => a.localeCompare(b)),
+      [
+        ["req-1", { result: 3 }],
+        ["req-2", { error: { message: "Method missing not found" } }],
+      ],
+    );
+    off();
+    client.requestRpc({ from: "server", requestId: "req-3", method: "sum", params: JSON.stringify({ a: 2, b: 2 }) });
+    await tick();
+    assert.equal(rpcAnswers.length, 2);
+    assert.equal(fromPage.length, 2);
+    assert.ok(executed.every((code) => /^__(receive_client_event|receive_server_event|proceed_rpc)\(/.test(code)));
+
+    // A malformed envelope is reported and dropped.
+    const warn = console.warn;
+    const warnings = [];
+    console.warn = (...a) => warnings.push(a);
+    clientHandlers["api:client:event:emit"]("{not json");
+    console.warn = warn;
+    assert.equal(warnings.length, 1);
+    assert.equal(fromPage.length, 2);
   }
   resetWindow();
 });
