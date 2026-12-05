@@ -10,11 +10,8 @@ import type { Vehicle as VimpVehicle } from "@vimp-mp/types/server";
 import {
   VEHICLE_INDICATOR_LIGHTS,
   VEHICLE_INDICATOR_MODES,
-  VEHICLE_STATE_META,
-  VIMP_LEGACY_TUNING_META,
   indicatorModeFromLights,
 } from "../../../../shared/internal/vehicleStateMeta";
-import { VIMPVehicleLegacyTuning } from "./VIMPVehicleLegacyTuning";
 
 export interface IVIMPVehicleOptions {
   vimpVehicle: VimpVehicle;
@@ -35,7 +32,6 @@ function tuningIndex(value: number): number {
 
 export class VIMPVehicle extends VIMPEntity implements IVehicle {
   public get indicatorMode(): VehicleIndicatorMode {
-    if (this._legacy) return this._legacy.indicatorMode;
     return indicatorModeFromLights(this._vimpVehicle.indicatorLights);
   }
 
@@ -45,8 +41,7 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
 
   public setIndicatorMode(mode: VehicleIndicatorMode): void {
     if (!VEHICLE_INDICATOR_MODES.includes(mode)) throw new TypeError(`Unknown vehicle indicator mode: ${String(mode)}`);
-    if (this._legacy) this._legacy.setIndicatorMode(mode);
-    else this._vimpVehicle.indicatorLights = VEHICLE_INDICATOR_LIGHTS[mode];
+    this._vimpVehicle.indicatorLights = VEHICLE_INDICATOR_LIGHTS[mode];
   }
 
   public get headlightMode(): VehicleHeadlightMode {
@@ -61,9 +56,6 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   private readonly _vimpVehicle: VimpVehicle;
 
   private readonly _onDestroy: (vehicle: VIMPVehicle) => void;
-
-  // TODO(remove): meta path for servers without vehicle tuning (protocol below 50).
-  private readonly _legacy: VIMPVehicleLegacyTuning | null;
 
   public override get id(): number {
     return this._vimpVehicle.id;
@@ -143,12 +135,10 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   }
 
   public get customPrimaryColor(): IRGBA {
-    if (this._legacy) return this._legacy.customPrimaryColor;
     return VIMPVehicle._toRgba(this._vimpVehicle.customPrimaryColor);
   }
 
   public get customSecondaryColor(): IRGBA {
-    if (this._legacy) return this._legacy.customSecondaryColor;
     return VIMPVehicle._toRgba(this._vimpVehicle.customSecondaryColor);
   }
 
@@ -177,7 +167,6 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
     super();
     this._vimpVehicle = options.vimpVehicle;
     this._onDestroy = options.onDestroy;
-    this._legacy = vimp.supportsVehicleTuning === true ? null : new VIMPVehicleLegacyTuning(options.vimpVehicle);
   }
 
   public override destroy(): void {
@@ -212,7 +201,6 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
 
   public setEngineOn(value: boolean): void {
     this._vimpVehicle.engineOn = value;
-    this._legacy?.setEngineOn(value);
   }
 
   public setNumberPlate(value: string): void {
@@ -226,46 +214,35 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   // A palette colour replaces the custom one.
   public setPrimaryColor(value: number): void {
     this._vimpVehicle.primaryColor = value;
-    if (this._legacy) this._legacy.clearCustomPrimaryColor();
-    else this._vimpVehicle.customPrimaryColor = null;
+    this._vimpVehicle.customPrimaryColor = null;
   }
 
   public setSecondaryColor(value: number): void {
     this._vimpVehicle.secondaryColor = value;
-    if (this._legacy) this._legacy.clearCustomSecondaryColor();
-    else this._vimpVehicle.customSecondaryColor = null;
+    this._vimpVehicle.customSecondaryColor = null;
   }
 
   public setCustomPrimaryColor(value: IRGBA): void {
-    if (this._legacy) this._legacy.setCustomPrimaryColor(value);
-    else this._vimpVehicle.customPrimaryColor = { r: value.r, g: value.g, b: value.b };
+    this._vimpVehicle.customPrimaryColor = { r: value.r, g: value.g, b: value.b };
   }
 
   public setCustomSecondaryColor(value: IRGBA): void {
-    if (this._legacy) this._legacy.setCustomSecondaryColor(value);
-    else this._vimpVehicle.customSecondaryColor = { r: value.r, g: value.g, b: value.b };
+    this._vimpVehicle.customSecondaryColor = { r: value.r, g: value.g, b: value.b };
   }
 
   public setMod(modType: number, modIndex: number): void {
-    if (this._legacy) this._legacy.setMod(modType, modIndex);
-    else this._vimpVehicle.setMod(modType, modIndex);
+    this._vimpVehicle.setMod(modType, modIndex);
   }
 
   public getMod(modType: number): number {
-    if (this._legacy) return this._legacy.getMod(modType);
     return this._vimpVehicle.getMod(modType);
   }
 
   public setNeonEnabled(enabled: boolean): void {
-    if (this._legacy) this._legacy.setNeonEnabled(enabled);
-    else this._vimpVehicle.neonEnabled = enabled;
+    this._vimpVehicle.neonEnabled = enabled;
   }
 
   public setNeonSides(sides: readonly number[]): void {
-    if (this._legacy) {
-      this._legacy.setNeonSides(sides);
-      return;
-    }
     let mask = 0;
     for (const side of sides) {
       const index = Math.trunc(side);
@@ -275,28 +252,23 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   }
 
   public setTyreSmokeColor(r: number, g: number, b: number): void {
-    if (this._legacy) this._legacy.setTyreSmokeColor(r, g, b);
-    else this._vimpVehicle.tyreSmokeColor = { r, g, b };
+    this._vimpVehicle.tyreSmokeColor = { r, g, b };
   }
 
   public setHeadlightColor(colorIndex: number): void {
-    if (this._legacy) this._legacy.setIndex(VEHICLE_STATE_META.headlightColor, colorIndex);
-    else this._vimpVehicle.headlightColor = tuningIndex(colorIndex);
+    this._vimpVehicle.headlightColor = tuningIndex(colorIndex);
   }
 
   public setPaintType(paintType: number): void {
-    if (this._legacy) this._legacy.setIndex(VEHICLE_STATE_META.paintType, paintType);
-    else this._vimpVehicle.paintType = tuningIndex(paintType);
+    this._vimpVehicle.paintType = tuningIndex(paintType);
   }
 
   public setDashboardColor(colorIndex: number): void {
-    if (this._legacy) this._legacy.setIndex(VEHICLE_STATE_META.dashboardColor, colorIndex);
-    else this._vimpVehicle.dashboardColor = tuningIndex(colorIndex);
+    this._vimpVehicle.dashboardColor = tuningIndex(colorIndex);
   }
 
   public setInteriorColor(colorIndex: number): void {
-    if (this._legacy) this._legacy.setIndex(VEHICLE_STATE_META.interiorColor, colorIndex);
-    else this._vimpVehicle.trimColor = tuningIndex(colorIndex);
+    this._vimpVehicle.trimColor = tuningIndex(colorIndex);
   }
 
   public get dirtLevel(): number {
@@ -316,28 +288,23 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   }
 
   public setNeonColor(r: number, g: number, b: number): void {
-    if (this._legacy) this._legacy.setNeonColor(r, g, b);
-    else this._vimpVehicle.neonColor = { r, g, b };
+    this._vimpVehicle.neonColor = { r, g, b };
   }
 
   public setWindowTint(tintType: number): void {
-    if (this._legacy) this._legacy.setIndex(VIMP_LEGACY_TUNING_META.windowTint, tintType);
-    else this._vimpVehicle.windowTint = tuningIndex(tintType);
+    this._vimpVehicle.windowTint = tuningIndex(tintType);
   }
 
   public setWheelType(wheelType: number): void {
-    if (this._legacy) this._legacy.setIndex(VIMP_LEGACY_TUNING_META.wheelType, wheelType);
-    else this._vimpVehicle.wheelType = tuningIndex(wheelType);
+    this._vimpVehicle.wheelType = tuningIndex(wheelType);
   }
 
   public setPearlescentColor(colorIndex: number): void {
-    if (this._legacy) this._legacy.setIndex(VIMP_LEGACY_TUNING_META.pearlescentColor, colorIndex);
-    else this._vimpVehicle.pearlescentColor = tuningIndex(colorIndex);
+    this._vimpVehicle.pearlescentColor = tuningIndex(colorIndex);
   }
 
   public setWheelColor(colorIndex: number): void {
-    if (this._legacy) this._legacy.setIndex(VIMP_LEGACY_TUNING_META.wheelColor, colorIndex);
-    else this._vimpVehicle.wheelColor = tuningIndex(colorIndex);
+    this._vimpVehicle.wheelColor = tuningIndex(colorIndex);
   }
 
   public setPlateType(plateType: number): void {

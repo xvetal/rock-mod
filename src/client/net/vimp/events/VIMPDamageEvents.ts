@@ -3,14 +3,12 @@ import {
   type Player as VIMPPlayer,
   type PlayerDamageDealtPayload,
   type PlayerDamageTakenPayload,
-  type PlayerWeaponShotPayload,
   type Vehicle as VIMPVehicle,
 } from "@vimp-mp/types/client";
 import { type IEntity, type IPlayer } from "@RockMod/client/entities/common";
 import { ClientInternalEventName } from "@RockMod/client/net/common/events/types";
 import { RockMod } from "@RockMod/client/RockMod";
 import { boneComponent, reportDamageCancel } from "./VIMPDamageBones";
-import { VIMPDamageEmulator } from "./VIMPDamageEmulator";
 import { type VIMPEventsManager } from "./VIMPEventsManager";
 
 export function vimpSupportsDamageEvents(): boolean {
@@ -23,15 +21,11 @@ export function vimpSupportsDamageEvents(): boolean {
  * The platform events are subscribed only while rock-mod has listeners: VIMP tracks peds only then.
  */
 export class VIMPDamageEvents {
-  // TODO(remove): emulation for clients without the damage events; drop once stands run a client that has them.
-  private readonly _legacy: VIMPDamageEmulator | null;
+  public constructor(private readonly _events: VIMPEventsManager) {}
 
-  public constructor(private readonly _events: VIMPEventsManager) {
-    this._legacy = vimpSupportsDamageEvents() ? null : new VIMPDamageEmulator(_events);
-  }
-
+  /** Clients without the damage events report `damageEvents: false` and emit no damage events. */
   public register(): void {
-    if (this._legacy) return;
+    if (!vimpSupportsDamageEvents()) return;
     this._events.watchListeners(ClientInternalEventName.IncomingDamage, (listening) => {
       if (listening) vimp.on("playerDamageTaken", this._onTaken);
       else vimp.off("playerDamageTaken", this._onTaken);
@@ -40,14 +34,6 @@ export class VIMPDamageEvents {
       if (listening) vimp.on("playerDamageDealt", this._onDealt);
       else vimp.off("playerDamageDealt", this._onDealt);
     });
-  }
-
-  public onRender(): void {
-    this._legacy?.onRender();
-  }
-
-  public onShot(payload: PlayerWeaponShotPayload | null | undefined): void {
-    this._legacy?.onShot(payload);
   }
 
   private readonly _onTaken = (payload: PlayerDamageTakenPayload): void => {

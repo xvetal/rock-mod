@@ -5,11 +5,7 @@ import { BaseObjectType } from "@shared/entities";
 import { type IRGB, type IVector3D, Vector3D } from "@shared/common/utils";
 import { type IBaseObject } from "../../common/baseObject/IBaseObject";
 import { type ILightState, type IVehicle, type IVehicleExplodeOptions } from "../../common/vehicle/IVehicle";
-import {
-  VEHICLE_INDICATOR_MODES,
-  VEHICLE_STATE_META,
-  indicatorModeFromLights,
-} from "@shared/internal/vehicleStateMeta";
+import { indicatorModeFromLights } from "@shared/internal/vehicleStateMeta";
 import { reportUnsupportedOnce } from "../../../internal/reportUnsupported";
 import { VIMPEntityDimensionState, vimpLocalDimension } from "../dimension/VIMPLocalDimension";
 
@@ -27,19 +23,11 @@ type VimpVehicleWithNumberPlateType = VimpVehicle & {
   setNumberPlateType(index: number): void;
 };
 
-/** Clients that apply server vehicle tuning themselves (protocol 50). */
-export function vimpSupportsVehicleTuning(): boolean {
-  return vimp.supportsVehicleTuning === true;
-}
-
 export class VIMPVehicle implements IVehicle {
   private static readonly _noModKit = 65535;
 
   public get indicatorMode(): VehicleIndicatorMode {
-    if (vimpSupportsVehicleTuning()) return indicatorModeFromLights(this._vimpVehicle.tuning?.indicatorLights ?? 0);
-    // TODO(remove): meta path for clients without vehicle tuning.
-    const mode = this.getSyncedMeta(VEHICLE_STATE_META.indicatorMode) as VehicleIndicatorMode | undefined;
-    return mode !== undefined && VEHICLE_INDICATOR_MODES.includes(mode) ? mode : "off";
+    return indicatorModeFromLights(this._vimpVehicle.tuning?.indicatorLights ?? 0);
   }
 
   public get indicatorPhaseOn(): boolean {
@@ -346,12 +334,10 @@ export class VIMPVehicle implements IVehicle {
   }
 
   public get syncedEngineOn(): boolean {
-    if (vimpSupportsVehicleTuning()) return this._vimpVehicle.engineOn;
-    // TODO(remove): meta path for clients without vehicle tuning.
-    return this.getSyncedMeta(VEHICLE_STATE_META.engineOn) === true;
+    return this._vimpVehicle.engineOn;
   }
 
-  /** Game indicator lights; VIMP applies the server-side mode itself, older clients through the tuning sync. */
+  /** Game indicator lights of the streamed vehicle. */
   public applyIndicatorLights(left: boolean, right: boolean): void {
     const handle = this._streamedHandle();
     if (!handle) return;
