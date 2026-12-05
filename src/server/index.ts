@@ -37,3 +37,4 @@ export {
   type PlayerDamageCause as RockModPlayerDamageCause,
 } from "./net/common/events/types";
 export { type IServerCommands as IRockModServerCommands } from "./commands";
+export { type RuntimeEntityPoolName as RockModRuntimeEntityPoolName } from "../shared/internal/runtimeEntityPool";
