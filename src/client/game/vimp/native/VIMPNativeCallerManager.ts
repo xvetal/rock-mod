@@ -29,7 +29,13 @@ export class VIMPNativeCallerManager implements INativeCallerManager {
       binding = this._resolve(hash);
       this._resolved.set(key, binding);
     }
-    return binding(...args);
+    try {
+      return binding(...args);
+    } catch (error) {
+      // VIMP names the bad argument but not the native; add it so the failing call can be found.
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`VIMP native ${binding.name || hash} (${hash}): ${reason}`);
+    }
   }
 
   private _resolve(hash: string): NativeBinding {
