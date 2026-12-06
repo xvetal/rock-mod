@@ -51,6 +51,18 @@ export interface IClientEntityOverlayCapabilities {
   readonly width: boolean;
   /** `fill` tints the entity. */
   readonly fill: boolean;
+  /** `contour` also follows peds; otherwise peds get `box`. */
+  readonly peds: boolean;
+  /** `layer` orders batches; otherwise the order is the platform's. */
+  readonly layer: boolean;
+  /** `outerColor`/`outerWidth` draw a second line. */
+  readonly outerLine: boolean;
+  /** `progress` fills the contour. */
+  readonly progress: boolean;
+  /** `flash()` runs on the platform's clock. */
+  readonly flash: boolean;
+  /** `occluded` draws stripes over the part hidden by geometry. */
+  readonly occludedPattern: boolean;
 }
 
 export interface IClientGraphicsCapabilities {

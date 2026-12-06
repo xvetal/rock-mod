@@ -181,7 +181,18 @@ export class RageManagersFactory implements IManagersFactory {
       browser: Object.freeze({ domReady: true }),
       net: Object.freeze({ rpcToServer: true, sharedDataScope: "global" as const }),
       graphics: Object.freeze({
-        entityOverlay: Object.freeze({ contour: true, throughWalls: true, width: true, fill: true }),
+        entityOverlay: Object.freeze({
+          contour: true,
+          throughWalls: true,
+          width: true,
+          fill: true,
+          peds: true,
+          layer: false,
+          outerLine: false,
+          progress: false,
+          flash: false,
+          occludedPattern: false,
+        }),
       }),
     });
   }

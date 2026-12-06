@@ -1,5 +1,6 @@
 import { type IBaseObject } from "../../../entities/common/baseObject/IBaseObject";
 import { type IEntityOverlayBatch, type IEntityOverlayStyle } from "../../common/graphics/IEntityOverlay";
+import { reportUnsupportedOnce } from "../../../internal/reportUnsupported";
 import { EntityBoxDrawer, type IEntityBoxNatives } from "../../common/graphics/drawEntityBox";
 import { type IRGBA } from "@shared/common/utils";
 
@@ -66,6 +67,10 @@ export class RageEntityOverlayBatch implements IEntityOverlayBatch {
   public setStyle(style: IEntityOverlayStyle): void {
     this._style = style;
     this._batch.update(toParams(style));
+  }
+
+  public flash(): void {
+    reportUnsupportedOnce("entityOverlay:flash", "RageEntityOverlayBatch.flash(): the overlay pass has no flash.");
   }
 
   public destroy(): void {

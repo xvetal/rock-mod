@@ -181,7 +181,18 @@ export class RockSandboxManagersFactory implements IManagersFactory {
       browser: Object.freeze({ domReady: true }),
       net: Object.freeze({ rpcToServer: false, sharedDataScope: "stream" as const }),
       graphics: Object.freeze({
-        entityOverlay: Object.freeze({ contour: false, throughWalls: false, width: false, fill: false }),
+        entityOverlay: Object.freeze({
+          contour: false,
+          throughWalls: false,
+          width: false,
+          fill: false,
+          peds: false,
+          layer: false,
+          outerLine: false,
+          progress: false,
+          flash: false,
+          occludedPattern: false,
+        }),
       }),
     });
   }
