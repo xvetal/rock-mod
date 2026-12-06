@@ -28,6 +28,8 @@ export {
   type IClientInputCapabilities as IRockModClientInputCapabilities,
   type IClientBrowserCapabilities as IRockModClientBrowserCapabilities,
   type IClientNetCapabilities as IRockModClientNetCapabilities,
+  type IClientGraphicsCapabilities as IRockModClientGraphicsCapabilities,
+  type IClientEntityOverlayCapabilities as IRockModClientEntityOverlayCapabilities,
 } from "./capabilities/ICapabilities";
 export * from "./game";
 export * from "./console";

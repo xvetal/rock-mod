@@ -180,6 +180,9 @@ export class RageManagersFactory implements IManagersFactory {
       input: Object.freeze({ click: true }),
       browser: Object.freeze({ domReady: true }),
       net: Object.freeze({ rpcToServer: true, sharedDataScope: "global" as const }),
+      graphics: Object.freeze({
+        entityOverlay: Object.freeze({ contour: true, throughWalls: true, width: true, fill: true }),
+      }),
     });
   }
 }

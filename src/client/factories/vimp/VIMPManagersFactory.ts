@@ -267,6 +267,10 @@ export class VIMPManagersFactory implements IManagersFactory {
     const input = Object.freeze({ click: true });
     const browser = Object.freeze({ domReady: false });
     const net = Object.freeze({ rpcToServer: false, sharedDataScope: "stream" as const });
-    return Object.freeze({ combat, peds, input, browser, net });
+    // No silhouette pass yet: every overlay is a one-pixel box hidden behind geometry.
+    const graphics = Object.freeze({
+      entityOverlay: Object.freeze({ contour: false, throughWalls: false, width: false, fill: false }),
+    });
+    return Object.freeze({ combat, peds, input, browser, net, graphics });
   }
 }
