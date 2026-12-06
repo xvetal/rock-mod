@@ -41,10 +41,27 @@ export interface IClientNetCapabilities {
   readonly sharedDataScope: "global" | "stream";
 }
 
+/** What the entity overlay draws; an unsupported style field is ignored. */
+export interface IClientEntityOverlayCapabilities {
+  /** `contour` follows the silhouette; otherwise every shape is drawn as `box`. */
+  readonly contour: boolean;
+  /** `throughWalls` shows the overlay over hiding geometry. */
+  readonly throughWalls: boolean;
+  /** `width` and blur change the look. */
+  readonly width: boolean;
+  /** `fill` tints the entity. */
+  readonly fill: boolean;
+}
+
+export interface IClientGraphicsCapabilities {
+  readonly entityOverlay: IClientEntityOverlayCapabilities;
+}
+
 export interface IClientCapabilities {
   readonly combat: IClientCombatCapabilities;
   readonly peds: IClientPedCapabilities;
   readonly input: IClientInputCapabilities;
   readonly browser: IClientBrowserCapabilities;
   readonly net: IClientNetCapabilities;
+  readonly graphics: IClientGraphicsCapabilities;
 }
