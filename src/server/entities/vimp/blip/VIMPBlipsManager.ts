@@ -20,7 +20,7 @@ export class VIMPBlipsManager extends VIMPWorldObjectsManager<VIMPBlip> implemen
       scale = 1,
       alpha = 255,
       drawDistance = 0,
-      global = false,
+      global = true,
       name = "",
       shortRange = false,
     } = options;
