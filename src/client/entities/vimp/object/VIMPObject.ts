@@ -100,9 +100,15 @@ export class VIMPObject implements IObject {
     this._vimpObject.setHeading(heading);
   }
 
-  // VIMP keeps the model of a created object; recreate it with the new model instead.
   public setModel(value: string): void {
-    throw new Error(`VIMPObject.setModel("${value}"): changing the model is not supported on this platform.`);
+    if (this._vimpObject.isRemote) {
+      reportUnsupportedOnce(
+        `setModel:object:${this.remoteId}`,
+        `VIMPObject.setModel("${value}"): object ${this.remoteId} is server-owned; change its model on the server.`,
+      );
+      return;
+    }
+    this._vimpObject.setModel(value);
   }
 
   public get rotation(): Vector3D {
