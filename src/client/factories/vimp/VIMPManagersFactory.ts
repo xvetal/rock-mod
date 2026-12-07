@@ -264,10 +264,10 @@ export class VIMPManagersFactory implements IManagersFactory {
     });
     // Builds with dynamic peds tell every streaming client who controls each one.
     const peds = Object.freeze({ controllerChange: vimpSupportsDynamicPeds() });
-    // VIMP reports clicks but no page-load event; client→server RPC goes over net.events.
+    // VIMP reports clicks but no page-load event.
     const input = Object.freeze({ click: true });
     const browser = Object.freeze({ domReady: false });
-    const net = Object.freeze({ rpcToServer: false, sharedDataScope: "stream" as const });
+    const net = Object.freeze({ rpcToServer: true, sharedDataScope: "stream" as const });
     // Without the client's silhouette pass every overlay is a one-pixel box hidden behind geometry.
     const overlay = getVimpEntityOverlay()?.features;
     const graphics = Object.freeze({
