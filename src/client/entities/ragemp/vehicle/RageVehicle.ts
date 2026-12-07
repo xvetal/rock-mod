@@ -198,6 +198,10 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
     this.mpEntity.setExtra(extraId, enabled ? 0 : 1);
   }
 
+  public get dirtLevel(): number {
+    return this.mpEntity.getDirtLevel();
+  }
+
   public setDirtLevel(level: number): void {
     this.mpEntity.setDirtLevel(level);
   }
