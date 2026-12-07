@@ -10,6 +10,7 @@ import { type RageVehicle } from "../vehicle/RageVehicle";
 import { MathClamp } from "../../../../shared/common/utils/math/Math";
 import { type IServerToClientEvents, type Vector3D } from "../../../../shared";
 import { type IClientRPCList } from "../../../../shared/net/common/rpc/types";
+import { ServerInternalEventName } from "../../../net/common/events/types";
 
 interface IRagePlayerOptions extends IRageEntityOptions<PlayerMp> {}
 
@@ -23,6 +24,16 @@ const toHash = (value: string | number): number => (typeof value === "number" ? 
 export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
   public get name(): string {
     return this.mpEntity.name;
+  }
+
+  /** RAGE has no dimension event of its own; the change is reported from here. */
+  public override setDimension(value: number): void {
+    const previous = this.dimension;
+    super.setDimension(value);
+    const current = this.dimension;
+    if (current !== previous) {
+      RockMod.instance.net.events.emitInternal(ServerInternalEventName.PlayerDimensionChange, this, previous, current);
+    }
   }
 
   public get socialClub(): string {
