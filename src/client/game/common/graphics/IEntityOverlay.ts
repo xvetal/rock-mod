@@ -63,7 +63,7 @@ export interface IEntityOverlayFlash {
 /** Entities sharing one contour style; entities are added anew every frame. */
 export interface IEntityOverlayBatch {
   addThisFrame(entity: IBaseObject): void;
-  /** Replaces the style in place, without recreating the batch; a running progress ramp keeps going if unchanged. */
+  /** Replaces the style in place, without recreating the batch; a progress ramp in it starts anew. */
   setStyle(style: IEntityOverlayStyle): void;
   /** Starts a flash now, timed by the platform; ignored where `capabilities…flash` is false. */
   flash(options?: IEntityOverlayFlash): void;
