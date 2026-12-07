@@ -134,9 +134,21 @@ export class VIMPVehicle implements IVehicle {
     this._vimpVehicle.setHeading(heading);
   }
 
-  // VIMP keeps the model of a created vehicle; recreate it with the new model instead.
+  /** A client-created vehicle is recreated with the new model under the same id; a server one changes on the server. */
   public setModel(value: string): void {
-    throw new Error(`VIMPVehicle.setModel("${value}"): changing the model is not supported on this platform.`);
+    if (this._vimpVehicle.isRemote) {
+      reportUnsupportedOnce(
+        `setModel:vehicle:${this.remoteId}`,
+        `VIMPVehicle.setModel("${value}"): vehicle ${this.remoteId} is server-owned; change its model on the server.`,
+      );
+      return;
+    }
+    const model = vimp.natives.misc.getHashKey(value) >>> 0;
+    this._vimpVehicle.setModel(model);
+    if (this._vimpVehicle.model >>> 0 !== model) {
+      throw new Error(`VIMPVehicle.setModel("${value}"): this VIMP build cannot change the model of a vehicle.`);
+    }
+    this._dimensionState?.reapply();
   }
 
   public get rotation(): Vector3D {

@@ -136,6 +136,19 @@ export class VIMPEntityDimensionState {
     if (!this._hidden) this._entity.freezePosition(freeze);
   }
 
+  /** Pushes the kept state onto a game entity that was recreated, e.g. after a model change. */
+  public reapply(): void {
+    if (this._hidden) {
+      this._entity.setVisible(false);
+      this._entity.setCollision(false, false);
+      this._entity.freezePosition(true);
+      return;
+    }
+    if (!this._visible) this._entity.setVisible(false);
+    if (!this._collision) this._entity.setCollision(false, this._keepPhysics);
+    if (this._frozen) this._entity.freezePosition(true);
+  }
+
   public apply(seen: boolean): void {
     if (seen === !this._hidden) return;
     this._hidden = !seen;
