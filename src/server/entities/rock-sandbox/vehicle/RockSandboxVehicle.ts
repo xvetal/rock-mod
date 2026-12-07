@@ -258,6 +258,14 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
     return rockSandboxNotImplemented("server", "RockSandboxVehicle.setLivery");
   }
 
+  public isExtraEnabled(_extraId: number): boolean {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.isExtraEnabled");
+  }
+
+  public setExtraEnabled(_extraId: number, _enabled: boolean): void {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.setExtraEnabled");
+  }
+
   public explode(): void {
     return rockSandboxNotImplemented("server", "RockSandboxVehicle.explode");
   }

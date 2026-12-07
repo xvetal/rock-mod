@@ -1,4 +1,4 @@
-import { VEHICLE_NEON_SIDES, VEHICLE_STATE_META } from "@shared/internal/vehicleStateMeta";
+import { VEHICLE_NEON_SIDES, VEHICLE_STATE_META, readVehicleExtras } from "@shared/internal/vehicleStateMeta";
 import { type RageVehicle } from "./RageVehicle";
 
 const XENON_MOD = 22;
@@ -10,6 +10,7 @@ const APPLIED_KEYS: readonly string[] = [
   VEHICLE_STATE_META.indicatorMode,
   VEHICLE_STATE_META.engineHealth,
   VEHICLE_STATE_META.dirtLevel,
+  VEHICLE_STATE_META.extras,
 ];
 
 function isVehicle(entity: EntityMp): boolean {
@@ -75,6 +76,11 @@ export class RageVehicleStateSync {
           // The server clears the key once synced; clearing is not a reset.
           const health = Number(value);
           if (!unset && Number.isFinite(health)) vehicle.setEngineHealth(health);
+          return;
+        }
+        case VEHICLE_STATE_META.extras: {
+          const extras = readVehicleExtras(value);
+          for (const id of Object.keys(extras)) vehicle.setExtraEnabled(Number(id), extras[id] === true);
           return;
         }
         case VEHICLE_STATE_META.dirtLevel: {

@@ -7,6 +7,7 @@ import { type IVehicle } from "../../common/vehicle/IVehicle";
 import { type IVehicleCreateOptions, type IVehiclesManager } from "../../common/vehicle/IVehiclesManager";
 import { type IWorldObjectsIterator } from "../../common/worldObject/IWorldObjectsIterator";
 import { VIMPVehicle, type IVIMPNativeVehicle } from "./VIMPVehicle";
+import { VIMPVehicleStateSync } from "./VIMPVehicleStateSync";
 
 interface IVIMPVehiclesApi {
   readonly all: IVIMPNativeVehicle[];
@@ -53,6 +54,7 @@ export class VIMPVehiclesManager implements IVehiclesManager {
   public constructor() {
     this._disablePassengerKey();
     this._registerLifecycleEvents();
+    new VIMPVehicleStateSync((remoteId) => this.findByRemoteID(remoteId)).register();
     this.syncWithMpPool();
   }
 

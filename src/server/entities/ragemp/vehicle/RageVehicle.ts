@@ -5,7 +5,12 @@ import { RGBA } from "../../../../shared/common/utils";
 import { type RagePlayer } from "../player/RagePlayer";
 import { RockMod } from "../../../RockMod";
 import { MathClamp } from "../../../../shared/common/utils/math/Math";
-import { VEHICLE_INDICATOR_MODES, VEHICLE_STATE_META } from "../../../../shared/internal/vehicleStateMeta";
+import {
+  VEHICLE_INDICATOR_MODES,
+  VEHICLE_STATE_META,
+  readVehicleExtras,
+  withVehicleExtra,
+} from "../../../../shared/internal/vehicleStateMeta";
 
 export interface IRageVehicleOptions extends IRageEntityOptions<VehicleMp> {}
 
@@ -263,6 +268,17 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
 
   public setLivery(value: number): void {
     this.mpEntity.livery = value;
+  }
+
+  public isExtraEnabled(extraId: number): boolean {
+    return readVehicleExtras(this.getNetData(VEHICLE_STATE_META.extras))[String(Math.trunc(extraId))] === true;
+  }
+
+  public setExtraEnabled(extraId: number, enabled: boolean): void {
+    this.setNetData(
+      VEHICLE_STATE_META.extras,
+      withVehicleExtra(this.getNetData(VEHICLE_STATE_META.extras), extraId, enabled),
+    );
   }
 
   public explode(): void {

@@ -85,6 +85,9 @@ export interface IVehicle extends IEntity {
   /** Livery index of the model, -1 for none. */
   get livery(): number;
   setLivery(value: number): void;
+  /** Model extra as last set on the server (false if never set); every client that streams the vehicle shows it. */
+  isExtraEnabled(extraId: number): boolean;
+  setExtraEnabled(extraId: number, enabled: boolean): void;
   explode(): void;
   repair(): void;
 }

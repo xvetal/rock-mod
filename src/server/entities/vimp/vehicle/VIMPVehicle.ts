@@ -10,7 +10,10 @@ import type { Vehicle as VimpVehicle } from "@vimp-mp/types/server";
 import {
   VEHICLE_INDICATOR_LIGHTS,
   VEHICLE_INDICATOR_MODES,
+  VEHICLE_STATE_META,
   indicatorModeFromLights,
+  readVehicleExtras,
+  withVehicleExtra,
 } from "../../../../shared/internal/vehicleStateMeta";
 
 export interface IVIMPVehicleOptions {
@@ -285,6 +288,17 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
 
   public setLivery(value: number): void {
     this._vimpVehicle.livery = value;
+  }
+
+  public isExtraEnabled(extraId: number): boolean {
+    return readVehicleExtras(this.getNetData(VEHICLE_STATE_META.extras))[String(Math.trunc(extraId))] === true;
+  }
+
+  public setExtraEnabled(extraId: number, enabled: boolean): void {
+    this.setNetData(
+      VEHICLE_STATE_META.extras,
+      withVehicleExtra(this.getNetData(VEHICLE_STATE_META.extras), extraId, enabled),
+    );
   }
 
   public setNeonColor(r: number, g: number, b: number): void {

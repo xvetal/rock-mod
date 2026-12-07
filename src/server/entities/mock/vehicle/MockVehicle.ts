@@ -306,6 +306,14 @@ export class MockVehicle extends MockEntity implements IVehicle {
     this._appearance.set("livery", value);
   }
 
+  public isExtraEnabled(extraId: number): boolean {
+    return this._appearance.get(`extra:${extraId}`) === 1;
+  }
+
+  public setExtraEnabled(extraId: number, enabled: boolean): void {
+    this._appearance.set(`extra:${extraId}`, enabled ? 1 : 0);
+  }
+
   public explode(): void {
     this.setBodyHealth(0);
     this.setEngineHealth(0);

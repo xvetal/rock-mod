@@ -234,6 +234,14 @@ export class AltVVehicle extends AltVEntity<Vehicle> implements IVehicle {
     this.mpEntity.livery = value;
   }
 
+  public isExtraEnabled(extraId: number): boolean {
+    return this.mpEntity.getExtra(extraId);
+  }
+
+  public setExtraEnabled(extraId: number, enabled: boolean): void {
+    this.mpEntity.setExtra(extraId, enabled);
+  }
+
   public explode(): void {
     this.mpEntity.engineHealth = 0;
     this.mpEntity.bodyHealth = 0;
