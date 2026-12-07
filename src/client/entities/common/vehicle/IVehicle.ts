@@ -71,6 +71,8 @@ export interface IVehicle extends IEntity {
   setSiren(toggle: boolean): void;
   isExtraEnabled(extraId: number): boolean;
   setExtraEnabled(extraId: number, enabled: boolean): void;
+  /** Local game dirt 0..15; 0 when the vehicle is not streamed in. */
+  get dirtLevel(): number;
   setDirtLevel(level: number): void;
   setTyreBurst(tyreIndex: number, onRim: boolean, damage: number): void;
   /** Removes the window glass without shards; 0..7 as in the game's window bones. */

@@ -348,6 +348,10 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
     return rockSandboxNotImplemented("client", "RockSandboxVehicle.setExtraEnabled");
   }
 
+  public get dirtLevel(): number {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.dirtLevel");
+  }
+
   public setDirtLevel(_level: number): void {
     return rockSandboxNotImplemented("client", "RockSandboxVehicle.setDirtLevel");
   }

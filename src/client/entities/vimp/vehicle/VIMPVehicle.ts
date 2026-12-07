@@ -468,6 +468,11 @@ export class VIMPVehicle implements IVehicle {
     if (handle) vimp.natives.vehicle.setVehicleExtra(handle, extraId, !enabled);
   }
 
+  public get dirtLevel(): number {
+    const handle = this._streamedHandle();
+    return handle ? vimp.natives.vehicle.getVehicleDirtLevel(handle) : 0;
+  }
+
   public setDirtLevel(level: number): void {
     const handle = this._streamedHandle();
     if (handle) vimp.natives.vehicle.setVehicleDirtLevel(handle, level);
