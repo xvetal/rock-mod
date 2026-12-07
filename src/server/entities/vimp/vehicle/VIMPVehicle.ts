@@ -13,6 +13,8 @@ import {
   VEHICLE_STATE_META,
   VIMP_LEGACY_TUNING_META,
   indicatorModeFromLights,
+  readVehicleExtras,
+  withVehicleExtra,
 } from "../../../../shared/internal/vehicleStateMeta";
 import { VIMPVehicleLegacyTuning } from "./VIMPVehicleLegacyTuning";
 
@@ -313,6 +315,17 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
 
   public setLivery(value: number): void {
     this._vimpVehicle.livery = value;
+  }
+
+  public isExtraEnabled(extraId: number): boolean {
+    return readVehicleExtras(this.getNetData(VEHICLE_STATE_META.extras))[String(Math.trunc(extraId))] === true;
+  }
+
+  public setExtraEnabled(extraId: number, enabled: boolean): void {
+    this.setNetData(
+      VEHICLE_STATE_META.extras,
+      withVehicleExtra(this.getNetData(VEHICLE_STATE_META.extras), extraId, enabled),
+    );
   }
 
   public setNeonColor(r: number, g: number, b: number): void {
