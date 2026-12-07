@@ -16,7 +16,7 @@ export class MockBlipsManager extends MockWorldObjectsManager<MockBlip> implemen
     const {
       alpha = 255,
       drawDistance = 30,
-      global = false,
+      global = true,
       shortRange = false,
       sprite,
       scale = 1,

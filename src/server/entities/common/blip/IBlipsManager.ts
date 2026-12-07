@@ -5,6 +5,7 @@ export interface IBlipCreateOptions extends IWorldObjectCreateOptions {
   alpha?: number;
   color?: number;
   drawDistance?: number;
+  /** Seen on the map by every player of the dimension, at any distance; `true` by default, as RAGE:MP blips. */
   global?: boolean;
   name?: string;
   rotation?: number;
