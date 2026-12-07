@@ -49,6 +49,13 @@ export class RageEntityOverlayBatch implements IEntityOverlayBatch {
   public addThisFrame(entity: IBaseObject): void {
     const mpEntity = (entity as unknown as { readonly mpEntity?: EntityMp }).mpEntity;
     if (!mpEntity) return;
+    // Invisible or transparent entities get no overlay.
+    if (
+      mpEntity.handle &&
+      (!mp.game.entity.isVisible(mpEntity.handle) || mp.game.entity.getAlpha(mpEntity.handle) <= 50)
+    ) {
+      return;
+    }
     if (this._style.shape === "box") {
       if (mpEntity.handle) boxDrawer.draw(mpEntity.handle, mpEntity.model, this._style.color);
       return;

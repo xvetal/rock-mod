@@ -25,9 +25,16 @@ interface IVimpOverlayStyle {
   occluded?: IEntityOverlayOccluded;
 }
 
+/** Why the pass does not draw a handle; `hidden` (invisible or transparent) gets nothing at all. */
+interface IVimpOverlayRejection {
+  readonly handle: number;
+  readonly reason: string;
+}
+
 interface IVimpOverlayBatch {
   setStyle(style: IVimpOverlayStyle): void;
   submit(handles: number[]): number[];
+  rejections?(): IVimpOverlayRejection[];
   flash?(options?: IEntityOverlayFlash): void;
   destroy(): boolean;
 }
@@ -71,6 +78,15 @@ function drawBox(handle: number, color: IRGBA): void {
   boxDrawer.draw(handle, vimp.natives.entity.getEntityModel(handle), color);
 }
 
+/** At or below this alpha an entity counts as hidden, as in the client's pass. */
+const HIDDEN_ALPHA = 50;
+
+/** Invisible or transparent entities get no overlay, not even the box. */
+function isHidden(handle: number): boolean {
+  const entity = vimp.natives.entity;
+  return !entity.isEntityVisible(handle) || entity.getEntityAlpha(handle) <= HIDDEN_ALPHA;
+}
+
 function toVimpStyle(style: IEntityOverlayStyle): IVimpOverlayStyle {
   const out: IVimpOverlayStyle = {
     color: style.color,
@@ -108,8 +124,10 @@ function ensureFlush(): void {
 
 /**
  * `contour` goes to the client's silhouette pass (`vimp.entityOverlay`): one submit per frame.
- * `box`, a client without the pass and entities the pass rejects (peds) get the oriented model
- * bounding box drawn with world lines: one pixel thick, hidden behind geometry.
+ * `box`, a client without the pass and entities the pass does not draw (no scene depth for a
+ * visible-only batch, unreadable models, peds on clients without them) get the oriented model
+ * bounding box drawn with world lines: one pixel thick, hidden behind geometry. Invisible or
+ * transparent entities get nothing.
  */
 export class VIMPEntityOverlayBatch implements IEntityOverlayBatch {
   private _destroyed = false;
@@ -129,6 +147,7 @@ export class VIMPEntityOverlayBatch implements IEntityOverlayBatch {
     if (this._destroyed || !this._isPassEnabled()) return;
     const handle = entity.handle;
     if (!handle || !vimp.natives.entity.doesEntityExist(handle)) return;
+    if (isHidden(handle)) return;
     if (!this._native) {
       drawBox(handle, this._style.color);
       return;
@@ -154,7 +173,7 @@ export class VIMPEntityOverlayBatch implements IEntityOverlayBatch {
     this._native = null;
   }
 
-  /** Sends this frame's entities; the ones the pass cannot draw get the box. */
+  /** Sends this frame's entities; the ones the pass does not draw get the box, hidden ones nothing. */
   public flush(): void {
     const handles = this._handles;
     this._handles = [];
@@ -162,13 +181,19 @@ export class VIMPEntityOverlayBatch implements IEntityOverlayBatch {
     let rejected: number[];
     try {
       rejected = this._native.submit(handles);
+      if (rejected.length > 0 && this._native.rejections) {
+        rejected = this._native
+          .rejections()
+          .filter((r) => r.reason !== "hidden")
+          .map((r) => r.handle);
+      }
     } catch {
       // The client dropped the batch (session reset); this frame and the next ones get the box.
       this._native = null;
       rejected = handles;
     }
     for (const handle of rejected) {
-      if (vimp.natives.entity.doesEntityExist(handle)) drawBox(handle, this._style.color);
+      if (vimp.natives.entity.doesEntityExist(handle) && !isHidden(handle)) drawBox(handle, this._style.color);
     }
   }
 

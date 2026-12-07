@@ -62,6 +62,7 @@ export interface IEntityOverlayFlash {
 
 /** Entities sharing one contour style; entities are added anew every frame. */
 export interface IEntityOverlayBatch {
+  /** Invisible or transparent entities are skipped, the box fallback included. */
   addThisFrame(entity: IBaseObject): void;
   /** Replaces the style in place, without recreating the batch; a progress ramp in it starts anew. */
   setStyle(style: IEntityOverlayStyle): void;
