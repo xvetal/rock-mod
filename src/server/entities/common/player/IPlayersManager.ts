@@ -33,4 +33,9 @@ export interface IPlayersManager extends IEntitiesManager<IPlayer> {
   createPedPlayer(options: IPedPlayerCreateOptions): IPlayer;
   /** Drops a player made by `createPedPlayer` and its ped without quit events. */
   destroyPedPlayer(player: IPlayer): void;
+  /**
+   * Proximity voice range in metres, `null` turns it off (default). RageMP links players in range of
+   * each other on a timer; VIMP routes proximity voice by its own server config and ignores the value.
+   */
+  setVoiceProximityRange(range: number | null): void;
 }

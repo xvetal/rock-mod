@@ -90,6 +90,9 @@ export class VIMPPlayersManager extends VIMPEntitiesManager<VIMPPlayer> implemen
     throw new Error("[rock-mod] VIMP: a ped cannot join as a player (no script player bots, no dynamic peds)");
   }
 
+  /** The VIMP server routes proximity voice itself by `max_distance` from its config. */
+  public setVoiceProximityRange(_range: number | null): void {}
+
   public getByName(name: string): VIMPPlayer {
     const player = this.findByName(name);
 

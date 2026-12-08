@@ -57,6 +57,12 @@ export class MockPlayersManager extends MockEntitiesManager<MockPlayer> implemen
   }
 
   /** No quit events, as on the other platforms. */
+  public voiceProximityRange: number | null = null;
+
+  public setVoiceProximityRange(range: number | null): void {
+    this.voiceProximityRange = range;
+  }
+
   public destroyPedPlayer(player: IPlayer): void {
     const mock = this._baseObjects.get(player.id);
     if (!mock) throw new Error(`Player with id ${player.id} not found`);

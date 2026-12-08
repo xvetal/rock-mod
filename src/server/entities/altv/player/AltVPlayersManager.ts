@@ -26,6 +26,10 @@ export class AltVPlayersManager extends AltVEntitiesManager<AltVPlayer> implemen
     throw new Error("[rock-mod] alt:V: a ped cannot join as a player");
   }
 
+  public setVoiceProximityRange(range: number | null): void {
+    if (range !== null) throw new Error("[rock-mod] alt:V: proximity voice is not implemented");
+  }
+
   public getByName(name: string): AltVPlayer {
     const player = this.findByName(name);
 
