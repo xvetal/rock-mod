@@ -11,13 +11,7 @@ import { VIMPEntityDimensionState, vimpLocalDimension } from "../dimension/VIMPL
 
 export type IVIMPNativeVehicle = VimpVehicle;
 
-const VIMP_READABLE_HANDLING_FIELDS: ReadonlySet<string> = new Set([
-  "nInitialDriveGears",
-  "fInitialDriveForce",
-  "fBrakeForce",
-  "fTractionCurveMax",
-  "fTractionCurveMin",
-]);
+type VimpVehicleHandling = Pick<VimpVehicle, "getHandling" | "setHandling"> & { resetHandling(): void };
 
 type VimpVehicleWithNumberPlateType = VimpVehicle & {
   setNumberPlateType(index: number): void;
@@ -584,17 +578,13 @@ export class VIMPVehicle implements IVehicle {
     return handle ? this._normalizeHandle(vimp.natives.vehicle.getEntityAttachedToTowTruck(handle)) : 0;
   }
 
-  // VIMP keeps handling writes in a JS map the game never sees, so writing is refused.
+  /** Per-vehicle CHandlingData in raw game units, as on RAGE; refused by clients without it. */
   public setHandling(field: string, value: number): void {
-    throw new Error(`VIMPVehicle.setHandling("${field}", ${value}): handling is not writable on this platform.`);
+    this._handlingApi("setHandling").setHandling(field, value);
   }
 
-  /** Only the fields VIMP reads from the game; any other field would be a made-up constant. */
   public getHandling(field: string): number {
-    if (!VIMP_READABLE_HANDLING_FIELDS.has(field)) {
-      throw new Error(`VIMPVehicle.getHandling("${field}"): this handling field is not readable on this platform.`);
-    }
-    return this._vimpVehicle.getHandling(field);
+    return this._handlingApi("getHandling").getHandling(field);
   }
 
   public setEnginePowerMultiplier(value: number): void {
@@ -702,5 +692,14 @@ export class VIMPVehicle implements IVehicle {
     } catch {
       return true;
     }
+  }
+
+  /** Clients before the CHandlingData API kept writes in a JS map the game never saw. */
+  private _handlingApi(method: string): VimpVehicleHandling {
+    const vehicle = this._vimpVehicle as VimpVehicle & Partial<VimpVehicleHandling>;
+    if (typeof vehicle.resetHandling !== "function") {
+      throw new Error(`VIMPVehicle.${method}: this VIMP client cannot read or write vehicle handling.`);
+    }
+    return vehicle as VimpVehicleHandling;
   }
 }

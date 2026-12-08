@@ -39,8 +39,8 @@ export interface IServerPedCapabilities {
 export interface IServerCapabilities {
   readonly peds: IServerPedCapabilities;
   /**
-   * `null` while not yet known: on VIMP the combat API is read from a player object, so it is
-   * known from the first `rm::playerConnected` on. Other platforms never return `null`.
+   * `null` while not yet known: a VIMP server without `vimp.players.supports` shows its combat API
+   * only on a player object, from the first `rm::playerConnected` on. Other platforms never return `null`.
    * Subscribing to combat events needs no flag: where an event does not exist it never fires.
    */
   readonly combat: IServerCombatCapabilities | null;
