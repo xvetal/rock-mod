@@ -357,14 +357,28 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
   /** The listener hears this player at any distance and dimension until disabled or either leaves. */
   public enableVoiceTo(player: VIMPPlayer): void {
     const { enableVoiceTo } = this._vimpPlayer;
-    if (typeof enableVoiceTo !== "function") return;
-    enableVoiceTo.call(this._vimpPlayer, player.id);
+    if (typeof enableVoiceTo !== "function") {
+      throw new Error("[rock-mod] VIMP: this server has no player.enableVoiceTo");
+    }
+    if (!enableVoiceTo.call(this._vimpPlayer, player.id)) {
+      console.warn(`[rock-mod] VIMP: enableVoiceTo ${this.id} -> ${player.id} refused (offline or listener list full)`);
+    }
   }
 
   public disableVoiceTo(player: VIMPPlayer): void {
     const { disableVoiceTo } = this._vimpPlayer;
-    if (typeof disableVoiceTo !== "function") return;
+    if (typeof disableVoiceTo !== "function") {
+      throw new Error("[rock-mod] VIMP: this server has no player.disableVoiceTo");
+    }
     disableVoiceTo.call(this._vimpPlayer, player.id);
+  }
+
+  public get voiceMuted(): boolean {
+    return this._vimpPlayer.voiceMuted === true;
+  }
+
+  public setVoiceMuted(muted: boolean): void {
+    this._vimpPlayer.voiceMuted = muted;
   }
 
   public putIntoVehicle(vehicle: VIMPVehicle, seat = 0): void {

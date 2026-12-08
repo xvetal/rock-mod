@@ -279,14 +279,77 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
     return hashes.some((value) => Number(value) >>> 0 === hash);
   }
 
+  /** Listener ids the script linked with `enableVoiceTo`. */
+  private readonly _voiceScriptTargets = new Set<number>();
+
+  /** Listener ids in proximity range, kept by `RagePlayersManager`. */
+  private _voiceProximityTargets = new Set<number>();
+
+  /** Listener ids actually linked through `mp` voice. */
+  private readonly _voiceLinked = new Set<number>();
+
+  private _voiceMuted = false;
+
   public enableVoiceTo(player: RagePlayer): void {
-    const mpPlayer = mp.players.at(player.id);
-    return this.mpEntity.enableVoiceTo(mpPlayer);
+    this._voiceScriptTargets.add(player.id);
+    this._syncVoiceTo(player.id);
   }
 
   public disableVoiceTo(player: RagePlayer): void {
-    const mpPlayer = mp.players.at(player.id);
-    return this.mpEntity.disableVoiceTo(mpPlayer);
+    this._voiceScriptTargets.delete(player.id);
+    this._syncVoiceTo(player.id);
+  }
+
+  public get voiceMuted(): boolean {
+    return this._voiceMuted;
+  }
+
+  /** RAGE has no server mute: every voice link of the player is dropped while muted. */
+  public setVoiceMuted(muted: boolean): void {
+    if (this._voiceMuted === muted) return;
+    this._voiceMuted = muted;
+    this._syncAllVoice();
+  }
+
+  /** @internal Called by `RagePlayersManager` with the listeners now in proximity range. */
+  public setVoiceProximityTargets(targets: Set<number>): void {
+    const previous = this._voiceProximityTargets;
+    this._voiceProximityTargets = targets;
+    previous.forEach((id) => {
+      if (!targets.has(id)) this._syncVoiceTo(id);
+    });
+    targets.forEach((id) => {
+      if (!previous.has(id)) this._syncVoiceTo(id);
+    });
+  }
+
+  /** @internal A player left: its id may be reused, so every link to it is forgotten. */
+  public forgetVoiceListener(id: number): void {
+    this._voiceScriptTargets.delete(id);
+    this._voiceProximityTargets.delete(id);
+    this._voiceLinked.delete(id);
+  }
+
+  private _syncAllVoice(): void {
+    const ids = new Set<number>([...this._voiceScriptTargets, ...this._voiceProximityTargets, ...this._voiceLinked]);
+    ids.forEach((id) => this._syncVoiceTo(id));
+  }
+
+  private _syncVoiceTo(id: number): void {
+    const wanted = !this._voiceMuted && (this._voiceScriptTargets.has(id) || this._voiceProximityTargets.has(id));
+    if (wanted === this._voiceLinked.has(id)) return;
+    const mpPlayer = mp.players.at(id);
+    if (!mpPlayer || !mp.players.exists(mpPlayer)) {
+      this._voiceLinked.delete(id);
+      return;
+    }
+    if (wanted) {
+      this.mpEntity.enableVoiceTo(mpPlayer);
+      this._voiceLinked.add(id);
+    } else {
+      this.mpEntity.disableVoiceTo(mpPlayer);
+      this._voiceLinked.delete(id);
+    }
   }
 
   public putIntoVehicle(vehicle: RageVehicle, seat?: number): void {

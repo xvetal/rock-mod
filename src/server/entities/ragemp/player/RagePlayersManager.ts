@@ -12,12 +12,18 @@ import { RockMod } from "../../../RockMod";
 import { type RageVehicle } from "../vehicle/RageVehicle";
 import { toSlotLimit } from "../../common/player/toSlotLimit";
 
+const VOICE_PROXIMITY_INTERVAL_MS = 500;
+
 /** Player methods that would reach a game client; a ped player has none. */
 const PED_PLAYER_CLIENT_CALLS = ["_call", "_callProc", "_callFloat", "_callHash", "_invoke", "_setVariable"];
 
 export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implements IPlayersManager {
   /** Player id → ped of players made by `createPedPlayer`. */
   private readonly _pedPlayers = new Map<number, PedMp>();
+
+  private _voiceRange: number | null = null;
+
+  private _voiceTimer: ReturnType<typeof setInterval> | null = null;
 
   public constructor(net: RageNetManager) {
     super({
@@ -126,6 +132,44 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
     return this.getByID(id);
   }
 
+  public setVoiceProximityRange(range: number | null): void {
+    if (range !== null && !(Number.isFinite(range) && range > 0)) {
+      throw new Error(`[rock-mod] Proximity voice range must be a positive number, got ${range}`);
+    }
+    this._voiceRange = range;
+    if (range === null) {
+      if (this._voiceTimer) clearInterval(this._voiceTimer);
+      this._voiceTimer = null;
+      this._syncVoiceProximity();
+      return;
+    }
+    if (!this._voiceTimer) {
+      this._voiceTimer = setInterval(() => this._syncVoiceProximity(), VOICE_PROXIMITY_INTERVAL_MS);
+    }
+    this._syncVoiceProximity();
+  }
+
+  /** Each player is heard by the other real players within range in its dimension. */
+  private _syncVoiceProximity(): void {
+    const range = this._voiceRange;
+    for (const player of this.iterator.all()) {
+      if (this._pedPlayers.has(player.id)) continue;
+      const targets = new Set<number>();
+      if (range !== null) {
+        const speaker = mp.players.at(player.id);
+        if (!speaker) continue;
+        mp.players.forEachInRange(speaker.position, range, speaker.dimension, (listener) => {
+          if (listener.id !== speaker.id && !this._pedPlayers.has(listener.id)) targets.add(listener.id);
+        });
+      }
+      try {
+        player.setVoiceProximityTargets(targets);
+      } catch (error) {
+        console.error(`[rock-mod] Proximity voice sync failed for player ${player.id}:`, error);
+      }
+    }
+  }
+
   public destroyPedPlayer(player: IPlayer): void {
     const id = player.id;
     if (!this._pedPlayers.has(id)) throw new Error(`[rock-mod] Player ${id} was not made by createPedPlayer`);
@@ -183,6 +227,7 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
 
         net.events.emitInternal(ServerInternalEventName.PlayerQuit, player, exitType, reason);
         this.unregisterBaseObject(player);
+        for (const other of this.iterator.all()) other.forgetVoiceListener(player.id);
         net.events.emitInternal(ServerInternalEventName.PlayerDisconnected, player);
       },
       playerDeath: (mpPlayer, reason, killer) => {

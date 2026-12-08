@@ -46,6 +46,10 @@ export class RockSandboxPlayersManager
     return rockSandboxNotImplemented("server", "RockSandboxPlayersManager.destroyPedPlayer");
   }
 
+  public setVoiceProximityRange(range: number | null): void {
+    if (range !== null) rockSandboxNotImplemented("server", "RockSandboxPlayersManager.setVoiceProximityRange");
+  }
+
   public getByName(name: string): RockSandboxPlayer {
     const player = this.findByName(name);
     if (player === null) {

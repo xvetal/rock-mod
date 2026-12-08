@@ -131,8 +131,12 @@ export interface IPlayer extends IEntity {
   removeWeaponComponent(weapon: string | number, component: string | number): boolean;
   /** Sets the health regeneration multiplier (finite, `>= 0`); `false` when not applied. */
   setHealthRecharge(multiplier: number): boolean;
+  /** `player` hears this player's voice at any distance, on top of proximity voice; throws where the platform cannot. */
   enableVoiceTo(player: IPlayer): void;
   disableVoiceTo(player: IPlayer): void;
+  /** Server-side voice block: nobody hears this player, whatever its client sends. */
+  readonly voiceMuted: boolean;
+  setVoiceMuted(muted: boolean): void;
   /** Seats the player; `seat` uses the server-side numbering of `seat`, driver by default. */
   putIntoVehicle(vehicle: IVehicle, seat?: number): void;
   ejectFromVehicle(): void;

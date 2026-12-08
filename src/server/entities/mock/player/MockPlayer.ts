@@ -300,6 +300,16 @@ export class MockPlayer extends MockEntity implements IPlayer {
     throw new Error(`${player.name}: Not implemented: disableVoiceTo`);
   }
 
+  private _voiceMuted = false;
+
+  public get voiceMuted(): boolean {
+    return this._voiceMuted;
+  }
+
+  public setVoiceMuted(muted: boolean): void {
+    this._voiceMuted = muted;
+  }
+
   public putIntoVehicle(vehicle: RageVehicle, seat?: number): void {
     throw new Error(`${this.name}: ${vehicle.id} ${seat} putIntoVehicle`);
   }
