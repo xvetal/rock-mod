@@ -12,7 +12,7 @@ import { type IUtilsManager } from "./utils";
 import { type IManagersFactory } from "./factories/common/IManagersFactory";
 import { type IWorldManager } from "./world";
 import { type IServerCapabilities } from "./capabilities/ICapabilities";
-import { type IServerLifecycle } from "./lifecycle";
+import { type IServerLifecycle, type ServerStoppingHandler } from "./lifecycle";
 
 type MultiplayerType = "RageMP" | "AltV" | "Mock" | "VIMP" | "RockSandbox";
 
@@ -145,6 +145,16 @@ export class RockMod {
    */
   public markReady(): boolean {
     return this._lifecycle.markReady();
+  }
+
+  /**
+   * Runs `handler` when the server stops gracefully, after players are disconnected and
+   * without `rm::playerDisconnected` for them: save online players here. The platform waits for
+   * a returned promise within its own time limit. Returns `false` where the platform has no
+   * graceful stop (currently every platform except RockSandbox); the handler is then never called.
+   */
+  public onStopping(handler: ServerStoppingHandler): boolean {
+    return this._lifecycle.onStopping(handler);
   }
 
   protected constructor(managersFactory: IManagersFactory) {

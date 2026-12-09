@@ -73,6 +73,10 @@ export class RockSandboxManagersFactory implements IManagersFactory {
   }
 
   public createLifecycle(): IServerLifecycle {
-    return createServerLifecycle(() => getRockSandbox().markReady());
+    return createServerLifecycle(
+      () => getRockSandbox().markReady(),
+      // RockSandbox awaits the promise each `serverStopping` handler returns.
+      (handler) => getRockSandbox().on("serverStopping", handler),
+    );
   }
 }

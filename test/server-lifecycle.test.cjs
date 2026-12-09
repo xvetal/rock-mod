@@ -44,8 +44,33 @@ test("a thrown readiness signal can be retried without signalling twice during r
   assert.equal(lifecycle.markReady(), false);
   assert.equal(calls, 2);
 });
+test("a platform without a graceful stop refuses stopping handlers", () => {
+  const lifecycle = createServerLifecycle();
+  assert.equal(
+    lifecycle.onStopping(() => {}),
+    false,
+  );
+});
+
+test("stopping handlers are passed to the platform unchanged", () => {
+  const subscribed = [];
+  const lifecycle = createServerLifecycle(
+    () => true,
+    (handler) => subscribed.push(handler),
+  );
+  const first = async () => {};
+  const second = () => {};
+  assert.equal(lifecycle.onStopping(first), true);
+  assert.equal(lifecycle.onStopping(second), true);
+  assert.deepEqual(subscribed, [first, second]);
+});
+
 test("the public Mock server is ready only when the application signals it", async () => {
   const server = await RockMod.create({ multiplayer: "Mock" });
   assert.equal(server.markReady(), true);
   assert.equal(server.markReady(), false);
+  assert.equal(
+    server.onStopping(() => {}),
+    false,
+  );
 });
