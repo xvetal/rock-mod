@@ -381,6 +381,14 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     this._vimpPlayer.voiceMuted = muted;
   }
 
+  public get voiceDeafened(): boolean {
+    return this._vimpPlayer.voiceDeafened === true;
+  }
+
+  public setVoiceDeafened(deafened: boolean): void {
+    this._vimpPlayer.voiceDeafened = deafened;
+  }
+
   public putIntoVehicle(vehicle: VIMPVehicle, seat = 0): void {
     this._vimpPlayer.putIntoVehicle(vehicle.id, toVimpSeat(seat));
   }

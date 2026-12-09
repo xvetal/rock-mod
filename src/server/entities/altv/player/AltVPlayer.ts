@@ -283,6 +283,14 @@ export class AltVPlayer extends AltVEntity<Player> implements IPlayer {
     throw new Error(`Not implemented (setVoiceMuted: ${this.id})`);
   }
 
+  public get voiceDeafened(): boolean {
+    return false;
+  }
+
+  public setVoiceDeafened(_deafened: boolean): void {
+    throw new Error(`Not implemented (setVoiceDeafened: ${this.id})`);
+  }
+
   public putIntoVehicle(vehicle: AltVVehicle, seat?: number): void {
     const mpVehicle = Vehicle.getByID(vehicle.id);
 

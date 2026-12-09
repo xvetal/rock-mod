@@ -310,6 +310,16 @@ export class MockPlayer extends MockEntity implements IPlayer {
     this._voiceMuted = muted;
   }
 
+  private _voiceDeafened = false;
+
+  public get voiceDeafened(): boolean {
+    return this._voiceDeafened;
+  }
+
+  public setVoiceDeafened(deafened: boolean): void {
+    this._voiceDeafened = deafened;
+  }
+
   public putIntoVehicle(vehicle: RageVehicle, seat?: number): void {
     throw new Error(`${this.name}: ${vehicle.id} ${seat} putIntoVehicle`);
   }

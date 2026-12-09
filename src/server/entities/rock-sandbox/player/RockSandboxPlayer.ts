@@ -313,6 +313,14 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
     return rockSandboxNotImplemented("server", "RockSandboxPlayer.setVoiceMuted");
   }
 
+  public get voiceDeafened(): boolean {
+    return false;
+  }
+
+  public setVoiceDeafened(_deafened: boolean): void {
+    return rockSandboxNotImplemented("server", "RockSandboxPlayer.setVoiceDeafened");
+  }
+
   public putIntoVehicle(_vehicle: IVehicle, _seat?: number): void {
     return rockSandboxNotImplemented("server", "RockSandboxPlayer.putIntoVehicle");
   }

@@ -290,6 +290,9 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
 
   private _voiceMuted = false;
 
+  /** Ids of players that hear nobody: no speaker links its voice to them. */
+  private static readonly _voiceDeafened = new Set<number>();
+
   public enableVoiceTo(player: RagePlayer): void {
     this._voiceScriptTargets.add(player.id);
     this._syncVoiceTo(player.id);
@@ -311,6 +314,20 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
     this._syncAllVoice();
   }
 
+  public get voiceDeafened(): boolean {
+    return RagePlayer._voiceDeafened.has(this.id);
+  }
+
+  /** RAGE has no server deafness: every link where this player listens is dropped while deafened. */
+  public setVoiceDeafened(deafened: boolean): void {
+    if (deafened === RagePlayer._voiceDeafened.has(this.id)) return;
+    if (deafened) RagePlayer._voiceDeafened.add(this.id);
+    else RagePlayer._voiceDeafened.delete(this.id);
+    for (const speaker of RockMod.instance.players.iterator.all()) {
+      if (speaker !== this && speaker instanceof RagePlayer) speaker._syncVoiceTo(this.id);
+    }
+  }
+
   /** @internal Called by `RagePlayersManager` with the listeners now in proximity range. */
   public setVoiceProximityTargets(targets: Set<number>): void {
     const previous = this._voiceProximityTargets;
@@ -328,6 +345,7 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
     this._voiceScriptTargets.delete(id);
     this._voiceProximityTargets.delete(id);
     this._voiceLinked.delete(id);
+    RagePlayer._voiceDeafened.delete(id);
   }
 
   private _syncAllVoice(): void {
@@ -336,7 +354,10 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
   }
 
   private _syncVoiceTo(id: number): void {
-    const wanted = !this._voiceMuted && (this._voiceScriptTargets.has(id) || this._voiceProximityTargets.has(id));
+    const wanted =
+      !this._voiceMuted &&
+      !RagePlayer._voiceDeafened.has(id) &&
+      (this._voiceScriptTargets.has(id) || this._voiceProximityTargets.has(id));
     if (wanted === this._voiceLinked.has(id)) return;
     const mpPlayer = mp.players.at(id);
     if (!mpPlayer || !mp.players.exists(mpPlayer)) {

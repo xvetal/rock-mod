@@ -137,6 +137,9 @@ export interface IPlayer extends IEntity {
   /** Server-side voice block: nobody hears this player, whatever its client sends. */
   readonly voiceMuted: boolean;
   setVoiceMuted(muted: boolean): void;
+  /** Server-side deafness: this player hears nobody, proximity and `enableVoiceTo` links alike. */
+  readonly voiceDeafened: boolean;
+  setVoiceDeafened(deafened: boolean): void;
   /** Seats the player; `seat` uses the server-side numbering of `seat`, driver by default. */
   putIntoVehicle(vehicle: IVehicle, seat?: number): void;
   ejectFromVehicle(): void;
