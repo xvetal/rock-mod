@@ -240,6 +240,7 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
         } finally {
           this.unregisterBaseObject(player);
           for (const other of this.iterator.all()) other.forgetVoiceListener(player.id);
+          player.forgetVoiceListener(player.id);
           net.events.emitInternal(ServerInternalEventName.PlayerDisconnected, player);
         }
       },
