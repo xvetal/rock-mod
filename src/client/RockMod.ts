@@ -16,6 +16,9 @@ import { type IConsoleManager } from "@RockMod/client/console";
 import { type IClientCapabilities } from "./capabilities/ICapabilities";
 import { resolveRuntimePlatform } from "@shared/internal/runtimePlatform";
 import { type IUiPageBridge, UiPageBridge } from "./game/common/browser/UiPageBridge";
+import { getSyncSupport, logSyncSupport } from "@shared/sync/support";
+import { AttachmentsApplier } from "./sync/AttachmentsApplier";
+import { ClientSyncManager, type IClientSyncManager } from "./sync/ClientSyncManager";
 
 type MultiplayerType = "RageMP" | "AltV" | "Mock" | "VIMP" | "RockSandbox";
 
@@ -32,9 +35,11 @@ export class RockMod {
       throw new Error("RockMod already created");
     }
 
-    const managersFactory = await this._initManagersFactory(options);
+    const multiplayer = resolveRuntimePlatform("client", options.multiplayer);
+    const managersFactory = await this._initManagersFactory(multiplayer);
 
-    this._instance = new RockMod(managersFactory);
+    this._instance = new RockMod(managersFactory, multiplayer);
+    logSyncSupport("client", multiplayer);
 
     return this._instance;
   }
@@ -47,9 +52,7 @@ export class RockMod {
     return this._instance;
   }
 
-  private static async _initManagersFactory(options: RockModOptions): Promise<IManagersFactory> {
-    const multiplayer = resolveRuntimePlatform("client", options.multiplayer);
-
+  private static async _initManagersFactory(multiplayer: MultiplayerType): Promise<IManagersFactory> {
     switch (multiplayer) {
       case "RageMP": {
         const { RageManagersFactory } = await import("./factories/ragemp/RageManagersFactory");
@@ -97,6 +100,8 @@ export class RockMod {
   private readonly _capabilities: IClientCapabilities;
 
   private _uiPage?: IUiPageBridge;
+
+  private readonly _sync: IClientSyncManager;
 
   public get net(): INetManager {
     return this._net;
@@ -152,12 +157,17 @@ export class RockMod {
     return this._uiPage;
   }
 
+  /** Things rock-mod keeps in sync itself, with the support table of the platform. */
+  public get sync(): IClientSyncManager {
+    return this._sync;
+  }
+
   /** What the platform supports; check it instead of the platform name. */
   public get capabilities(): IClientCapabilities {
     return this._capabilities;
   }
 
-  protected constructor(managersFactory: IManagersFactory) {
+  protected constructor(managersFactory: IManagersFactory, multiplayer: MultiplayerType) {
     this._net = managersFactory.createNetManager();
     this._blips = managersFactory.createBlipsManager();
     this._colshapes = managersFactory.createColshapesManager();
@@ -195,5 +205,14 @@ export class RockMod {
       weapon: managersFactory.createWeaponManager(),
       object: managersFactory.createGameObjectManager(),
     };
+
+    this._sync = new ClientSyncManager(multiplayer, this._createAttachmentsApplier(multiplayer));
+  }
+
+  private _createAttachmentsApplier(multiplayer: MultiplayerType): AttachmentsApplier | null {
+    if (getSyncSupport("attachments", multiplayer, "player").mode !== "fallback") return null;
+    const applier = new AttachmentsApplier(this._net, this._players, this._objects, this._game.streaming);
+    applier.register();
+    return applier;
   }
 }

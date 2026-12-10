@@ -34,3 +34,12 @@ export {
 export * from "./game";
 export * from "./console";
 export { type RuntimeEntityPoolName as RockModRuntimeEntityPoolName } from "../shared/internal/runtimeEntityPool";
+export { type IClientSyncManager as IRockModClientSyncManager } from "./sync/ClientSyncManager";
+export { type IClientAttachmentsSync as IRockModClientAttachmentsSync } from "./sync/ClientSyncManager";
+export {
+  type ISyncSupportEntry as IRockModSyncSupportEntry,
+  type SyncEntityKind as RockModSyncEntityKind,
+  type SyncFeature as RockModSyncFeature,
+  type SyncMode as RockModSyncMode,
+  type SyncPlatform as RockModSyncPlatform,
+} from "../shared/sync/support";
