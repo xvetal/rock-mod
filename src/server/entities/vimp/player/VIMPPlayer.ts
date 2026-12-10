@@ -12,13 +12,30 @@ import { type IClientRPCList } from "../../../../shared/net/common/rpc/types";
 import { type IVector3D, Vector3D } from "../../../../shared/common/utils/math/Vectors";
 import { MathClamp } from "../../../../shared/common/utils/math/Math";
 import { RockMod } from "../../../RockMod";
-import type { Player as VimpPlayer } from "@vimp-mp/types/server";
+import type { Player as VimpPlayer, PlayerAppearanceChange } from "@vimp-mp/types/server";
 
 const notImplemented = (name: string): never => {
   throw new Error(`Not implemented yet: ${name}`);
 };
 
 const WEAPON_UNARMED = 0xa2719263;
+
+const FREEMODE_MALE = "mp_m_freemode_01";
+const FREEMODE_FEMALE = "mp_f_freemode_01";
+
+let appearanceWarned = false;
+
+// Older runtimes keep no server appearance: setters become no-ops there instead of throwing.
+const hasAppearance = (): boolean => {
+  if (vimp.supportsPlayerAppearance === true) return true;
+  if (!appearanceWarned) {
+    appearanceWarned = true;
+    console.warn(
+      "[rock-mod] VIMP: no vimp.supportsPlayerAppearance on this server; player appearance setters do nothing",
+    );
+  }
+  return false;
+};
 
 const toHash = (value: string | number): number =>
   typeof value === "number" ? value : RockMod.instance.utils.hash(value);
@@ -190,8 +207,10 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     return this._vimpPlayer;
   }
 
+  /** -1 when not set or on runtimes without server appearance. */
   public get eyeColor(): number {
-    return notImplemented("VIMPPlayer.eyeColor");
+    const { eyeColor } = this._vimpPlayer;
+    return typeof eyeColor === "number" ? eyeColor : -1;
   }
 
   public get streamedPlayers(): VIMPPlayer[] {
@@ -216,8 +235,7 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
   }
 
   public override setModel(value: string): void {
-    // VIMP runtime accepts a string and JOAATs server-side via op_set_player_model.
-    this._vimpPlayer.model = value as unknown as number;
+    this._vimpPlayer.model = value;
   }
 
   public override setRotation(value: IVector3D): void {
@@ -397,34 +415,70 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     this._vimpPlayer.removeFromVehicle();
   }
 
-  public setCustomization(_data: ICustomization): void {
-    notImplemented("VIMPPlayer.setCustomization");
+  /** As on RAGE: switches to the freemode model of `gender` (true = male) unless already on it. */
+  public setCustomization(data: ICustomization): void {
+    if (!hasAppearance()) return;
+    const faceFeatures: Record<number, number> = {};
+    data.faceFeatures.forEach((scale, index) => {
+      faceFeatures[index] = scale;
+    });
+    const change: PlayerAppearanceChange = {
+      headBlend: {
+        shapeFirst: data.shapeFirst,
+        shapeSecond: data.shapeSecond,
+        shapeThird: data.shapeThird,
+        skinFirst: data.skinFirst,
+        skinSecond: data.skinSecond,
+        skinThird: data.skinThird,
+        shapeMix: data.shapeMix,
+        skinMix: data.skinMix,
+        thirdMix: data.thirdMix,
+      },
+      faceFeatures,
+      eyeColor: data.eyeColor,
+      hairColor: { color: data.hairColor, highlight: data.highlightColor },
+    };
+    const model = RockMod.instance.utils.hash(data.gender ? FREEMODE_MALE : FREEMODE_FEMALE) >>> 0;
+    const applied =
+      this._vimpPlayer.model >>> 0 === model
+        ? this._vimpPlayer.setAppearance(change)
+        : this._vimpPlayer.setModel(model, change);
+    this._warnRefused("setCustomization", applied);
   }
 
   public setHeadOverlay(
-    _overlayID: number,
-    _index: number,
-    _opacity: number,
-    _firstColor: number,
-    _secondColor: number,
+    overlayID: number,
+    index: number,
+    opacity: number,
+    firstColor: number,
+    secondColor: number,
   ): void {
-    notImplemented("VIMPPlayer.setHeadOverlay");
+    if (!hasAppearance()) return;
+    this._warnRefused(
+      "setHeadOverlay",
+      this._vimpPlayer.setHeadOverlay(overlayID, index, opacity, firstColor, secondColor),
+    );
   }
 
-  public setEyeColor(_colorID: number): void {
-    notImplemented("VIMPPlayer.setEyeColor");
+  public setEyeColor(colorID: number): void {
+    if (!hasAppearance()) return;
+    this._vimpPlayer.eyeColor = colorID;
   }
 
-  public setProp(_propID: number, _drawableID: number, _textureID: number): void {
-    notImplemented("VIMPPlayer.setProp");
+  /** `drawableID` -1 takes the prop off. */
+  public setProp(propID: number, drawableID: number, textureID: number): void {
+    if (!hasAppearance()) return;
+    this._warnRefused("setProp", this._vimpPlayer.setProp(propID, drawableID, textureID));
   }
 
-  public setClothes(_componentID: number, _drawableID: number, _textureID: number, _paletteID: number): void {
-    notImplemented("VIMPPlayer.setClothes");
+  public setClothes(componentID: number, drawableID: number, textureID: number, paletteID: number): void {
+    if (!hasAppearance()) return;
+    this._warnRefused("setClothes", this._vimpPlayer.setClothes(componentID, drawableID, textureID, paletteID));
   }
 
-  public setHairColor(_colorID: number, _highlightColorID: number): void {
-    notImplemented("VIMPPlayer.setHairColor");
+  public setHairColor(colorID: number, highlightColorID: number): void {
+    if (!hasAppearance()) return;
+    this._warnRefused("setHairColor", this._vimpPlayer.setHairColor(colorID, highlightColorID));
   }
 
   public kick(reason?: string): void {
@@ -441,6 +495,11 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
 
   public removeFromVehicle(): void {
     this._vimpPlayer.removeFromVehicle();
+  }
+
+  private _warnRefused(method: string, applied: boolean): void {
+    if (!applied)
+      console.warn(`[rock-mod] VIMPPlayer.${method} refused for player ${this.id}; reason in the VIMP server log`);
   }
 
   // The default state carries no key, so a player without overrides sends no meta at all.
