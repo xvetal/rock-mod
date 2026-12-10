@@ -35,7 +35,7 @@ export const SYNC_SUPPORT: SyncSupportTable = {
       player: {
         mode: "fallback",
         reason: "stream meta and the rock-mod client applier; server attachTo is not wrapped yet",
-        verified: "code",
+        verified: "game",
       },
       ped: NO_PED_ATTACHMENTS,
     },

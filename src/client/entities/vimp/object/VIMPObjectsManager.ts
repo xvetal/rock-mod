@@ -76,6 +76,8 @@ export class VIMPObjectsManager implements IObjectsManager {
     const player = this._localPlayerState();
     if (player && this._shouldStream(object, player, STREAM_IN_DISTANCE)) {
       if (!object.spawn()) {
+        // A failed create leaves no wrapper behind, or the streamer would spawn it later as an object nobody owns.
+        object.destroy();
         throw new Error(`VIMPObjectsManager.create: vimp.objects.create failed for model "${options.model}"`);
       }
       this._events.emitInternal(ClientInternalEventName.EntityStreamIn, object);

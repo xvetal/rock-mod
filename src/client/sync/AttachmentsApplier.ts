@@ -17,17 +17,52 @@ const ATTACH_MAX_ATTEMPTS = 300;
 /** Frames between checks that attached objects still follow their player (dimension, ped re-creation). */
 const CHECK_INTERVAL_FRAMES = 30;
 
+/** Delay before an item whose model is still loading is tried again. */
+const MODEL_LOAD_POLL_MS = 250;
+
+/** How long a model may load before the wait counts as a failure. */
+const MODEL_LOAD_TIMEOUT_MS = 10000;
+
+/** Retry delays after a failure: doubled on each failure in a row up to the maximum. */
+const RETRY_MIN_MS = 2000;
+
+const RETRY_MAX_MS = 30000;
+
 interface IAttachedObject {
   readonly data: IAttachmentData;
   readonly object: IObject;
   readonly parentHandle: number;
   readonly dimension: number;
+  retryDelay: number;
   attempts: number;
+}
+
+/** An item without an object yet: waiting for its model or for a retry after a failure. */
+interface IAttachmentRetry {
+  readonly data: IAttachmentData;
+  readonly at: number;
+  readonly delay: number;
+  readonly loadingSince: number | null;
 }
 
 interface IPlayerObjects {
   player: IPlayer;
   readonly objects: Map<string, IAttachedObject>;
+  readonly retries: Map<string, IAttachmentRetry>;
+}
+
+/** GTA model name hash (Jenkins one-at-a-time over the lower-cased name), unsigned. */
+function modelHash(model: string): number {
+  const text = model.toLowerCase();
+  let hash = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    hash = (hash + text.charCodeAt(index)) >>> 0;
+    hash = (hash + (hash << 10)) >>> 0;
+    hash = (hash ^ (hash >>> 6)) >>> 0;
+  }
+  hash = (hash + (hash << 3)) >>> 0;
+  hash = (hash ^ (hash >>> 11)) >>> 0;
+  return (hash + (hash << 15)) >>> 0;
 }
 
 /** Shows the attachments fallback: one client-created object per item, attached to the player's bone. */
@@ -99,7 +134,7 @@ export class AttachmentsApplier {
 
     let entry = this._players.get(player.id);
     if (!entry) {
-      entry = { player, objects: new Map() };
+      entry = { player, objects: new Map(), retries: new Map() };
       this._players.set(player.id, entry);
     }
     entry.player = player;
@@ -111,14 +146,59 @@ export class AttachmentsApplier {
       this._destroy(attached);
       entry.objects.delete(key);
     }
+    for (const [key, retry] of entry.retries) {
+      const next = wanted.get(key);
+      if (!next || !sameAttachment(next, retry.data)) entry.retries.delete(key);
+    }
     for (const item of read.items) {
-      if (!entry.objects.has(item.key)) this._create(entry, item);
+      if (entry.objects.has(item.key) || entry.retries.has(item.key)) continue;
+      this._create(entry, item, 0, null);
     }
   }
 
-  private _create(entry: IPlayerObjects, data: IAttachmentData): void {
+  /** Creates the item's object; any failure leaves no object behind and schedules a retry instead. */
+  private _create(entry: IPlayerObjects, data: IAttachmentData, retryDelay: number, loadingSince: number | null): void {
+    entry.retries.delete(data.key);
+    try {
+      this._createObject(entry, data, retryDelay, loadingSince);
+    } catch (error) {
+      this._scheduleRetry(entry, data, retryDelay, "create", `creation failed: ${String(error)}`);
+    }
+  }
+
+  private _createObject(
+    entry: IPlayerObjects,
+    data: IAttachmentData,
+    retryDelay: number,
+    loadingSince: number | null,
+  ): void {
     const model = this._resolveModel(data);
-    if (model === null) return;
+    if (model === null) {
+      this._scheduleRetry(entry, data, retryDelay, "model", `model ${data.model} is not in the game`);
+      return;
+    }
+    const hash = modelHash(model);
+    if (!this._streaming.hasModelLoaded(hash)) {
+      this._streaming.requestModel(hash);
+      const since = loadingSince === null ? Date.now() : loadingSince;
+      if (Date.now() - since < MODEL_LOAD_TIMEOUT_MS) {
+        entry.retries.set(data.key, {
+          data,
+          at: Date.now() + MODEL_LOAD_POLL_MS,
+          delay: retryDelay,
+          loadingSince: since,
+        });
+        return;
+      }
+      this._scheduleRetry(
+        entry,
+        data,
+        retryDelay,
+        "load",
+        `model ${model} did not load in ${MODEL_LOAD_TIMEOUT_MS} ms`,
+      );
+      return;
+    }
     const player = entry.player;
     let object: IObject;
     try {
@@ -130,7 +210,7 @@ export class AttachmentsApplier {
         alpha: 255,
       });
     } catch (error) {
-      this._warnOnce(`create:${model}`, `attachment model ${model} could not be created: ${String(error)}`);
+      this._scheduleRetry(entry, data, retryDelay, "create", `model ${model} could not be created: ${String(error)}`);
       return;
     }
     const attached: IAttachedObject = {
@@ -138,6 +218,7 @@ export class AttachmentsApplier {
       object,
       parentHandle: player.handle,
       dimension: player.dimension,
+      retryDelay,
       attempts: 0,
     };
     entry.objects.set(data.key, attached);
@@ -150,14 +231,34 @@ export class AttachmentsApplier {
     if (data.fallbackModel !== undefined && this._streaming.isModelInCdimage(data.fallbackModel)) {
       return data.fallbackModel;
     }
-    this._warnOnce(
-      `model:${data.model}`,
-      `attachment model ${data.model} is not in the game, item ${data.key} skipped`,
-    );
     return null;
   }
 
+  /** Tries the item again later, each failure in a row doubling the delay; logged once per model and failure kind. */
+  private _scheduleRetry(
+    entry: IPlayerObjects,
+    data: IAttachmentData,
+    previousDelay: number,
+    kind: string,
+    reason: string,
+  ): void {
+    const delay = previousDelay <= 0 ? RETRY_MIN_MS : Math.min(previousDelay * 2, RETRY_MAX_MS);
+    entry.retries.set(data.key, { data, at: Date.now() + delay, delay, loadingSince: null });
+    this._warnOnce(
+      `${kind}:${data.model}`,
+      `attachment ${data.key} of player ${entry.player.id}: ${reason}; retrying every ${RETRY_MIN_MS}-${RETRY_MAX_MS} ms`,
+    );
+  }
+
   private _tryAttach(attached: IAttachedObject, entry: IPlayerObjects): void {
+    try {
+      this._attachStep(attached, entry);
+    } catch (error) {
+      this._giveUp(attached, entry, "attach", `attach failed: ${String(error)}`);
+    }
+  }
+
+  private _attachStep(attached: IAttachedObject, entry: IPlayerObjects): void {
     const { object, data } = attached;
     if (!object.isExists || !entry.player.isExists) {
       this._pending.delete(attached);
@@ -165,11 +266,7 @@ export class AttachmentsApplier {
     }
     attached.attempts += 1;
     if (attached.attempts > ATTACH_MAX_ATTEMPTS) {
-      this._pending.delete(attached);
-      this._warnOnce(
-        `attach:${data.model}:${data.bone}`,
-        `attachment ${data.model} did not attach to bone ${data.bone}`,
-      );
+      this._giveUp(attached, entry, "bone", `did not attach to bone ${data.bone} in ${ATTACH_MAX_ATTEMPTS} frames`);
       return;
     }
     object.attachTo(
@@ -187,7 +284,16 @@ export class AttachmentsApplier {
       2,
       true,
     );
-    if (object.isAttachedTo(attached.parentHandle)) this._pending.delete(attached);
+    if (!object.isAttachedTo(attached.parentHandle)) return;
+    this._pending.delete(attached);
+    attached.retryDelay = 0;
+  }
+
+  /** Drops an object that would not attach, so it does not hang in the world, and retries the item later. */
+  private _giveUp(attached: IAttachedObject, entry: IPlayerObjects, kind: string, reason: string): void {
+    this._destroy(attached);
+    if (entry.objects.get(attached.data.key) === attached) entry.objects.delete(attached.data.key);
+    this._scheduleRetry(entry, attached.data, attached.retryDelay, kind, reason);
   }
 
   private _onRender(): void {
@@ -200,8 +306,12 @@ export class AttachmentsApplier {
     if (this._players.size > 0) this._check();
   }
 
-  /** The game drops an attached object with its parent's ped or dimension; such objects are created again. */
+  /**
+   * The game drops an attached object with its parent's ped or dimension, and RAGE streams a client object out
+   * by its own position; such objects are created again. An object that came loose is attached again.
+   */
   private _check(): void {
+    const now = Date.now();
     for (const [playerId, entry] of [...this._players]) {
       const player = entry.player;
       if (!player.isExists || !player.handle) {
@@ -209,15 +319,37 @@ export class AttachmentsApplier {
         continue;
       }
       for (const [key, attached] of [...entry.objects]) {
-        const moved =
-          !attached.object.isExists ||
-          attached.dimension !== player.dimension ||
-          attached.parentHandle !== player.handle;
-        if (!moved) continue;
-        this._destroy(attached);
-        entry.objects.delete(key);
-        this._create(entry, attached.data);
+        try {
+          this._checkObject(entry, key, attached);
+        } catch (error) {
+          this._giveUp(attached, entry, "check", `check failed: ${String(error)}`);
+        }
       }
+      for (const retry of [...entry.retries.values()]) {
+        if (retry.at > now || entry.objects.has(retry.data.key)) continue;
+        this._create(entry, retry.data, retry.delay, retry.loadingSince);
+      }
+    }
+  }
+
+  private _checkObject(entry: IPlayerObjects, key: string, attached: IAttachedObject): void {
+    const player = entry.player;
+    const { object } = attached;
+    const pending = this._pending.has(attached);
+    const lost =
+      !object.isExists ||
+      (!pending && !object.handle) ||
+      attached.dimension !== player.dimension ||
+      attached.parentHandle !== player.handle;
+    if (lost) {
+      this._destroy(attached);
+      entry.objects.delete(key);
+      this._create(entry, attached.data, 0, null);
+      return;
+    }
+    if (!pending && !object.isAttachedTo(attached.parentHandle)) {
+      attached.attempts = 0;
+      this._pending.set(attached, entry);
     }
   }
 
