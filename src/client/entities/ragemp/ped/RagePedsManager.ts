@@ -23,9 +23,11 @@ export class RagePedsManager extends RageEntitiesManager<RagePed> implements IPe
     );
     mpEntity.isExists = (): boolean => mp.peds.exists(mpEntity);
 
-    const ped = new RagePed({ mpEntity });
+    // A pool sync can adopt the new entity before this call returns; reuse that wrapper.
+    const existing = this.findByID(mpEntity.id);
+    const ped = existing?.isSameEntity(mpEntity) ? existing : new RagePed({ mpEntity });
     ped.adoptDimension(dimension);
-    this.registerBaseObject(ped);
+    if (ped !== existing) this.registerBaseObject(ped);
 
     return ped;
   }
