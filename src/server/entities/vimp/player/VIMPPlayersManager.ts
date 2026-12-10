@@ -7,7 +7,7 @@ import { fromVimpSeat } from "../vehicle/VIMPSeat";
 import { type VIMPNetManager } from "../../../net/vimp/VIMPNetManager";
 import { ServerInternalEventName } from "../../../net/common/events/types";
 import { RockMod } from "../../../RockMod";
-import type { PlayerDeath, PlayerDeathCause, PlayerDisconnectInfo } from "@vimp-mp/types/server";
+import type { PlayerDeath, PlayerDeathCause, PlayerDisconnectInfo, VoiceProximityRange } from "@vimp-mp/types/server";
 import { detectVIMPCombatCapabilities } from "./VIMPCombatApi";
 import { toSlotLimit } from "../../common/player/toSlotLimit";
 
@@ -68,6 +68,10 @@ export class VIMPPlayersManager extends VIMPEntitiesManager<VIMPPlayer> implemen
 
   private _configMaxPlayers?: number | null;
 
+  private _configVoiceRange: VoiceProximityRange | null = null;
+
+  private _voiceRangeWarned = false;
+
   /** `vimp.players.maxPlayers` when the server exposes it, otherwise `max_players` of the server's config.json. */
   public get maxPlayers(): number | null {
     const players = vimp.players;
@@ -90,8 +94,35 @@ export class VIMPPlayersManager extends VIMPEntitiesManager<VIMPPlayer> implemen
     throw new Error("[rock-mod] VIMP: a ped cannot join as a player (no script player bots, no dynamic peds)");
   }
 
-  /** The VIMP server routes proximity voice itself by `max_distance` from its config. */
-  public setVoiceProximityRange(_range: number | null): void {}
+  /**
+   * The VIMP server routes and fades proximity voice itself; this moves its range.
+   * `null` puts back the range from the server config.
+   */
+  public setVoiceProximityRange(range: number | null): void {
+    if (range !== null && !(Number.isFinite(range) && range > 0)) {
+      throw new Error(`[rock-mod] Proximity voice range must be a positive number, got ${range}`);
+    }
+    if (vimp.supportsVoiceProximityRange !== true) {
+      if (!this._voiceRangeWarned) {
+        this._voiceRangeWarned = true;
+        console.warn(
+          "[rock-mod] VIMP: no vimp.supportsVoiceProximityRange on this server; proximity voice keeps the range from the server config",
+        );
+      }
+      return;
+    }
+    if (!this._configVoiceRange) this._configVoiceRange = vimp.voice.getProximityRange();
+    const config = this._configVoiceRange;
+    const maxDistance = range ?? config.maxDistance;
+    // Keeps the config's fade start, scaled down when it would not fit under the new range.
+    const fullVolumeDistance =
+      config.fullVolumeDistance < maxDistance
+        ? config.fullVolumeDistance
+        : maxDistance * (config.fullVolumeDistance / config.maxDistance);
+    if (!vimp.voice.setProximityRange(maxDistance, fullVolumeDistance)) {
+      console.warn(`[rock-mod] VIMP: proximity voice range ${maxDistance} refused; reason in the VIMP server log`);
+    }
+  }
 
   public getByName(name: string): VIMPPlayer {
     const player = this.findByName(name);
