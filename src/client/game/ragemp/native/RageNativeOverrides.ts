@@ -42,6 +42,23 @@ function readRoadNode(raw: unknown): [boolean, number[], number] | null {
   return [true, [point.x, point.y, point.z], heading];
 }
 
+/** Vector answer of the first wrapper that exists, as the VIMP tuple `[x, y, z]`; zeros when none answers. */
+function vectorTuple(args: unknown[], ...candidates: ([object, Wrapper] | undefined)[]): [number, number, number] {
+  for (const found of candidates) {
+    if (!found) continue;
+    const point = toVector(found[1].apply(found[0], args));
+    if (point) return [point.x, point.y, point.z];
+  }
+  return [0, 0, 0];
+}
+
+/** The `mp.cameras.gameplay` method as a wrapper; undefined when this RageMP build lacks it. */
+function gameplayCamera(method: string): [object, Wrapper] | undefined {
+  const camera = (mp as unknown as { cameras?: { gameplay?: Record<string, unknown> } }).cameras?.gameplay;
+  const fn = camera?.[method];
+  return camera && typeof fn === "function" ? [camera, fn as Wrapper] : undefined;
+}
+
 /** Calls the wrapper, or the plain invoke when the wrapper is missing. */
 function viaWrapper(ns: string, method: string): Override {
   return (args, invoke) => {
@@ -61,6 +78,16 @@ export const RAGE_NATIVE_OVERRIDES: Readonly<Record<string, Override>> = {
     const found = wrapper("entity", "getCoords");
     const point = found ? toVector(found[1].apply(found[0], args)) : undefined;
     return point ? [point.x, point.y, point.z] : [0, 0, 0];
+  },
+  // GET_GAMEPLAY_CAM_COORD: invoke returns no vector.
+  "0x14d6f5678d8f1b37": (args) => vectorTuple(args, wrapper("cam", "getGameplayCamCoord"), gameplayCamera("getCoord")),
+  // GET_GAMEPLAY_CAM_ROT: invoke returns no vector.
+  "0x837765a25378f0bb": (args) => vectorTuple(args, wrapper("cam", "getGameplayCamRot"), gameplayCamera("getRot")),
+  // GET_SCREEN_RESOLUTION: two output pointers.
+  "0x888d57e407e63624": () => {
+    const found = wrapper("graphics", "getScreenResolution");
+    const size = found ? toVector(found[1].call(found[0])) : undefined;
+    return size ? [size.x, size.y] : [0, 0];
   },
   // GET_CLOSEST_VEHICLE_NODE_WITH_HEADING: two output pointers.
   "0xff071fb798b803b0": (args) => {
