@@ -27,6 +27,19 @@ type VimpVehicleWithNumberPlate = VimpVehicle & {
 
 const NEON_ALL_SIDES = 0x0f;
 
+/** GTA `eExplosionTag` EXP_TAG_CAR. */
+const EXPLOSION_CAR = 7;
+
+let explosionWarned = false;
+
+function warnNoExplosion(): void {
+  if (explosionWarned) return;
+  explosionWarned = true;
+  console.warn(
+    "[rock-mod] VIMP: no vimp.supportsWorldEffects on this server; vehicle.explode only wrecks the vehicle without a blast",
+  );
+}
+
 /** A tuning index the platform keeps; negative means the model's own value. */
 function tuningIndex(value: number): number {
   const index = Math.trunc(value);
@@ -329,6 +342,18 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
     this._vimpVehicle.bodyHealth = 0;
     this._vimpVehicle.engineHealth = -4000;
     this.setEngineOn(false);
+    if (vimp.supportsWorldEffects !== true) {
+      warnNoExplosion();
+      return;
+    }
+    const p = this._vimpVehicle.position;
+    const shown = vimp.world.createExplosion({ x: p.x, y: p.y, z: p.z }, EXPLOSION_CAR, {
+      dimension: this._vimpVehicle.dimension,
+    });
+    if (!shown)
+      console.warn(
+        `[rock-mod] VIMPVehicle.explode: explosion refused for vehicle ${this.id}; reason in the VIMP server log`,
+      );
   }
 
   public repair(): void {
