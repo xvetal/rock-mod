@@ -11,6 +11,8 @@ export abstract class RageWorldObject<T extends EntityMp>
 {
   private _logicalDimension: number | null = null;
 
+  private _dimensionReadOnly = false;
+
   public get position(): Vector3D {
     const { x, y, z } = this.mpEntity.position;
 
@@ -46,11 +48,18 @@ export abstract class RageWorldObject<T extends EntityMp>
   }
 
   public reapplyDimension(): void {
-    if (this._logicalDimension === null) return;
-    this.mpEntity.dimension =
+    if (this._logicalDimension === null || this._dimensionReadOnly) return;
+    const physical =
       (this.mpEntity.type as string) === "ped"
         ? rageClientDimensions.toPhysicalForPed(this._logicalDimension)
         : rageClientDimensions.toPhysical(this._logicalDimension);
+    try {
+      this.mpEntity.dimension = physical;
+    } catch (error) {
+      // RAGE keeps the dimension of server-streamed entities read-only; the server owns it.
+      if (!(error instanceof TypeError)) throw error;
+      this._dimensionReadOnly = true;
+    }
   }
 
   public setCoords(
