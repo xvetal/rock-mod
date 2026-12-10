@@ -37,3 +37,22 @@ export {
   type PlayerDamageCause as RockModPlayerDamageCause,
 } from "./net/common/events/types";
 export { type RuntimeEntityPoolName as RockModRuntimeEntityPoolName } from "../shared/internal/runtimeEntityPool";
+export {
+  type IAttachmentsSync as IRockModAttachmentsSync,
+  type ISyncManager as IRockModSyncManager,
+  type SyncResult as RockModSyncResult,
+} from "./sync";
+export {
+  type IAttachmentData as IRockModAttachmentData,
+  type IAttachmentVector as IRockModAttachmentVector,
+  ATTACHMENTS_MAX_ITEMS as ROCK_MOD_ATTACHMENTS_MAX_ITEMS,
+} from "../shared/sync/attachments";
+export {
+  type ISyncSupportEntry as IRockModSyncSupportEntry,
+  type SyncEntityKind as RockModSyncEntityKind,
+  type SyncFeature as RockModSyncFeature,
+  type SyncMode as RockModSyncMode,
+  type SyncPlatform as RockModSyncPlatform,
+  type SyncVerified as RockModSyncVerified,
+  SYNC_SUPPORT as ROCK_MOD_SYNC_SUPPORT,
+} from "../shared/sync/support";

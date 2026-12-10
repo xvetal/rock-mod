@@ -14,6 +14,8 @@ import { type IWorldManager } from "./world";
 import { type IServerCapabilities } from "./capabilities/ICapabilities";
 import { type IServerLifecycle } from "./lifecycle";
 import { resolveRuntimePlatform } from "../shared/internal/runtimePlatform";
+import { logSyncSupport } from "../shared/sync/support";
+import { type ISyncManager, SyncManager } from "./sync";
 
 type MultiplayerType = "RageMP" | "AltV" | "Mock" | "VIMP" | "RockSandbox";
 
@@ -41,9 +43,11 @@ export class RockMod {
       throw new Error("RockMod already created");
     }
 
-    const managersFactory = await this._initManagersFactory(options);
+    const multiplayer = resolveRuntimePlatform("server", options.multiplayer);
+    const managersFactory = await this._initManagersFactory(multiplayer, options);
 
-    this._instance = new RockMod(managersFactory);
+    this._instance = new RockMod(managersFactory, multiplayer);
+    logSyncSupport("server", multiplayer);
 
     return this._instance;
   }
@@ -56,9 +60,10 @@ export class RockMod {
     return this._instance;
   }
 
-  private static async _initManagersFactory(options: RockModOptions): Promise<IManagersFactory> {
-    const multiplayer = resolveRuntimePlatform("server", options.multiplayer);
-
+  private static async _initManagersFactory(
+    multiplayer: MultiplayerType,
+    options: RockModOptions,
+  ): Promise<IManagersFactory> {
     switch (multiplayer) {
       case "AltV": {
         const { AltVManagersFactory } = await import("./factories/altv/AltVManagersFactory");
@@ -107,6 +112,8 @@ export class RockMod {
 
   private readonly _lifecycle: IServerLifecycle;
 
+  private readonly _sync: ISyncManager;
+
   public get net(): INetManager {
     return this._net;
   }
@@ -152,6 +159,11 @@ export class RockMod {
     return this._capabilities;
   }
 
+  /** Things rock-mod keeps in sync itself, with the support table of the platform. */
+  public get sync(): ISyncManager {
+    return this._sync;
+  }
+
   /**
    * Tells the platform that the application finished starting and may accept players.
    * Call once after full initialisation, never from `create()`; returns `false` on a repeated call.
@@ -160,7 +172,7 @@ export class RockMod {
     return this._lifecycle.markReady();
   }
 
-  protected constructor(managersFactory: IManagersFactory) {
+  protected constructor(managersFactory: IManagersFactory, multiplayer: MultiplayerType) {
     this._net = managersFactory.createNetManager();
     this._blips = managersFactory.createBlipsManager();
     this._colshapes = managersFactory.createColshapesManager();
@@ -173,5 +185,6 @@ export class RockMod {
     this._world = managersFactory.createWorldManager();
     this._capabilities = managersFactory.createCapabilities();
     this._lifecycle = managersFactory.createLifecycle();
+    this._sync = new SyncManager(multiplayer);
   }
 }
