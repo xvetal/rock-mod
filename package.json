@@ -1,6 +1,6 @@
 {
   "name": "rock-mod",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Rock-Mod is a powerful framework designed for creating and managing mods for Grand Theft Auto (GTA) games.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -84,7 +84,7 @@
   "author": "xvetal",
   "license": "MIT",
   "dependencies": {
-    "@rock-sandbox/types": "0.3.0",
+    "@rock-sandbox/types": "0.4.0",
     "@swc/helpers": "^0.5.15",
     "tslib": "^2.8.1"
   },
