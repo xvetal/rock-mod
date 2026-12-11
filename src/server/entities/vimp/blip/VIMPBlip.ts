@@ -78,8 +78,8 @@ export class VIMPBlip extends VIMPWorldObject implements IBlip {
   }
 
   public override destroy(): void {
-    if (!this._vimpBlip.isExists) return;
-    this._vimpBlip.destroy();
+    // Release the registry entry even when the platform already dropped the object.
+    if (this._vimpBlip.isExists) this._vimpBlip.destroy();
     this._onDestroy(this);
   }
 

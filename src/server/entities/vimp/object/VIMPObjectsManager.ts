@@ -11,6 +11,7 @@ export class VIMPObjectsManager extends VIMPEntitiesManager<VIMPObject> implemen
     super({
       baseObjectsType: "object",
     });
+    vimp.on("objectDestroyed", (vimpObject: { id: number }) => this.releaseBaseObjectByID(vimpObject.id));
   }
 
   public create(options: IVIMPObjectCreateOptions): VIMPObject {
@@ -39,10 +40,10 @@ export class VIMPObjectsManager extends VIMPEntitiesManager<VIMPObject> implemen
     const object = new VIMPObject({
       vimpObject,
       alpha,
-      onDestroy: (o): void => this.unregisterBaseObject(o),
+      onDestroy: (o): void => this.releaseBaseObject(o),
     });
     setObjectPhysicsMeta(object, options);
-    this.registerBaseObject(object);
+    this.registerNewBaseObject(object);
 
     return object;
   }

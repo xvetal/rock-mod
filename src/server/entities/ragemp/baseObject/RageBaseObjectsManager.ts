@@ -65,7 +65,27 @@ export abstract class RageBaseObjectsManager<T extends RageBaseObject<EntityMp>>
     return baseObject ?? null;
   }
 
+  /** Registers a freshly created platform object; on failure destroys it so it is not left without an owner. */
+  protected registerNewBaseObject(baseObject: T): void {
+    try {
+      this.registerBaseObject(baseObject);
+    } catch (error) {
+      try {
+        if (baseObject.isExists) baseObject.destroy();
+      } catch (destroyError) {
+        console.error(
+          `[rock-mod] failed to roll back ${this._baseObjectsType} after a registration error`,
+          destroyError,
+        );
+      }
+      throw error;
+    }
+  }
+
   protected registerBaseObject(baseObject: T): void {
+    const existing = this._baseObjects.get(baseObject.id);
+    // The platform reuses ids: an entry whose platform object is gone is a missed removal, not a conflict.
+    if (existing && existing !== baseObject && !existing.isExists) this.unregisterBaseObject(existing);
     if (this._baseObjects.has(baseObject.id)) {
       throw new Error(`BaseObject [${this._baseObjectsType}] with id ${baseObject.id} already exists`);
     }

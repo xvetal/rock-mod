@@ -73,8 +73,8 @@ export class VIMPObject extends VIMPEntity implements IObject {
   }
 
   public override destroy(): void {
-    if (!this._vimpObject.isExists) return;
-    this._vimpObject.destroy();
+    // Release the registry entry even when the platform already dropped the object.
+    if (this._vimpObject.isExists) this._vimpObject.destroy();
     this._onDestroy(this);
   }
 

@@ -65,9 +65,9 @@ export class VIMPColshapesManager extends VIMPWorldObjectsManager<VIMPColshape> 
 
     const colshape = new VIMPCircleColshape({
       vimpColshape,
-      onDestroy: (c): void => this.unregisterBaseObject(c),
+      onDestroy: (c): void => this.releaseBaseObject(c),
     });
-    this.registerBaseObject(colshape);
+    this.registerNewBaseObject(colshape);
 
     return colshape;
   }
@@ -92,9 +92,9 @@ export class VIMPColshapesManager extends VIMPWorldObjectsManager<VIMPColshape> 
 
     const colshape = new VIMPCuboidColshape({
       vimpColshape,
-      onDestroy: (c): void => this.unregisterBaseObject(c),
+      onDestroy: (c): void => this.releaseBaseObject(c),
     });
-    this.registerBaseObject(colshape);
+    this.registerNewBaseObject(colshape);
 
     return colshape;
   }
@@ -111,9 +111,9 @@ export class VIMPColshapesManager extends VIMPWorldObjectsManager<VIMPColshape> 
 
     const colshape = new VIMPCylinderColshape({
       vimpColshape,
-      onDestroy: (c): void => this.unregisterBaseObject(c),
+      onDestroy: (c): void => this.releaseBaseObject(c),
     });
-    this.registerBaseObject(colshape);
+    this.registerNewBaseObject(colshape);
 
     return colshape;
   }
@@ -140,9 +140,9 @@ export class VIMPColshapesManager extends VIMPWorldObjectsManager<VIMPColshape> 
 
     const colshape = new VIMPRectangleColshape({
       vimpColshape,
-      onDestroy: (c): void => this.unregisterBaseObject(c),
+      onDestroy: (c): void => this.releaseBaseObject(c),
     });
-    this.registerBaseObject(colshape);
+    this.registerNewBaseObject(colshape);
 
     return colshape;
   }
@@ -158,9 +158,9 @@ export class VIMPColshapesManager extends VIMPWorldObjectsManager<VIMPColshape> 
 
     const colshape = new VIMPSphereColshape({
       vimpColshape,
-      onDestroy: (c): void => this.unregisterBaseObject(c),
+      onDestroy: (c): void => this.releaseBaseObject(c),
     });
-    this.registerBaseObject(colshape);
+    this.registerNewBaseObject(colshape);
 
     return colshape;
   }

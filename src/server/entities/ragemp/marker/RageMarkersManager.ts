@@ -22,7 +22,7 @@ export class RageMarkersManager extends RageWorldObjectsManager<RageMarker> impl
     mpEntity.isExists = (): boolean => mp.markers.exists(mpEntity);
 
     const marker = new RageMarker({ mpEntity });
-    this.registerBaseObject(marker);
+    this.registerNewBaseObject(marker);
 
     return marker;
   }

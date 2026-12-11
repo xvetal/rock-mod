@@ -24,7 +24,7 @@ export class RageBlipsManager extends RageWorldObjectsManager<RageBlip> implemen
       mpEntity: mpEntity as unknown as EntityMp,
       global,
     });
-    this.registerBaseObject(blip);
+    this.registerNewBaseObject(blip);
 
     return blip;
   }

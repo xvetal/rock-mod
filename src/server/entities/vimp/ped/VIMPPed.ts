@@ -83,8 +83,8 @@ export class VIMPPed extends VIMPEntity implements IPed {
   }
 
   public override destroy(): void {
-    if (!this._vimpPed.isExists) return;
-    this._vimpPed.destroy();
+    // Release the registry entry even when the platform already dropped the object.
+    if (this._vimpPed.isExists) this._vimpPed.destroy();
     this._onDestroy(this);
   }
 

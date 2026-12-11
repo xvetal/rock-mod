@@ -62,7 +62,7 @@ export class RageColshapesManager extends RageWorldObjectsManager<RageColshape> 
 
     const colshape = new RageCircleColshape({ mpEntity, position });
     if (key !== undefined) colshape.setNetData("key", key);
-    this.registerBaseObject(colshape);
+    this.registerNewBaseObject(colshape);
 
     return colshape;
   }
@@ -76,7 +76,7 @@ export class RageColshapesManager extends RageWorldObjectsManager<RageColshape> 
 
     const colshape = new RageCuboidColshape({ mpEntity, position });
     if (key !== undefined) colshape.setNetData("key", key);
-    this.registerBaseObject(colshape);
+    this.registerNewBaseObject(colshape);
 
     return colshape;
   }
@@ -90,7 +90,7 @@ export class RageColshapesManager extends RageWorldObjectsManager<RageColshape> 
 
     const colshape = new RageCylinderColshape({ mpEntity, position });
     if (key !== undefined) colshape.setNetData("key", key);
-    this.registerBaseObject(colshape);
+    this.registerNewBaseObject(colshape);
 
     return colshape;
   }
@@ -104,7 +104,7 @@ export class RageColshapesManager extends RageWorldObjectsManager<RageColshape> 
 
     const colshape = new RageRectangleColshape({ mpEntity, position });
     if (key !== undefined) colshape.setNetData("key", key);
-    this.registerBaseObject(colshape);
+    this.registerNewBaseObject(colshape);
 
     return colshape;
   }
@@ -118,7 +118,7 @@ export class RageColshapesManager extends RageWorldObjectsManager<RageColshape> 
 
     const colshape = new RageSphereColshape({ mpEntity, position });
     if (key !== undefined) colshape.setNetData("key", key);
-    this.registerBaseObject(colshape);
+    this.registerNewBaseObject(colshape);
 
     return colshape;
   }

@@ -25,9 +25,9 @@ export class VIMPMarkersManager extends VIMPWorldObjectsManager<VIMPMarker> impl
 
     const marker = new VIMPMarker({
       vimpMarker,
-      onDestroy: (m): void => this.unregisterBaseObject(m),
+      onDestroy: (m): void => this.releaseBaseObject(m),
     });
-    this.registerBaseObject(marker);
+    this.registerNewBaseObject(marker);
 
     return marker;
   }

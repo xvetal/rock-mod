@@ -24,7 +24,7 @@ export class RageObjectsManager extends RageEntitiesManager<RageObject> implemen
 
     const object = new RageObject({ mpEntity, rotation });
     setObjectPhysicsMeta(object, options);
-    this.registerBaseObject(object);
+    this.registerNewBaseObject(object);
 
     return object;
   }

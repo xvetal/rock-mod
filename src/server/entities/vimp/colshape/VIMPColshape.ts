@@ -58,8 +58,8 @@ export abstract class VIMPColshape extends VIMPWorldObject implements IColshape 
   }
 
   public override destroy(): void {
-    if (!this._vimpColshape.isExists) return;
-    this._vimpColshape.destroy();
+    // Release the registry entry even when the platform already dropped the object.
+    if (this._vimpColshape.isExists) this._vimpColshape.destroy();
     this._onDestroy(this);
   }
 
