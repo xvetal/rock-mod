@@ -26,7 +26,7 @@ export class RagePedsManager extends RageEntitiesManager<RagePed> implements IPe
     mpEntity.isExists = (): boolean => mp.peds.exists(mpEntity);
 
     const ped = new RagePed({ mpEntity, rotation });
-    this.registerBaseObject(ped);
+    this.registerNewBaseObject(ped);
 
     return ped;
   }

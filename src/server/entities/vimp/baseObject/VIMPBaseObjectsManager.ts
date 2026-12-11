@@ -47,11 +47,51 @@ export abstract class VIMPBaseObjectsManager<T extends VIMPBaseObject> implement
   }
 
   protected registerBaseObject(baseObject: T): void {
+    const existing = this._baseObjects.get(baseObject.id);
+    // The platform reuses ids: an entry whose platform object is gone is a missed removal, not a conflict.
+    if (existing && existing !== baseObject && !existing.isExists) this.releaseBaseObject(existing);
     if (this._baseObjects.has(baseObject.id)) {
       throw new Error(`BaseObject [${this._baseObjectsType}] with id ${baseObject.id} already exists`);
     }
     this._baseObjects.set(baseObject.id, baseObject);
     RockMod.instance.net.events.emitInternal(ServerInternalEventName.EntityCreated, baseObject);
+  }
+
+  /** Registers a freshly created platform object; on failure destroys it so it is not left without an owner. */
+  protected registerNewBaseObject(baseObject: T): void {
+    try {
+      this.registerBaseObject(baseObject);
+    } catch (error) {
+      try {
+        baseObject.destroy();
+      } catch (destroyError) {
+        console.error(
+          `[rock-mod] failed to roll back ${this._baseObjectsType} after a registration error`,
+          destroyError,
+        );
+      }
+      throw error;
+    }
+  }
+
+  /** Drops the entry for this object if it is still registered; safe to call repeatedly. */
+  protected releaseBaseObject(baseObject: T): void {
+    let id = baseObject.id;
+    if (this._baseObjects.get(id) !== baseObject) {
+      const found = [...this._baseObjects].find(([, registered]) => registered === baseObject);
+      if (!found) return;
+      id = found[0];
+    }
+    this._baseObjects.delete(id);
+    RockMod.instance.net.events.emitInternal(ServerInternalEventName.EntityDestroyed, baseObject);
+  }
+
+  /** Drops whatever is registered under this platform id; the platform has already removed the object. */
+  protected releaseBaseObjectByID(id: number): void {
+    const baseObject = this._baseObjects.get(id);
+    if (!baseObject) return;
+    this._baseObjects.delete(id);
+    RockMod.instance.net.events.emitInternal(ServerInternalEventName.EntityDestroyed, baseObject);
   }
 
   protected unregisterBaseObject(baseObject: T): void {

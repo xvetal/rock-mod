@@ -57,9 +57,9 @@ export class VIMPPedsManager extends VIMPEntitiesManager<VIMPPed> implements IPe
 
     const ped = new VIMPPed({
       vimpPed,
-      onDestroy: (p): void => this.unregisterBaseObject(p),
+      onDestroy: (p): void => this.releaseBaseObject(p),
     });
-    this.registerBaseObject(ped);
+    this.registerNewBaseObject(ped);
 
     return ped;
   }

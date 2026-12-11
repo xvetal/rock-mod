@@ -65,8 +65,8 @@ export class VIMPMarker extends VIMPWorldObject implements IMarker {
   }
 
   public override destroy(): void {
-    if (!this._vimpMarker.isExists) return;
-    this._vimpMarker.destroy();
+    // Release the registry entry even when the platform already dropped the object.
+    if (this._vimpMarker.isExists) this._vimpMarker.destroy();
     this._onDestroy(this);
   }
 

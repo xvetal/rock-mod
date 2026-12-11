@@ -53,9 +53,9 @@ export class VIMPBlipsManager extends VIMPWorldObjectsManager<VIMPBlip> implemen
 
     const blip = new VIMPBlip({
       vimpBlip,
-      onDestroy: (b): void => this.unregisterBaseObject(b),
+      onDestroy: (b): void => this.releaseBaseObject(b),
     });
-    this.registerBaseObject(blip);
+    this.registerNewBaseObject(blip);
 
     return blip;
   }

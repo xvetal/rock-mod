@@ -31,7 +31,7 @@ export class RageVehiclesManager extends RageEntitiesManager<RageVehicle> implem
     mpEntity.isExists = (): boolean => mp.vehicles.exists(mpEntity);
 
     const vehicle = new RageVehicle({ mpEntity, rotation });
-    this.registerBaseObject(vehicle);
+    this.registerNewBaseObject(vehicle);
 
     return vehicle;
   }

@@ -204,8 +204,8 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   }
 
   public override destroy(): void {
-    if (!this._vimpVehicle.isExists) return;
-    this._vimpVehicle.destroy();
+    // Release the registry entry even when the platform already dropped the object.
+    if (this._vimpVehicle.isExists) this._vimpVehicle.destroy();
     this._onDestroy(this);
   }
 
