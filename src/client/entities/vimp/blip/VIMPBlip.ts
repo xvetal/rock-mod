@@ -10,22 +10,25 @@ const notImplemented = (memberName: string): never => {
   throw new Error(`VIMPBlip.${memberName}: not implemented`);
 };
 
+interface IRemoteStyle {
+  sprite: number;
+  color: number;
+  alpha: number;
+  rotation: number;
+  name: string;
+}
+
+type StyleKey = keyof IRemoteStyle;
+
+const STYLE_KEYS: readonly StyleKey[] = ["sprite", "color", "alpha", "rotation", "name"];
+
 // Local blips use VIMP setters, which keep values across handle recreation. Remote blips reject them, so local
 // overrides of a remote blip go through natives and are re-applied when it streams in.
 export class VIMPBlip implements IBlip {
   private _destroyed = false;
 
-  // Local overrides of a remote blip.
-
-  private _sprite: number | null = null;
-
-  private _color: number | null = null;
-
-  private _alpha: number | null = null;
-
-  private _rotation: number | null = null;
-
-  private _name: string | null = null;
+  /** Local overrides of a remote blip with the server value they replaced; a newer server value wins. */
+  private readonly _overrides: { [K in StyleKey]?: { base: IRemoteStyle[K]; value: IRemoteStyle[K] } } = {};
 
   private _position: Vector3D | null = null;
 
@@ -89,11 +92,9 @@ export class VIMPBlip implements IBlip {
   }
 
   public get position(): Vector3D {
+    const moved = this._movedPosition();
+    if (moved) return moved;
     const { x, y, z } = this._vimpBlip.position;
-    const base = this._positionBase;
-    if (this._position && base && base.x === x && base.y === y && base.z === z) return this._position;
-    this._position = null;
-    this._positionBase = null;
     return new Vector3D(x, y, z);
   }
 
@@ -107,6 +108,7 @@ export class VIMPBlip implements IBlip {
       this._setLocal("setPosition", (blip) => blip.setPosition(position));
       return;
     }
+    if (!this.isExists) return;
     const { x, y, z } = this._vimpBlip.position;
     this._positionBase = new Vector3D(x, y, z);
     this._position = new Vector3D(value.x, value.y, value.z);
@@ -133,20 +135,20 @@ export class VIMPBlip implements IBlip {
   }
 
   public get name(): string {
-    return this._name ?? this._vimpBlip.name;
+    return this._override("name") ?? this._vimpBlip.name;
   }
 
   public get sprite(): IBlipSprite {
-    return (this._sprite ?? this._vimpBlip.sprite) as IBlipSprite;
+    return (this._override("sprite") ?? this._vimpBlip.sprite) as IBlipSprite;
   }
 
   public get color(): number {
-    return this._color ?? this._vimpBlip.color;
+    return this._override("color") ?? this._vimpBlip.color;
   }
 
   public get alpha(): number {
     if (this._dimensionHidden) return this._dimensionAlpha;
-    return this._alpha ?? this._vimpBlip.alpha;
+    return this._override("alpha") ?? this._vimpBlip.alpha;
   }
 
   public get scale(): number {
@@ -166,7 +168,7 @@ export class VIMPBlip implements IBlip {
   }
 
   public get rotation(): number {
-    return this._rotation ?? this._vimpBlip.rotation;
+    return this._override("rotation") ?? this._vimpBlip.rotation;
   }
 
   public getVariable(name: string): unknown | null {
@@ -213,8 +215,7 @@ export class VIMPBlip implements IBlip {
       this._setLocal("setSprite", (blip) => blip.setSprite(sprite), true);
       return;
     }
-    this._sprite = sprite;
-    this._withHandle((handle) => vimp.natives.hud.setBlipSprite(handle, sprite));
+    this._setOverride("sprite", sprite);
   }
 
   public setColor(value: IBlipColor): void {
@@ -223,8 +224,7 @@ export class VIMPBlip implements IBlip {
       this._setLocal("setColor", (blip) => blip.setColor(color));
       return;
     }
-    this._color = color;
-    this._withHandle((handle) => vimp.natives.hud.setBlipColour(handle, color));
+    this._setOverride("color", color);
   }
 
   public setAlpha(value: number): void {
@@ -236,8 +236,7 @@ export class VIMPBlip implements IBlip {
       this._setLocal("setAlpha", (blip) => blip.setAlpha(value));
       return;
     }
-    this._alpha = value;
-    this._withHandle((handle) => vimp.natives.hud.setBlipAlpha(handle, value));
+    this._setOverride("alpha", value);
   }
 
   public setName(value: string): void {
@@ -246,8 +245,7 @@ export class VIMPBlip implements IBlip {
       this._setLocal("setName", (blip) => blip.setName(value));
       return;
     }
-    this._name = value;
-    this._withHandle((handle) => this._applyName(handle, value));
+    this._setOverride("name", value);
   }
 
   public setShowHeadingIndicator(value: boolean): void {
@@ -255,6 +253,7 @@ export class VIMPBlip implements IBlip {
       this._setLocal("setShowHeadingIndicator", (blip) => blip.setShowHeadingIndicator(value));
       return;
     }
+    if (!this.isExists) return;
     this._headingIndicator = value;
     this._withHandle((handle) => vimp.natives.hud.showHeadingIndicatorOnBlip(handle, value));
   }
@@ -265,8 +264,7 @@ export class VIMPBlip implements IBlip {
       this._setLocal("setRotation", (blip) => blip.setRotation(rotation));
       return;
     }
-    this._rotation = value;
-    this._withHandle((handle) => vimp.natives.hud.setBlipRotation(handle, rotation));
+    this._setOverride("rotation", rotation);
   }
 
   // VIMP has no route setter: the route is set by native and applied again whenever the map handle changes.
@@ -284,17 +282,39 @@ export class VIMPBlip implements IBlip {
     if (this._route) this._withHandle((handle) => this._applyRoute(handle));
   }
 
-  /** Re-applies local overrides of a remote blip and the route; called when the blip streams in. */
+  /** A server change of a field cancels the local override of it, even when the value repeats. */
+  public onServerUpdate(fields: readonly string[]): void {
+    for (const field of fields) {
+      if (field === "position") {
+        this._position = null;
+        this._positionBase = null;
+      } else if ((STYLE_KEYS as readonly string[]).includes(field)) {
+        delete this._overrides[field as StyleKey];
+      }
+    }
+    // GTA resets the blip look on a sprite change, so the remaining overrides are drawn again.
+    if (fields.includes("sprite")) this._withHandle((handle) => this._restoreAppearance(handle));
+  }
+
+  /** Re-applies overrides that still match the server state, and the route; called when the blip streams in. */
   public reapply(): void {
     this._withHandle((handle) => {
-      const hud = vimp.natives.hud;
-      if (this._position) hud.setBlipCoords(handle, this._position.x, this._position.y, this._position.z);
-      if (this._sprite !== null) hud.setBlipSprite(handle, this._sprite);
-      if (this._color !== null) hud.setBlipColour(handle, this._color);
-      if (this._alpha !== null) hud.setBlipAlpha(handle, this._alpha);
-      if (this._rotation !== null) hud.setBlipRotation(handle, Math.round(this._rotation));
-      if (this._name !== null) this._applyName(handle, this._name);
-      if (this._headingIndicator !== null) hud.showHeadingIndicatorOnBlip(handle, this._headingIndicator);
+      if (this._isLocal) {
+        if (this._route?.enabled) this._applyRoute(handle);
+        return;
+      }
+      const moved = this._movedPosition();
+      if (moved) vimp.natives.hud.setBlipCoords(handle, moved.x, moved.y, moved.z);
+      const sprite = this._override("sprite");
+      if (sprite !== undefined) {
+        this._drawOverride(handle, "sprite", sprite);
+        return;
+      }
+      for (const key of ["color", "alpha", "rotation", "name"] as const) {
+        const value = this._override(key);
+        if (value !== undefined) this._drawOverride(handle, key, value);
+      }
+      if (this._headingIndicator !== null) vimp.natives.hud.showHeadingIndicatorOnBlip(handle, this._headingIndicator);
       if (this._route?.enabled) this._applyRoute(handle);
     });
   }
@@ -314,10 +334,74 @@ export class VIMPBlip implements IBlip {
     if (handle && this._route?.enabled && (resetsRoute || handle !== this._routeHandle)) this._applyRoute(handle);
   }
 
+  private _override<K extends StyleKey>(key: K): IRemoteStyle[K] | undefined {
+    const saved = this._overrides[key];
+    if (!saved) return undefined;
+    if (saved.base !== this._vimpBlip[key]) {
+      delete this._overrides[key];
+      return undefined;
+    }
+    return saved.value as IRemoteStyle[K];
+  }
+
+  private _setOverride<K extends StyleKey>(key: K, value: IRemoteStyle[K]): void {
+    if (!this.isExists) return;
+    const base = this._vimpBlip[key] as unknown as IRemoteStyle[K];
+    (this._overrides as Record<K, { base: IRemoteStyle[K]; value: IRemoteStyle[K] }>)[key] = { base, value };
+    this._withHandle((handle) => this._drawOverride(handle, key, value));
+  }
+
+  private _movedPosition(): Vector3D | null {
+    const base = this._positionBase;
+    if (!this._position || !base) return null;
+    const { x, y, z } = this._vimpBlip.position;
+    if (base.x === x && base.y === y && base.z === z) return this._position;
+    this._position = null;
+    this._positionBase = null;
+    return null;
+  }
+
+  private _drawOverride<K extends StyleKey>(handle: number, key: K, value: IRemoteStyle[K]): void {
+    const hud = vimp.natives.hud;
+    switch (key) {
+      case "sprite":
+        hud.setBlipSprite(handle, value as number);
+        this._restoreAppearance(handle);
+        break;
+      case "color":
+        hud.setBlipColour(handle, value as number);
+        break;
+      case "alpha":
+        hud.setBlipAlpha(handle, value as number);
+        break;
+      case "rotation":
+        hud.setBlipRotation(handle, value as number);
+        break;
+      case "name":
+        this._applyName(handle, value as string);
+        break;
+    }
+  }
+
+  /** Draws the server look with the client overrides on top after GTA reset it with a sprite change. */
+  private _restoreAppearance(handle: number): void {
+    const hud = vimp.natives.hud;
+    hud.setBlipColour(handle, this.color);
+    hud.setBlipAlpha(handle, this.alpha);
+    hud.setBlipScale(handle, this.scale);
+    hud.setBlipAsShortRange(handle, this.shortRange);
+    if (this._override("rotation") !== undefined || this.rotation !== 0) {
+      hud.setBlipRotation(handle, Math.round(this.rotation));
+    }
+    if (this.name) this._applyName(handle, this.name);
+    if (this._headingIndicator !== null) hud.showHeadingIndicatorOnBlip(handle, this._headingIndicator);
+    if (this._route?.enabled) this._applyRoute(handle);
+  }
+
   private _applyName(handle: number, name: string): void {
     const hud = vimp.natives.hud;
     hud.beginTextCommandSetBlipName("STRING");
-    hud.addTextComponentSubstringPlayerName(name);
+    hud.addTextComponentSubstringPlayerName(name.replace(/\0/g, " "));
     hud.endTextCommandSetBlipName(handle);
   }
 
