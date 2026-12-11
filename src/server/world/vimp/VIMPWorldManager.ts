@@ -5,6 +5,11 @@ import type { WeatherTypeEnum } from "../../../shared/common/world";
 const wrap = (value: number, period: number): number => ((value % period) + period) % period;
 
 export class VIMPWorldManager implements IWorldManager {
+  public constructor() {
+    // The mod owns the clock, as on other platforms: stop the platform from advancing it.
+    if ("msPerGameMinute" in vimp.world) vimp.world.msPerGameMinute = 0;
+  }
+
   public get time(): IWorldTime {
     return vimp.world.time;
   }
