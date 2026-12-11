@@ -177,6 +177,7 @@ export class RageManagersFactory implements IManagersFactory {
         damageCancel: true,
       }),
       peds: Object.freeze({ controllerChange: true }),
+      players: Object.freeze({ lateStreamAnimation: false }),
       input: Object.freeze({ click: true }),
       browser: Object.freeze({ domReady: true }),
       net: Object.freeze({ rpcToServer: true, sharedDataScope: "global" as const }),

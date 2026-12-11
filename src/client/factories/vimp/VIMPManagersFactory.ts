@@ -264,6 +264,8 @@ export class VIMPManagersFactory implements IManagersFactory {
     });
     // Builds with dynamic peds tell every streaming client who controls each one.
     const peds = Object.freeze({ controllerChange: vimpSupportsDynamicPeds() });
+    // Builds with server scenarios also join a server animation at its current phase on stream-in.
+    const players = Object.freeze({ lateStreamAnimation: vimp.supportsPlayerScenarios === true });
     // VIMP reports clicks but no page-load event.
     const input = Object.freeze({ click: true });
     const browser = Object.freeze({ domReady: false });
@@ -285,6 +287,6 @@ export class VIMPManagersFactory implements IManagersFactory {
         occludedPattern: overlay?.occludedPattern === true,
       }),
     });
-    return Object.freeze({ combat, peds, input, browser, net, graphics });
+    return Object.freeze({ combat, peds, players, input, browser, net, graphics });
   }
 }
