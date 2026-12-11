@@ -112,6 +112,43 @@ test("a repeated quit inside a listener or a throwing listener cannot strand a p
   assert.deepEqual(emitted, []);
 });
 
+test("a throwing entity destruction listener still delivers the disconnect once", (t) => {
+  const { handlers, emitted, players } = setup(t);
+  const error = t.mock.method(console, "error", () => {});
+  handlers.playerJoin({ id: 4, type: "player" });
+  const player = players.getByID(4);
+  handlers[events.EntityDestroyed] = () => {
+    throw Error("destroy listener failed");
+  };
+  emitted.length = 0;
+  handlers.playerQuit({ id: 4, type: "player" }, "disconnect", "");
+  handlers.playerQuit({ id: 4, type: "player" }, "disconnect", "");
+  assert.equal(players.findByID(4), null);
+  assert.equal(error.mock.callCount(), 1);
+  assert.deepEqual(
+    emitted.filter(([name]) => name === events.PlayerDisconnected),
+    [[events.PlayerDisconnected, player]],
+  );
+});
+
+test("a late quit of a replaced player leaves the next owner of the id registered", (t) => {
+  const { handlers, emitted, players } = setup(t);
+  const old = { id: 6, type: "player" };
+  handlers.playerJoin(old);
+  const stale = players.getByID(6);
+  old.isExists = () => false;
+  handlers.playerJoin({ id: 6, type: "player" });
+  const current = players.getByID(6);
+  emitted.length = 0;
+  handlers.playerQuit(old, "timeout", "");
+  assert.equal(players.findByID(6), current);
+  assert.deepEqual(
+    emitted.map(([name]) => name),
+    [events.PlayerQuit, events.PlayerDisconnected],
+  );
+  assert.equal(emitted[0][1], stale);
+});
+
 test("duplicate object destruction cannot unregister a new object with the same ID", (t) => {
   const { emitted } = setup(t);
   const objects = new RageBaseObjectsManager({ baseObjectsType: "object" });
