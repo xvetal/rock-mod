@@ -238,9 +238,16 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
         try {
           net.events.emitInternal(ServerInternalEventName.PlayerQuit, player, exitType, reason);
         } finally {
-          this.unregisterBaseObject(player);
-          for (const other of this.iterator.all()) other.forgetVoiceListener(player.id);
-          player.forgetVoiceListener(player.id);
+          // A stale entry may already have been replaced by the next owner of this id; leave that one alone.
+          if (this.findByID(player.id) === player) {
+            try {
+              this.unregisterBaseObject(player);
+            } catch (error) {
+              console.error(`[rock-mod] Failed to unregister quitting player ${player.id}:`, error);
+            }
+            for (const other of this.iterator.all()) other.forgetVoiceListener(player.id);
+            player.forgetVoiceListener(player.id);
+          }
           net.events.emitInternal(ServerInternalEventName.PlayerDisconnected, player);
         }
       },
