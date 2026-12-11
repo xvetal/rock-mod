@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const { createServerLifecycle } = require("../dist/server/lifecycle");
+const { RockMod } = require("../dist/server/RockMod");
 
 test("a platform without a readiness call accepts the first signal and refuses repeats", () => {
   const lifecycle = createServerLifecycle();
@@ -20,6 +21,32 @@ test("the platform readiness call runs once and its answer is returned", () => {
 });
 
 test("a refusal from the platform is passed through", () => {
-  const lifecycle = createServerLifecycle(() => false);
+  let calls = 0;
+  const lifecycle = createServerLifecycle(() => {
+    calls++;
+    return false;
+  });
   assert.equal(lifecycle.markReady(), false);
+  assert.equal(lifecycle.markReady(), false);
+  assert.equal(calls, 1);
+});
+
+test("a thrown readiness signal can be retried without signalling twice during re-entry", () => {
+  let calls = 0;
+  const lifecycle = createServerLifecycle(() => {
+    calls++;
+    assert.equal(lifecycle.markReady(), false);
+    if (calls === 1) throw Error("platform not ready");
+    return true;
+  });
+  assert.throws(() => lifecycle.markReady(), /platform not ready/);
+  assert.equal(lifecycle.markReady(), true);
+  assert.equal(lifecycle.markReady(), false);
+  assert.equal(calls, 2);
+});
+
+test("the public Mock server is ready only when the application signals it", async () => {
+  const server = await RockMod.create({ multiplayer: "Mock" });
+  assert.equal(server.markReady(), true);
+  assert.equal(server.markReady(), false);
 });
