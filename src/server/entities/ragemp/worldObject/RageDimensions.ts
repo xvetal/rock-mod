@@ -88,10 +88,11 @@ class RageDimensionTable {
       return slot;
     }
 
-    console.warn(
-      `[rock-mod] RAGE: all ${lastSlot - firstSlot + 1} ped dimension slots are busy; peds of dimension ${logical} use ${logical % pedLimit}`,
+    // Otherwise the ped would land in the shared world or in a dimension owned by another slot; it is parked instead.
+    console.error(
+      `[rock-mod] RAGE: all ${lastSlot - firstSlot + 1} ped dimension slots are busy; a ped of dimension ${logical} is parked in ${parked} and nobody sees it`,
     );
-    return logical;
+    return parked;
   }
 }
 
