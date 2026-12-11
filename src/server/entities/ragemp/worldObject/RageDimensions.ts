@@ -9,6 +9,9 @@ export interface IRageDimensionHolder {
   relocateDimension(physical: number): void;
 }
 
+/** How often parked peds try to get a slot of their own dimension again. */
+const PARKED_RETRY_MS = 5000;
+
 function isAlive(holder: IRageDimensionHolder): boolean {
   try {
     return holder.isExists;
@@ -30,6 +33,11 @@ class RageDimensionTable {
 
   private _listening = false;
 
+  /** Peds held in the parked dimension because no slot was free; their `dimension` is the requested one. */
+  private readonly _parked = new Set<IRageDimensionHolder>();
+
+  private _retryTimer: ReturnType<typeof setInterval> | null = null;
+
   public addSource(source: () => Iterable<IRageDimensionHolder>): void {
     this._sources.add(source);
     if (this._listening) return;
@@ -41,7 +49,23 @@ class RageDimensionTable {
     });
   }
 
+  public park(holder: IRageDimensionHolder): void {
+    this._parked.add(holder);
+    if (this._retryTimer) return;
+    this._retryTimer = setInterval(() => this._retryParked(), PARKED_RETRY_MS);
+  }
+
+  public unpark(holder: IRageDimensionHolder): void {
+    if (!this._parked.delete(holder) || this._parked.size > 0 || !this._retryTimer) return;
+    clearInterval(this._retryTimer);
+    this._retryTimer = null;
+  }
+
   public toPhysical(logical: number, holdsPed: boolean): number {
+    return this._resolve(logical, holdsPed, true);
+  }
+
+  private _resolve(logical: number, holdsPed: boolean, report: boolean): number {
     if (logical === 0) return 0;
     const slot = this._slotOf.get(logical);
     if (slot !== undefined) return slot;
@@ -50,7 +74,7 @@ class RageDimensionTable {
     } else if (logical !== RAGE_DIMENSION_META.parked && !this._ownerOf.has(logical)) {
       return logical;
     }
-    return this._allocate(logical);
+    return this._allocate(logical, report);
   }
 
   public toLogical(physical: number): number {
@@ -65,7 +89,22 @@ class RageDimensionTable {
     }
   }
 
-  private _allocate(logical: number): number {
+  private _retryParked(): void {
+    const stillBusy = new Set<number>();
+    for (const holder of Array.from(this._parked)) {
+      if (!isAlive(holder)) {
+        this.unpark(holder);
+        continue;
+      }
+      if (!this._parked.has(holder) || stillBusy.has(holder.dimension)) continue;
+      const physical = this._resolve(holder.dimension, true, false);
+      if (physical === RAGE_DIMENSION_META.parked) stillBusy.add(holder.dimension);
+      // A new slot already moves every holder of the dimension; a small free dimension is taken as is.
+      if (physical !== RAGE_DIMENSION_META.parked && this._parked.has(holder)) holder.relocateDimension(physical);
+    }
+  }
+
+  private _allocate(logical: number, report: boolean): number {
     const inUse = new Set<number>();
     for (const holder of this._holders()) inUse.add(holder.dimension);
     for (const [owner, slot] of this._slotOf) {
@@ -89,9 +128,10 @@ class RageDimensionTable {
     }
 
     // Otherwise the ped would land in the shared world or in a dimension owned by another slot; it is parked instead.
-    console.error(
-      `[rock-mod] RAGE: all ${lastSlot - firstSlot + 1} ped dimension slots are busy; a ped of dimension ${logical} is parked in ${parked} and nobody sees it`,
-    );
+    if (report)
+      console.error(
+        `[rock-mod] RAGE: all ${lastSlot - firstSlot + 1} ped dimension slots are busy; a ped of dimension ${logical} is parked in ${parked} and nobody sees it until a slot is free`,
+      );
     return parked;
   }
 }

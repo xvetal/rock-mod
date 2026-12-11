@@ -134,7 +134,9 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
       this._forgetPedPlayer(id);
       throw error;
     }
-    return this.getByID(id);
+    const player = this.getByID(id);
+    player.keepRequestedDimension(options.dimension ?? 0);
+    return player;
   }
 
   public setVoiceProximityRange(range: number | null): void {
