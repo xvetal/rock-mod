@@ -97,6 +97,10 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
     return this._nativeVehicle.engineHealth;
   }
 
+  public get petrolTankHealth(): number | undefined {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.petrolTankHealth");
+  }
+
   public get numberPlate(): string {
     return this._nativeVehicle.numberPlate;
   }
@@ -146,12 +150,14 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
     return new Set(this._nativeVehicle.passengers.map(wrapPlayer));
   }
 
-  public setBodyHealth(value: number): void {
+  public setBodyHealth(value: number): boolean {
     this._nativeVehicle.setBodyHealth(value);
+    return true;
   }
 
-  public setEngineHealth(value: number): void {
+  public setEngineHealth(value: number): boolean {
     this._nativeVehicle.setEngineHealth(value);
+    return true;
   }
 
   public setEngineOn(value: boolean): void {
@@ -270,8 +276,9 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
     return rockSandboxNotImplemented("server", "RockSandboxVehicle.explode");
   }
 
-  public repair(): void {
+  public repair(): boolean {
     this._nativeVehicle.repair();
+    return true;
   }
 }
 
