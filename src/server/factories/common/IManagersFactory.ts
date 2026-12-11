@@ -12,6 +12,7 @@ import { type IUtilsManager } from "../../utils";
 import { type IWorldManager } from "../../world";
 import { type IServerCapabilities } from "../../capabilities/ICapabilities";
 import { type IServerLifecycle } from "../../lifecycle";
+import { type IServerCommands } from "../../commands";
 
 export interface IManagersFactory {
   createNetManager(): INetManager;
@@ -26,4 +27,5 @@ export interface IManagersFactory {
   createWorldManager(): IWorldManager;
   createCapabilities(): IServerCapabilities;
   createLifecycle(): IServerLifecycle;
+  createCommands(): IServerCommands;
 }

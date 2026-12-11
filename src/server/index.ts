@@ -35,3 +35,4 @@ export {
   type IPlayerDamageRequest as IRockModPlayerDamageRequest,
   type PlayerDamageCause as RockModPlayerDamageCause,
 } from "./net/common/events/types";
+export { type IServerCommands as IRockModServerCommands } from "./commands";

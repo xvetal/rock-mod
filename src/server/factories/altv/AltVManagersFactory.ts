@@ -1,4 +1,5 @@
 import { type IServerLifecycle, createServerLifecycle } from "../../lifecycle";
+import { createServerCommands, type IServerCommands } from "../../commands";
 import { type IManagersFactory } from "../common/IManagersFactory";
 import { type IServerCapabilities } from "../../capabilities/ICapabilities";
 import { AltVNetManager } from "../../net/altv/AltVNetManager";
@@ -72,5 +73,9 @@ export class AltVManagersFactory implements IManagersFactory {
 
   public createLifecycle(): IServerLifecycle {
     return createServerLifecycle();
+  }
+
+  public createCommands(): IServerCommands {
+    return createServerCommands();
   }
 }
