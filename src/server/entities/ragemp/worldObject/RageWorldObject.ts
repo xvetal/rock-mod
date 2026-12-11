@@ -16,6 +16,9 @@ export abstract class RageWorldObject<T extends EntityMp>
 
   private _publishedDimension: number | null = null;
 
+  /** Requested dimension of a ped parked for lack of a byte slot. */
+  private _parkedDimension: number | null = null;
+
   public get position(): Vector3D {
     const { x, y, z } = this.mpEntity.position ?? this._position;
 
@@ -23,6 +26,7 @@ export abstract class RageWorldObject<T extends EntityMp>
   }
 
   public get dimension(): number {
+    if (this._parkedDimension !== null) return this._parkedDimension;
     return rageDimensions.toLogical(this.mpEntity.dimension);
   }
 
@@ -37,12 +41,34 @@ export abstract class RageWorldObject<T extends EntityMp>
   }
 
   public setDimension(value: number): void {
-    this.relocateDimension(rageDimensions.toPhysical(value, this._isEngineType("ped")));
+    const physical = rageDimensions.toPhysical(value, this._isEngineType("ped"));
+    this.mpEntity.dimension = physical;
+    this._trackParking(physical, value);
+    this.publishDimension();
   }
 
   public relocateDimension(physical: number): void {
     this.mpEntity.dimension = physical;
+    if (physical !== RAGE_DIMENSION_META.parked) this._trackParking(physical, physical);
     this.publishDimension();
+  }
+
+  /** Called after creation with the requested dimension, in case the ped was created parked. */
+  public keepRequestedDimension(requested: number): void {
+    this._trackParking(this.mpEntity.dimension, requested);
+    this.publishDimension();
+  }
+
+  private _trackParking(physical: number, requested: number): void {
+    const parked = RAGE_DIMENSION_META.parked;
+    if (physical === parked && requested !== parked) {
+      this._parkedDimension = requested;
+      rageDimensions.park(this);
+      return;
+    }
+    if (this._parkedDimension === null) return;
+    this._parkedDimension = null;
+    rageDimensions.unpark(this);
   }
 
   /** Clients of a player in a mapped dimension need the requested number for their own entities. */
