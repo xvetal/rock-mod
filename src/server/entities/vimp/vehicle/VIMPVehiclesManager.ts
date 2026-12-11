@@ -11,7 +11,7 @@ export class VIMPVehiclesManager extends VIMPEntitiesManager<VIMPVehicle> implem
     super({
       baseObjectsType: "vehicle",
     });
-    // The platform drops a vehicle on its own too (wreck cleanup); the id must not stay registered.
+    // The platform announces every vehicle removal, including ones not made through this wrapper.
     vimp.on("vehicleDestroyed", (vimpVehicle: { id: number }) => this.releaseBaseObjectByID(vimpVehicle.id));
     // Builds without health sync never dispatch it; subscribing to an unknown event is harmless.
     vimp.on("vehicleDeath", (vimpVehicle: { id: number }) => {

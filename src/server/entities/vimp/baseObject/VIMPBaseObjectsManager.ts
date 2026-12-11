@@ -86,10 +86,11 @@ export abstract class VIMPBaseObjectsManager<T extends VIMPBaseObject> implement
     RockMod.instance.net.events.emitInternal(ServerInternalEventName.EntityDestroyed, baseObject);
   }
 
-  /** Drops whatever is registered under this platform id; the platform has already removed the object. */
+  /** Drops the entry under this platform id if its object is gone. */
   protected releaseBaseObjectByID(id: number): void {
     const baseObject = this._baseObjects.get(id);
-    if (!baseObject) return;
+    // A live object under this id is a newer one that reused it.
+    if (!baseObject || baseObject.isExists) return;
     this._baseObjects.delete(id);
     RockMod.instance.net.events.emitInternal(ServerInternalEventName.EntityDestroyed, baseObject);
   }
