@@ -2,6 +2,8 @@ import { type IVoiceChatManager } from "../../common/voiceChat/IVoiceChatManager
 import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
 
 export class RockSandboxVoiceChatManager implements IVoiceChatManager {
+  public readonly platformProximityVolume = true;
+
   public getMuted(): boolean {
     return rockSandboxNotImplemented("client", "RockSandboxVoiceChatManager.getMuted");
   }
