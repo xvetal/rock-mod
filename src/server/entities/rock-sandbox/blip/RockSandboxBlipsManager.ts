@@ -33,7 +33,7 @@ export class RockSandboxBlipsManager extends RockSandboxWorldObjectsManager<IBli
         name: options.name,
         scale: options.scale,
         drawDistance: options.drawDistance,
-        global: options.global,
+        global: options.global ?? true,
         shortRange: options.shortRange,
         rotation: options.rotation,
       }),
