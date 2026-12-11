@@ -21,6 +21,11 @@ export interface IClientPedCapabilities {
   readonly controllerChange: boolean;
 }
 
+export interface IClientPlayerCapabilities {
+  /** The platform plays a player's server animation, at its current phase, for clients that stream the player in later. */
+  readonly lateStreamAnimation: boolean;
+}
+
 export interface IClientInputCapabilities {
   /** `rm::click` fires for mouse clicks while the cursor is shown. */
   readonly click: boolean;
@@ -72,6 +77,7 @@ export interface IClientGraphicsCapabilities {
 export interface IClientCapabilities {
   readonly combat: IClientCombatCapabilities;
   readonly peds: IClientPedCapabilities;
+  readonly players: IClientPlayerCapabilities;
   readonly input: IClientInputCapabilities;
   readonly browser: IClientBrowserCapabilities;
   readonly net: IClientNetCapabilities;

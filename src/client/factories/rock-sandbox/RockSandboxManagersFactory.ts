@@ -177,6 +177,7 @@ export class RockSandboxManagersFactory implements IManagersFactory {
         damageCancel: false,
       }),
       peds: Object.freeze({ controllerChange: false }),
+      players: Object.freeze({ lateStreamAnimation: false }),
       input: Object.freeze({ click: false }),
       browser: Object.freeze({ domReady: true }),
       net: Object.freeze({ rpcToServer: false, sharedDataScope: "stream" as const }),

@@ -25,6 +25,7 @@ export {
   type IClientCapabilities as IRockModClientCapabilities,
   type IClientCombatCapabilities as IRockModClientCombatCapabilities,
   type IClientPedCapabilities as IRockModClientPedCapabilities,
+  type IClientPlayerCapabilities as IRockModClientPlayerCapabilities,
   type IClientInputCapabilities as IRockModClientInputCapabilities,
   type IClientBrowserCapabilities as IRockModClientBrowserCapabilities,
   type IClientNetCapabilities as IRockModClientNetCapabilities,
