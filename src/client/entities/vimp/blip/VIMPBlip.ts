@@ -236,7 +236,11 @@ export class VIMPBlip implements IBlip {
       this._setLocal("setAlpha", (blip) => blip.setAlpha(value));
       return;
     }
-    this._setOverride("alpha", value);
+    if (!Number.isFinite(value)) {
+      console.warn(`[VIMPBlip] setAlpha ignored a non-finite value for blip ${this.id}`);
+      return;
+    }
+    this._setOverride("alpha", Math.max(0, Math.min(255, Math.trunc(value))));
   }
 
   public setName(value: string): void {
@@ -262,6 +266,10 @@ export class VIMPBlip implements IBlip {
     const rotation = Math.round(value);
     if (this._isLocal) {
       this._setLocal("setRotation", (blip) => blip.setRotation(rotation));
+      return;
+    }
+    if (!Number.isFinite(rotation)) {
+      console.warn(`[VIMPBlip] setRotation ignored a non-finite value for blip ${this.id}`);
       return;
     }
     this._setOverride("rotation", rotation);
