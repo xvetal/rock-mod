@@ -14,7 +14,7 @@ export class AltVBlipsManager extends AltVWorldObjectsManager<AltVBlip> implemen
   }
 
   public create(options: IAltVBlipCreateOptions): AltVBlip {
-    const { alpha, color, dimension, global = false, name, position, rotation, scale, shortRange, sprite } = options;
+    const { alpha, color, dimension, global = true, name, position, rotation, scale, shortRange, sprite } = options;
 
     const mpEntity = new PointBlip(new Vector3(position), true);
     mpEntity.alpha = alpha ?? 255;
