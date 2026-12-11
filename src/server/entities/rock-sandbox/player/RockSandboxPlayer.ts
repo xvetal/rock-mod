@@ -2,6 +2,7 @@ import {
   type IWeaponDamageProfile,
   type IWeaponState,
   type IPlayer,
+  type IPlayerSnapshot,
   type ICustomization,
 } from "../../common/player/IPlayer";
 import { type IVehicle } from "../../common/vehicle/IVehicle";
@@ -161,6 +162,18 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
 
   public get isDead(): boolean {
     return this._nativePlayer.isDead;
+  }
+
+  public snapshot(): IPlayerSnapshot {
+    const { position, heading, health, isDead, appliedCommands } = this._nativePlayer.snapshot();
+    // Rotate the engine's Y-up coordinates into rock-mod's Z-up coordinates.
+    return Object.freeze({
+      position: Object.freeze({ x: position.x, y: -position.z, z: position.y }),
+      heading,
+      health,
+      isDead,
+      appliedCommands,
+    });
   }
 
   public get ip(): string {

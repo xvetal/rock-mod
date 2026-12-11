@@ -40,7 +40,43 @@ export interface IWeaponState {
   readonly revision: bigint;
 }
 
+/** A player's state from one read of the platform: the values agree with each other. Frozen. */
+export interface IPlayerSnapshot {
+  readonly position: Readonly<Pick<IVector3D, "x" | "y" | "z">>;
+  readonly heading: number;
+  readonly health: number;
+  readonly isDead: boolean;
+  /**
+   * The last command this state includes, as numbered by `RockMod.commands`: it reflects a
+   * command once this is at least its number. `0n` where commands apply at once.
+   */
+  readonly appliedCommands: bigint;
+}
+
+/**
+ * Reads a snapshot from separate getters, for platforms where state cannot change between
+ * reads in one synchronous call and commands apply at once.
+ */
+export function readPlayerSnapshot(
+  player: Pick<IPlayer, "position" | "heading" | "health" | "isDead">,
+): IPlayerSnapshot {
+  const { x, y, z } = player.position;
+  return Object.freeze({
+    position: Object.freeze({ x, y, z }),
+    heading: player.heading,
+    health: player.health,
+    isDead: player.isDead,
+    appliedCommands: 0n,
+  });
+}
+
 export interface IPlayer extends IEntity {
+  /**
+   * Position, heading, health and death read together, with the commands they include. Separate
+   * getters may read different server states where the platform publishes state on another thread
+   * (RockSandbox), so read what must agree, such as a state to save, through one snapshot.
+   */
+  snapshot(): IPlayerSnapshot;
   /** Native authoritative inventory operations. Unsupported backends throw. */
   equipWeapon(weapon: string, ammo: number, damage?: IWeaponDamageProfile): bigint;
   addWeaponAmmo(weapon: string, ammo: number, revision: bigint): void;

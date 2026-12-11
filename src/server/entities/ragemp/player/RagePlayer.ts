@@ -3,6 +3,8 @@ import {
   type IWeaponState,
   type ICustomization,
   type IPlayer,
+  type IPlayerSnapshot,
+  readPlayerSnapshot,
 } from "../../common/player/IPlayer";
 import { type IRageEntityOptions, RageEntity } from "../entity/RageEntity";
 import { RockMod } from "../../../RockMod";
@@ -96,6 +98,10 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
 
   public get isDead(): boolean {
     return this.mpEntity.health <= 0;
+  }
+
+  public snapshot(): IPlayerSnapshot {
+    return readPlayerSnapshot(this);
   }
 
   public get ip(): string {

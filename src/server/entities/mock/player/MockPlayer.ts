@@ -1,4 +1,10 @@
-import { type IWeaponDamageProfile, type IWeaponState, type IPlayer } from "../../common/player/IPlayer";
+import {
+  type IWeaponDamageProfile,
+  type IWeaponState,
+  type IPlayer,
+  type IPlayerSnapshot,
+  readPlayerSnapshot,
+} from "../../common/player/IPlayer";
 import { MockEntity, type IMockEntityOptions } from "../entity/MockEntity";
 import { type Vector3D } from "../../../../shared/common/utils/math/Vectors";
 import { RockMod } from "../../../RockMod";
@@ -108,6 +114,10 @@ export class MockPlayer extends MockEntity implements IPlayer {
 
   public get isDead(): boolean {
     return this.health <= 0;
+  }
+
+  public snapshot(): IPlayerSnapshot {
+    return readPlayerSnapshot(this);
   }
 
   public get ip(): string {

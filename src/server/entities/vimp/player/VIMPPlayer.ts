@@ -3,6 +3,8 @@ import {
   type IWeaponState,
   type ICustomization,
   type IPlayer,
+  type IPlayerSnapshot,
+  readPlayerSnapshot,
 } from "../../common/player/IPlayer";
 import { VIMPEntity } from "../entity/VIMPEntity";
 import { type VIMPVehicle } from "../vehicle/VIMPVehicle";
@@ -142,6 +144,10 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
 
   public get isDead(): boolean {
     return this._vimpPlayer.health <= 0;
+  }
+
+  public snapshot(): IPlayerSnapshot {
+    return readPlayerSnapshot(this);
   }
 
   public get ip(): string {
