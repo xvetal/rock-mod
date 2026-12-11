@@ -21,6 +21,11 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
   /** Player id → ped of players made by `createPedPlayer`. */
   private readonly _pedPlayers = new Map<number, PedMp>();
 
+  /** Platform wrapper → player, so a quit for a reused id cannot remove the next owner. */
+  private readonly _sessions = new WeakMap<PlayerMp, RagePlayer>();
+
+  private readonly _leaving = new WeakSet<RagePlayer>();
+
   private _voiceRange: number | null = null;
 
   private _voiceTimer: ReturnType<typeof setInterval> | null = null;
@@ -209,6 +214,7 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
       mpEntity: mpPlayer,
     });
 
+    this._sessions.set(mpPlayer, player);
     this.registerBaseObject(player);
     RockMod.instance.net.events.emitInternal(ServerInternalEventName.PlayerConnected, player);
   }
@@ -219,17 +225,24 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
         this._join(mpPlayer);
       },
       playerQuit: (mpPlayer, exitType, reason) => {
-        const player = this.findByID(mpPlayer.id);
+        // RAGE may deliver the quit through a different wrapper for the same player.
+        const player = this._sessions.get(mpPlayer) ?? this.findByID(mpPlayer.id);
         if (!player) {
           console.warn(`[rock-mod] playerQuit for unregistered player ${mpPlayer.id}`);
           return;
         }
 
-        net.events.emitInternal(ServerInternalEventName.PlayerQuit, player, exitType, reason);
-        this.unregisterBaseObject(player);
-        for (const other of this.iterator.all()) other.forgetVoiceListener(player.id);
-        player.forgetVoiceListener(player.id);
-        net.events.emitInternal(ServerInternalEventName.PlayerDisconnected, player);
+        this._sessions.set(mpPlayer, player);
+        if (this._leaving.has(player)) return;
+        this._leaving.add(player);
+        try {
+          net.events.emitInternal(ServerInternalEventName.PlayerQuit, player, exitType, reason);
+        } finally {
+          this.unregisterBaseObject(player);
+          for (const other of this.iterator.all()) other.forgetVoiceListener(player.id);
+          player.forgetVoiceListener(player.id);
+          net.events.emitInternal(ServerInternalEventName.PlayerDisconnected, player);
+        }
       },
       playerDeath: (mpPlayer, reason, killer) => {
         const player = this.getByID(mpPlayer.id);

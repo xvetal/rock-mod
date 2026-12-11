@@ -1,0 +1,136 @@
+const assert = require("node:assert/strict");
+const { test } = require("node:test");
+const { RockMod } = require("../dist/server/RockMod");
+const { RagePlayersManager } = require("../dist/server/entities/ragemp/player/RagePlayersManager");
+const { RageBaseObject } = require("../dist/server/entities/ragemp/baseObject/RageBaseObject");
+const { RageBaseObjectsManager } = require("../dist/server/entities/ragemp/baseObject/RageBaseObjectsManager");
+const { ServerInternalEventName: events } = require("../dist/server/net/common/events/types");
+
+function setup(t) {
+  const handlers = {};
+  const emitted = [];
+  const previous = global.mp;
+  global.mp = {
+    events: {
+      add(name, handler) {
+        handlers[name] = handler;
+      },
+      call(name, ...args) {
+        handlers[name]?.(...args);
+      },
+    },
+  };
+  t.after(() => {
+    if (previous === undefined) delete global.mp;
+    else global.mp = previous;
+  });
+  const net = {
+    events: {
+      onInternal(bindings) {
+        Object.assign(handlers, bindings);
+      },
+      emitInternal(name, ...args) {
+        emitted.push([name, ...args]);
+        handlers[name]?.(...args);
+      },
+      emitAllClients() {},
+    },
+  };
+  t.mock.getter(RockMod, "instance", () => ({ net }));
+  const players = new RagePlayersManager(net);
+  return { handlers, emitted, players };
+}
+
+test("both player removal orders deliver the quit and disconnect exactly once", (t) => {
+  const { handlers, emitted, players } = setup(t);
+  for (const destroyFirst of [true, false]) {
+    const native = { id: 8, type: "player" };
+    handlers.playerJoin(native);
+    const player = players.getByID(8);
+    emitted.length = 0;
+    if (destroyFirst) mp.events.call("entityDestroyed", native);
+    handlers.playerQuit({ id: 8, type: "player" }, "kicked", "AFK");
+    if (!destroyFirst) mp.events.call("entityDestroyed", native);
+    assert.deepEqual(emitted, [
+      [events.PlayerQuit, player, "kicked", "AFK"],
+      [events.EntityDestroyed, player],
+      [events.PlayerDisconnected, player],
+    ]);
+    assert.equal(players.findByID(8), null);
+  }
+});
+
+test("a quit for an unregistered player leaves the lifecycle events untouched", (t) => {
+  const { handlers, emitted } = setup(t);
+  const warn = t.mock.method(console, "warn", () => {});
+  handlers.playerQuit({ id: 8, type: "player" }, "timeout", "");
+  assert.equal(warn.mock.callCount(), 1);
+  assert.deepEqual(emitted, []);
+});
+
+test("late callbacks for an old player leave the next owner of that ID registered", (t) => {
+  const { handlers, emitted, players } = setup(t);
+  const old = { id: 8, type: "player" };
+  const oldQuit = { id: 8, type: "player" };
+  handlers.playerJoin(old);
+  handlers.playerQuit(oldQuit, "disconnect", "");
+  const current = { id: 8, type: "player" };
+  handlers.playerJoin(current);
+  const player = players.getByID(8);
+  emitted.length = 0;
+  mp.events.call("entityDestroyed", old);
+  handlers.playerQuit(old, "timeout", "");
+  handlers.playerQuit(oldQuit, "timeout", "");
+  assert.equal(players.findByID(8), player);
+  assert.deepEqual(emitted, []);
+});
+
+test("a repeated quit inside a listener or a throwing listener cannot strand a player", (t) => {
+  const { handlers, emitted, players } = setup(t);
+  const native = { id: 3, type: "player" };
+  const nestedQuit = { id: 3, type: "player" };
+  handlers.playerJoin(native);
+  const player = players.getByID(3);
+  handlers[events.PlayerQuit] = () => {
+    delete handlers[events.PlayerQuit];
+    assert.equal(players.getByID(3), player);
+    handlers.playerQuit(nestedQuit, "timeout", "");
+    throw Error("listener failed");
+  };
+  emitted.length = 0;
+  assert.throws(() => handlers.playerQuit(native, "disconnect", ""), /listener failed/);
+  assert.equal(players.findByID(3), null);
+  assert.deepEqual(
+    emitted.map(([name]) => name),
+    [events.PlayerQuit, events.EntityDestroyed, events.PlayerDisconnected],
+  );
+  handlers.playerJoin({ id: 3, type: "player" });
+  const next = players.getByID(3);
+  emitted.length = 0;
+  handlers.playerQuit(nestedQuit, "timeout", "");
+  assert.equal(players.findByID(3), next);
+  assert.deepEqual(emitted, []);
+});
+
+test("duplicate object destruction cannot unregister a new object with the same ID", (t) => {
+  const { emitted } = setup(t);
+  const objects = new RageBaseObjectsManager({ baseObjectsType: "object" });
+  const old = {
+    id: 5,
+    type: "object",
+    destroy() {
+      mp.events.call("entityDestroyed", old);
+    },
+  };
+  const first = new RageBaseObject({ mpEntity: old });
+  objects.registerBaseObject(first);
+  first.destroy();
+  const current = new RageBaseObject({ mpEntity: { id: 5, type: "object" } });
+  objects.registerBaseObject(current);
+  mp.events.call("entityDestroyed", old);
+  assert.equal(objects.getByID(5), current);
+  assert.deepEqual(
+    emitted.filter(([name]) => name === events.EntityDestroyed),
+    [[events.EntityDestroyed, first]],
+  );
+});
