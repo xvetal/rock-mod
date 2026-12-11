@@ -330,6 +330,12 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
     this.mpEntity.setModColor1(paintType, color, p3);
   }
 
+  public getModColor1(): { paintType: number; color: number; pearlescentColor: number } {
+    if (!this.handle) return { paintType: 0, color: 0, pearlescentColor: 0 };
+    const result = mp.game.vehicle.getModColor1(this.handle);
+    return { paintType: result.paintType, color: result.color, pearlescentColor: result.pearlescentColor };
+  }
+
   public setExtraColours(pearlescentColor: number, wheelColor: number): void {
     this.mpEntity.setExtraColours(pearlescentColor, wheelColor);
   }

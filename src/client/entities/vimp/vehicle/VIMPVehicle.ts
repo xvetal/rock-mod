@@ -624,6 +624,16 @@ export class VIMPVehicle implements IVehicle {
     }
   }
 
+  public getModColor1(): { paintType: number; color: number; pearlescentColor: number } {
+    const handle = this.handle;
+    if (handle === 0 || !vimp.natives.entity.doesEntityExist(handle)) {
+      return { paintType: 0, color: 0, pearlescentColor: 0 };
+    }
+
+    const result = vimp.natives.vehicle.getVehicleModColor1(handle);
+    return { paintType: result.painttype, color: result.color, pearlescentColor: result.pearlescentcolor };
+  }
+
   public setExtraColours(pearlescentColor: number, wheelColor: number): void {
     this._vimpVehicle.setExtraColours(pearlescentColor, wheelColor);
   }

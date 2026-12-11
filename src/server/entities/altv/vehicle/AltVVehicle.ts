@@ -45,6 +45,10 @@ export class AltVVehicle extends AltVEntity<Vehicle> implements IVehicle {
     return this.mpEntity.engineHealth;
   }
 
+  public get petrolTankHealth(): number | undefined {
+    return this.mpEntity.petrolTankHealth;
+  }
+
   public get numberPlate(): string {
     return this.mpEntity.numberPlateText;
   }
@@ -114,16 +118,18 @@ export class AltVVehicle extends AltVEntity<Vehicle> implements IVehicle {
     super(options);
   }
 
-  public setBodyHealth(value: number): void {
+  public setBodyHealth(value: number): boolean {
     this.mpEntity.bodyHealth = value;
+    return true;
   }
 
   public setEngineOn(value: boolean): void {
     this.mpEntity.engineOn = value;
   }
 
-  public setEngineHealth(value: number): void {
+  public setEngineHealth(value: number): boolean {
     this.mpEntity.engineHealth = value;
+    return true;
   }
 
   public setNumberPlate(value: string): void {
@@ -247,8 +253,9 @@ export class AltVVehicle extends AltVEntity<Vehicle> implements IVehicle {
     this.mpEntity.bodyHealth = 0;
   }
 
-  public repair(): void {
-    return this.mpEntity.repair();
+  public repair(): boolean {
+    this.mpEntity.repair();
+    return true;
   }
 
   private static _clampColorId(value: number): number {

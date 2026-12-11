@@ -52,6 +52,11 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
     return this.mpEntity.bodyHealth;
   }
 
+  // The RAGE:MP server has no petrol tank health; only clients read it.
+  public get petrolTankHealth(): number | undefined {
+    return undefined;
+  }
+
   public get engineHealth(): number {
     const pending = this.mpEntity.getVariable<number>(VEHICLE_STATE_META.engineHealth);
     return typeof pending === "number" ? pending : this.mpEntity.engineHealth;
@@ -129,15 +134,17 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
     }
   }
 
-  public setBodyHealth(value: number): void {
+  public setBodyHealth(value: number): boolean {
     this.mpEntity.bodyHealth = value;
+    return true;
   }
 
   // RAGE keeps engine health read-only on the server: streamed clients apply it and the syncer reports it back.
-  public setEngineHealth(value: number): void {
+  public setEngineHealth(value: number): boolean {
     const reported = this.mpEntity.engineHealth;
     this.mpEntity.setVariable(VEHICLE_STATE_META.engineHealth, value);
     this._awaitEngineHealthSync(reported, value);
+    return true;
   }
 
   public setNumberPlate(value: string): void {
@@ -285,8 +292,12 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
     return this.mpEntity.explode();
   }
 
-  public repair(): void {
-    return this.mpEntity.repair();
+  // The server copy of health follows the syncer later; set it now so the repair reads back at once.
+  public repair(): boolean {
+    this.mpEntity.repair();
+    this.setBodyHealth(1000);
+    this.setEngineHealth(1000);
+    return true;
   }
 
   public override destroy(): void {

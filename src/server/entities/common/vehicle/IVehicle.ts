@@ -36,6 +36,8 @@ export interface IVehicle extends IEntity {
   setHeadlightMode(mode: VehicleHeadlightMode): void;
   get bodyHealth(): number;
   get engineHealth(): number;
+  /** Petrol tank health, below zero it burns; undefined when the platform does not report it. */
+  get petrolTankHealth(): number | undefined;
   get numberPlate(): string;
   get isLocked(): boolean;
   get isDead(): boolean;
@@ -52,8 +54,10 @@ export interface IVehicle extends IEntity {
   get customSecondaryColor(): IRGBA | null;
   get driver(): IPlayer | null;
   get passengers(): Set<IPlayer>;
-  setBodyHealth(value: number): void;
-  setEngineHealth(value: number): void;
+  /** False when the platform refused the write; the health then stays as it was. */
+  setBodyHealth(value: number): boolean;
+  /** False when the platform refused the write; the health then stays as it was. */
+  setEngineHealth(value: number): boolean;
   setEngineOn(value: boolean): void;
   setNumberPlate(value: string): void;
   setLocked(value: boolean): void;
@@ -89,5 +93,6 @@ export interface IVehicle extends IEntity {
   isExtraEnabled(extraId: number): boolean;
   setExtraEnabled(extraId: number, enabled: boolean): void;
   explode(): void;
-  repair(): void;
+  /** False when the platform refused the repair. */
+  repair(): boolean;
 }

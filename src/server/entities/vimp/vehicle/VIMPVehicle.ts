@@ -40,6 +40,20 @@ function warnNoExplosion(): void {
   );
 }
 
+const VIMP_BODY_HEALTH_MIN = 0;
+const VIMP_ENGINE_HEALTH_MIN = -4000;
+const VIMP_HEALTH_MAX = 1000;
+/** The platform stores health as f32. */
+const HEALTH_READBACK_TOLERANCE = 0.5;
+
+function clampHealth(value: number, min: number): number {
+  return Math.min(VIMP_HEALTH_MAX, Math.max(min, value));
+}
+
+function healthMatches(actual: number, expected: number): boolean {
+  return Number.isFinite(actual) && Math.abs(actual - expected) <= HEALTH_READBACK_TOLERANCE;
+}
+
 /** A tuning index the platform keeps; negative means the model's own value. */
 function tuningIndex(value: number): number {
   const index = Math.trunc(value);
@@ -109,6 +123,10 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
 
   public get engineHealth(): number {
     return this._vimpVehicle.engineHealth;
+  }
+
+  public get petrolTankHealth(): number | undefined {
+    return this._vimpVehicle.petrolTankHealth;
   }
 
   public get numberPlate(): string {
@@ -207,12 +225,17 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
     this._vimpVehicle.rotation = { x: value.x, y: value.y, z: value.z };
   }
 
-  public setBodyHealth(value: number): void {
+  // The setter drops a refused write silently, so the result is the value read back.
+  public setBodyHealth(value: number): boolean {
+    const expected = clampHealth(value, VIMP_BODY_HEALTH_MIN);
     this._vimpVehicle.bodyHealth = value;
+    return healthMatches(this._vimpVehicle.bodyHealth, expected);
   }
 
-  public setEngineHealth(value: number): void {
+  public setEngineHealth(value: number): boolean {
+    const expected = clampHealth(value, VIMP_ENGINE_HEALTH_MIN);
     this._vimpVehicle.engineHealth = value;
+    return healthMatches(this._vimpVehicle.engineHealth, expected);
   }
 
   public setEngineOn(value: boolean): void {
@@ -356,9 +379,9 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
       );
   }
 
-  public repair(): void {
+  public repair(): boolean {
     // Also fixes dents, glass and tyres on every client.
-    this._vimpVehicle.repair();
+    return this._vimpVehicle.repair() !== false;
   }
 
   // Without a custom colour the contract reports black, as before.

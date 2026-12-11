@@ -288,6 +288,10 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
     return rockSandboxNotImplemented("client", "RockSandboxVehicle.setModColor1");
   }
 
+  public getModColor1(): { paintType: number; color: number; pearlescentColor: number } {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.getModColor1");
+  }
+
   public setExtraColours(_pearlescentColor: number, _wheelColor: number): void {
     return rockSandboxNotImplemented("client", "RockSandboxVehicle.setExtraColours");
   }

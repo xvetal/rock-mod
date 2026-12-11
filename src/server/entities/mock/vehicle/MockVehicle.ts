@@ -36,6 +36,8 @@ export class MockVehicle extends MockEntity implements IVehicle {
 
   private _engineHealth: number;
 
+  private _petrolTankHealth = 1000;
+
   private _engineOn: boolean;
 
   private _numberPlate: string;
@@ -80,6 +82,14 @@ export class MockVehicle extends MockEntity implements IVehicle {
 
   public get engineHealth(): number {
     return this._engineHealth;
+  }
+
+  public get petrolTankHealth(): number | undefined {
+    return this._petrolTankHealth;
+  }
+
+  public setPetrolTankHealth(value: number): void {
+    this._petrolTankHealth = value;
   }
 
   public get engineOn(): boolean {
@@ -194,12 +204,14 @@ export class MockVehicle extends MockEntity implements IVehicle {
     this._plateType = 0;
   }
 
-  public setBodyHealth(value: number): void {
+  public setBodyHealth(value: number): boolean {
     this._bodyHealth = value;
+    return true;
   }
 
-  public setEngineHealth(value: number): void {
+  public setEngineHealth(value: number): boolean {
     this._engineHealth = MathClamp(value, 0, 1000);
+    return true;
   }
 
   public setEngineOn(value: boolean): void {
@@ -319,8 +331,10 @@ export class MockVehicle extends MockEntity implements IVehicle {
     this.setEngineHealth(0);
   }
 
-  public repair(): void {
+  public repair(): boolean {
     this.setBodyHealth(1000);
     this.setEngineHealth(1000);
+    this._petrolTankHealth = 1000;
+    return true;
   }
 }

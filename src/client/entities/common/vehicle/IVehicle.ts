@@ -110,6 +110,7 @@ export interface IVehicle extends IEntity {
   toggleMod(modType: number, toggle: boolean): void;
   setTyreSmokeColor(r: number, g: number, b: number): void;
   setModColor1(paintType: number, color: number, p3: number): void;
+  getModColor1(): { paintType: number; color: number; pearlescentColor: number };
   setExtraColours(pearlescentColor: number, wheelColor: number): void;
   getExtraColours(): { pearlescentColor: number; wheelColor: number };
   setHeadlightColor(colorIndex: number): void;
