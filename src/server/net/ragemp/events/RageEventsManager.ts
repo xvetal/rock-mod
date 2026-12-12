@@ -1,5 +1,5 @@
 import { type IEventsManager } from "../../common/events/IEventsManager";
-import { type IServerInternalEvents } from "../../common/events/types";
+import { type ClientEmitResult, type IServerInternalEvents } from "../../common/events/types";
 import { type IClientToServerEvents, type IServerToClientEvents } from "../../../../shared";
 import { type RagePlayer } from "../../../entities/ragemp/player/RagePlayer";
 import { RockMod } from "../../../RockMod";
@@ -52,14 +52,16 @@ export class RageEventsManager implements IEventsManager {
     player: RagePlayer,
     eventName: K,
     ...args: Parameters<IServerToClientEvents[K]>
-  ): void {
+  ): ClientEmitResult {
     const mpPlayer = mp.players.at(player.id);
 
     if (!mpPlayer) {
       throw new Error(`Player with id ${player.id} not found`);
     }
 
-    return mpPlayer.call(eventName, args);
+    // RAGE reports nothing about delivery: a call that did not throw counts as accepted.
+    mpPlayer.call(eventName, args);
+    return { ok: true };
   }
 
   public emitAllClients<K extends keyof IServerToClientEvents>(

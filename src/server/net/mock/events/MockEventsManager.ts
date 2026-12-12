@@ -1,6 +1,6 @@
 import { type IEventsManager } from "../../common/events/IEventsManager";
 import { EventEmitter } from "events";
-import { type IServerInternalEvents } from "../../common/events/types";
+import { type ClientEmitResult, type IServerInternalEvents } from "../../common/events/types";
 import { type IClientToServerEvents, type IServerToClientEvents } from "../../../../shared";
 import { type MockPlayer } from "../../../entities/mock/player/MockPlayer";
 
@@ -38,8 +38,9 @@ export class MockEventsManager implements IEventsManager {
     player: MockPlayer,
     eventName: K,
     ...args: Parameters<IServerToClientEvents[K]>
-  ): void {
+  ): ClientEmitResult {
     this._eventEmitter.emit(eventName, player, ...args);
+    return { ok: true };
   }
 
   public emitAllClients<K extends keyof IServerToClientEvents>(

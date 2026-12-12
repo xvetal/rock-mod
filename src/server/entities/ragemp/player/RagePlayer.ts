@@ -10,7 +10,7 @@ import { type RageVehicle } from "../vehicle/RageVehicle";
 import { MathClamp } from "../../../../shared/common/utils/math/Math";
 import { type IServerToClientEvents, type Vector3D } from "../../../../shared";
 import { type IClientRPCList } from "../../../../shared/net/common/rpc/types";
-import { ServerInternalEventName } from "../../../net/common/events/types";
+import { type ClientEmitResult, ServerInternalEventName } from "../../../net/common/events/types";
 
 interface IRagePlayerOptions extends IRageEntityOptions<PlayerMp> {}
 
@@ -163,7 +163,7 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
   public emitEvent<K extends keyof IServerToClientEvents>(
     eventName: K,
     ...args: Parameters<IServerToClientEvents[K]>
-  ): void {
+  ): ClientEmitResult | void {
     return RockMod.instance.net.events.emitClient(this, eventName, ...args);
   }
 

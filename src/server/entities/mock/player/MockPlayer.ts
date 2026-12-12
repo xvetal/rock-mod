@@ -6,6 +6,7 @@ import { type RageVehicle } from "../../ragemp/vehicle/RageVehicle";
 import { type IMockClientRPC } from "../../../net/mock/rpc/MockRPCManager";
 import { MathClamp } from "../../../../shared/common/utils/math/Math";
 import { type IServerToClientEvents } from "../../../../shared";
+import { type ClientEmitResult } from "../../../net/common/events/types";
 
 export interface IMockPlayerOptions extends IMockEntityOptions {
   name?: string;
@@ -181,7 +182,7 @@ export class MockPlayer extends MockEntity implements IPlayer {
   public emitEvent<K extends keyof IServerToClientEvents>(
     eventName: K,
     ...args: Parameters<IServerToClientEvents[K]>
-  ): void {
+  ): ClientEmitResult | void {
     return RockMod.instance.net.events.emitClient(this, eventName, ...args);
   }
 

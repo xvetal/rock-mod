@@ -24,6 +24,7 @@ export { type IPlayerWeaponShot as IRockModPlayerWeaponShot } from "./net/common
 export { type IPlayerWeaponShotCheck as IRockModPlayerWeaponShotCheck } from "./net/common/events/types";
 export { type IWeaponState as IRockModWeaponState } from "./entities/common/player/IPlayer";
 export { type IPlayerQuitSnapshot as IRockModPlayerQuitSnapshot } from "./net/common/events/types";
+export { type ClientEmitResult as RockModClientEmitResult } from "./net/common/events/types";
 
 export { type IPlayerDamageContext as IRockModPlayerDamageContext } from "./net/common/events/types";
 export { type IWeaponDamageProfile as IRockModWeaponDamageProfile } from "./entities/common/player/IPlayer";

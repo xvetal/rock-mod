@@ -2,6 +2,7 @@ import { type IEntity, type IEntityOptions } from "../entity/IEntity";
 import { type IVehicle } from "../vehicle/IVehicle";
 import { type IVector3D } from "../../../../shared/common/utils/math/Vectors";
 import { type IServerToClientEvents } from "../../../../shared";
+import { type ClientEmitResult } from "../../../net/common/events/types";
 import { type IClientRPCList } from "../../../../shared/net/common/rpc/types";
 
 export interface ICustomization {
@@ -80,7 +81,10 @@ export interface IPlayer extends IEntity {
   get weaponAmmo(): number;
   get eyeColor(): number;
   get streamedPlayers(): IPlayer[];
-  emitEvent<K extends keyof IServerToClientEvents>(eventName: K, ...args: Parameters<IServerToClientEvents[K]>): void;
+  emitEvent<K extends keyof IServerToClientEvents>(
+    eventName: K,
+    ...args: Parameters<IServerToClientEvents[K]>
+  ): ClientEmitResult | void;
   emitRPC<K extends keyof IClientRPCList>(
     rpcName: K,
     ...args: Parameters<IClientRPCList[K]>

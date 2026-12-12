@@ -8,6 +8,7 @@ import { VIMPEntity } from "../entity/VIMPEntity";
 import { type VIMPVehicle } from "../vehicle/VIMPVehicle";
 import { fromVimpSeat, toVimpSeat } from "../vehicle/VIMPSeat";
 import { BaseObjectType, type IServerToClientEvents } from "../../../../shared";
+import { type ClientEmitResult } from "../../../net/common/events/types";
 import { type IClientRPCList } from "../../../../shared/net/common/rpc/types";
 import { type IVector3D, Vector3D } from "../../../../shared/common/utils/math/Vectors";
 import { MathClamp } from "../../../../shared/common/utils/math/Math";
@@ -245,7 +246,7 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
   public emitEvent<K extends keyof IServerToClientEvents>(
     eventName: K,
     ...args: Parameters<IServerToClientEvents[K]>
-  ): void {
+  ): ClientEmitResult | void {
     return RockMod.instance.net.events.emitClient(this, eventName, ...args);
   }
 
