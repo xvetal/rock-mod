@@ -312,6 +312,34 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
     return rockSandboxNotImplemented("client", "RockSandboxVehicle.setInteriorColor");
   }
 
+  public isNeonLightEnabled(_index: number): boolean {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.isNeonLightEnabled");
+  }
+
+  public getNeonLightsColour(): IRGB {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.getNeonLightsColour");
+  }
+
+  public getTyreSmokeColor(): IRGB {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.getTyreSmokeColor");
+  }
+
+  public isToggleModOn(_modType: number): boolean {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.isToggleModOn");
+  }
+
+  public getHeadlightColor(): number {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.getHeadlightColor");
+  }
+
+  public getDashboardColor(): number {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.getDashboardColor");
+  }
+
+  public getInteriorColor(): number {
+    return rockSandboxNotImplemented("client", "RockSandboxVehicle.getInteriorColor");
+  }
+
   public getMaxBraking(): number {
     return rockSandboxNotImplemented("client", "RockSandboxVehicle.getMaxBraking");
   }

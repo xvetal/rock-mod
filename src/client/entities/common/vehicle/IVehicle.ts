@@ -116,6 +116,15 @@ export interface IVehicle extends IEntity {
   setHeadlightColor(colorIndex: number): void;
   setDashboardColor(colorIndex: number): void;
   setInteriorColor(colorIndex: number): void;
+  /** What the game shows now; zeros/false when the vehicle is not streamed in. Neon index: 0 left, 1 right, 2 front, 3 back. */
+  isNeonLightEnabled(index: number): boolean;
+  getNeonLightsColour(): IRGB;
+  getTyreSmokeColor(): IRGB;
+  isToggleModOn(modType: number): boolean;
+  /** Xenon colour index, 255 — the stock white. */
+  getHeadlightColor(): number;
+  getDashboardColor(): number;
+  getInteriorColor(): number;
   getMaxBraking(): number;
   getAcceleration(): number;
   getMaxTraction(): number;

@@ -360,6 +360,38 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
     mp.game.invoke("0xF40DD601A65F7F19", this.handle, colorIndex);
   }
 
+  public isNeonLightEnabled(index: number): boolean {
+    return this.handle !== 0 && mp.game.vehicle.isNeonLightEnabled(this.handle, index);
+  }
+
+  public getNeonLightsColour(): IRGB {
+    if (!this.handle) return { r: 0, g: 0, b: 0 };
+    const { r, g, b } = mp.game.vehicle.getNeonLightsColour(this.handle);
+    return { r, g, b };
+  }
+
+  public getTyreSmokeColor(): IRGB {
+    if (!this.handle) return { r: 0, g: 0, b: 0 };
+    const { r, g, b } = mp.game.vehicle.getTyreSmokeColor(this.handle);
+    return { r, g, b };
+  }
+
+  public isToggleModOn(modType: number): boolean {
+    return this.handle !== 0 && mp.game.vehicle.isToggleModOn(this.handle, modType);
+  }
+
+  public getHeadlightColor(): number {
+    return this.handle ? mp.game.vehicle.getXenonLightsColor(this.handle) : 255;
+  }
+
+  public getDashboardColor(): number {
+    return this.handle ? mp.game.vehicle.getDashboardColor(this.handle) : 0;
+  }
+
+  public getInteriorColor(): number {
+    return this.handle ? mp.game.vehicle.getInteriorColor(this.handle) : 0;
+  }
+
   public getMaxBraking(): number {
     return this.mpEntity.getMaxBraking();
   }

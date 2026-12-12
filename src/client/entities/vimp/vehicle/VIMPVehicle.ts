@@ -665,6 +665,45 @@ export class VIMPVehicle implements IVehicle {
     if (handle !== 0) vimp.natives.vehicle.setVehicleExtraColour5(handle, colorIndex);
   }
 
+  public isNeonLightEnabled(index: number): boolean {
+    const handle = this._streamedHandle();
+    return handle !== 0 && vimp.natives.vehicle.getVehicleNeonEnabled(handle, index);
+  }
+
+  public getNeonLightsColour(): IRGB {
+    const handle = this._streamedHandle();
+    if (handle === 0) return { r: 0, g: 0, b: 0 };
+    const { r, g, b } = vimp.natives.vehicle.getVehicleNeonColour(handle);
+    return { r, g, b };
+  }
+
+  public getTyreSmokeColor(): IRGB {
+    const handle = this._streamedHandle();
+    if (handle === 0) return { r: 0, g: 0, b: 0 };
+    const { r, g, b } = vimp.natives.vehicle.getVehicleTyreSmokeColor(handle);
+    return { r, g, b };
+  }
+
+  public isToggleModOn(modType: number): boolean {
+    const handle = this._streamedHandle();
+    return handle !== 0 && vimp.natives.vehicle.isToggleModOn(handle, modType);
+  }
+
+  public getHeadlightColor(): number {
+    const handle = this._streamedHandle();
+    return handle === 0 ? 255 : vimp.natives.vehicle.getVehicleXenonLightColorIndex(handle);
+  }
+
+  public getDashboardColor(): number {
+    const handle = this._streamedHandle();
+    return handle === 0 ? 0 : vimp.natives.vehicle.getVehicleExtraColour6(handle).color;
+  }
+
+  public getInteriorColor(): number {
+    const handle = this._streamedHandle();
+    return handle === 0 ? 0 : vimp.natives.vehicle.getVehicleExtraColour5(handle).color;
+  }
+
   public getMaxBraking(): number {
     return this._vimpVehicle.getMaxBraking();
   }
