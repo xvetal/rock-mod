@@ -2,6 +2,7 @@ import { VEHICLE_NEON_SIDES, VEHICLE_STATE_META, readVehicleExtras } from "@shar
 import { type RageVehicle } from "./RageVehicle";
 
 const XENON_MOD = 22;
+const STOCK_HEADLIGHT_COLOR = 255;
 
 const APPLIED_KEYS: readonly string[] = [
   VEHICLE_STATE_META.neonSides,
@@ -62,7 +63,11 @@ export class RageVehicleStateSync {
         }
         case VEHICLE_STATE_META.headlightColor: {
           const index = toIndex(value);
-          if (index === null) return;
+          // A dropped colour is the stock one; the xenon itself follows mod 22.
+          if (index === null) {
+            vehicle.setHeadlightColor(STOCK_HEADLIGHT_COLOR);
+            return;
+          }
           vehicle.toggleMod(XENON_MOD, true);
           vehicle.setHeadlightColor(index);
           return;
