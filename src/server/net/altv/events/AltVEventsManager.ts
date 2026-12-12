@@ -1,5 +1,5 @@
 import { type IEventsManager } from "../../common/events/IEventsManager";
-import { type IServerInternalEvents } from "../../common/events/types";
+import { type ClientEmitResult, type IServerInternalEvents } from "../../common/events/types";
 import Player = AltVServer.Player;
 import { type IClientToServerEvents, type IServerToClientEvents } from "../../../../shared";
 import { type AltVPlayer } from "../../../entities/altv/player/AltVPlayer";
@@ -57,14 +57,15 @@ export class AltVEventsManager implements IEventsManager {
     player: AltVPlayer,
     eventName: K,
     ...args: Parameters<IServerToClientEvents[K]>
-  ): void {
+  ): ClientEmitResult {
     const mpPlayer = Player.getByID(player.id);
 
     if (!mpPlayer) {
       throw new Error(`Player with id ${player.id} not found`);
     }
 
-    return mpPlayer.emit(eventName, ...args);
+    mpPlayer.emit(eventName, ...args);
+    return { ok: true };
   }
 
   public emitAllClients<K extends keyof IServerToClientEvents>(

@@ -6,7 +6,7 @@ import {
   type Vehicle as VimpServerVehicle,
 } from "@vimp-mp/types/server";
 import { type IEventsManager } from "../../common/events/IEventsManager";
-import { ServerInternalEventName, type IServerInternalEvents } from "../../common/events/types";
+import { ServerInternalEventName, type ClientEmitResult, type IServerInternalEvents } from "../../common/events/types";
 import { type IClientToServerEvents, type IServerToClientEvents } from "../../../../shared";
 import { type VIMPPlayer } from "../../../entities/vimp/player/VIMPPlayer";
 import { RockMod } from "../../../RockMod";
@@ -116,7 +116,7 @@ export class VIMPEventsManager implements IEventsManager {
     player: VIMPPlayer,
     eventName: K,
     ...args: Parameters<IServerToClientEvents[K]>
-  ): void {
+  ): ClientEmitResult {
     const vimpPlayer = vimp.players.getById(player.id);
 
     // A reused id belongs to a new session: a stale wrapper must not address it.
@@ -124,7 +124,12 @@ export class VIMPEventsManager implements IEventsManager {
       throw new Error(`Player with id ${player.id} not found`);
     }
 
-    if (vimpPlayer.emit(eventName, ...args) === false) this._warnEmitFailed(eventName);
+    if (vimpPlayer.emit(eventName, ...args) !== false) return { ok: true };
+    this._warnEmitFailed(eventName);
+    return {
+      ok: false,
+      reason: `VIMP did not accept "${eventName}" for player ${player.id}: session not ready or closed`,
+    };
   }
 
   public emitAllClients<K extends keyof IServerToClientEvents>(
