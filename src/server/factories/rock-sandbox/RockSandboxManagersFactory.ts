@@ -74,6 +74,7 @@ export class RockSandboxManagersFactory implements IManagersFactory {
   public createCapabilities(): IServerCapabilities {
     return Object.freeze({
       peds: Object.freeze({ dynamic: false, controller: false, controllerChange: false }),
+      players: Object.freeze({ freeze: true, collision: true, collisionWithPlayers: true }),
       combat: Object.freeze({
         weaponAmmo: true,
         weaponClip: false,

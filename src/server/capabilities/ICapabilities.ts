@@ -36,8 +36,19 @@ export interface IServerPedCapabilities {
   readonly controllerChange: boolean;
 }
 
+/** Server freeze/collision policy of a player. Where a flag is `false` the methods throw. */
+export interface IServerPlayerCapabilities {
+  /** `IPlayer.frozen` / `freezePosition`. */
+  readonly freeze: boolean;
+  /** `IPlayer.collisionEnabled` / `setCollision`. */
+  readonly collision: boolean;
+  /** `IPlayer.collisionWithPlayers` / `setCollisionWithPlayers`. */
+  readonly collisionWithPlayers: boolean;
+}
+
 export interface IServerCapabilities {
   readonly peds: IServerPedCapabilities;
+  readonly players: IServerPlayerCapabilities;
   /**
    * `null` while not yet known: a VIMP server without `vimp.players.supports` shows its combat API
    * only on a player object, from the first `rm::playerConnected` on. Other platforms never return `null`.

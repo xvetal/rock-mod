@@ -1,5 +1,6 @@
 import { RageEntitiesManager } from "../entity/RageEntitiesManager";
 import { RagePlayer } from "./RagePlayer";
+import { RagePlayerControlSync } from "./RagePlayerControlSync";
 import { type IPlayer, type IPlayersManager } from "../../common";
 
 export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implements IPlayersManager {
@@ -7,6 +8,7 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
     super({
       baseObjectsType: "player",
     });
+    new RagePlayerControlSync().register();
   }
 
   public getByName(name: string): RagePlayer {

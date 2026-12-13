@@ -37,6 +37,8 @@ interface IMockPlayerData {
 export class MockPlayer extends MockEntity implements IPlayer {
   private readonly _playerData: IMockPlayerData;
 
+  private readonly _control = { frozen: false, collision: true, collisionWithPlayers: true };
+
   public get name(): string {
     return this._playerData.name;
   }
@@ -74,19 +76,19 @@ export class MockPlayer extends MockEntity implements IPlayer {
   }
 
   public get collisionEnabled(): boolean {
-    throw new Error("Not implemented: MockPlayer.collisionEnabled");
+    return this._control.collision;
   }
 
-  public setCollision(_enabled: boolean, _keepPhysics: boolean): void {
-    throw new Error("Not implemented: MockPlayer.setCollision");
+  public setCollision(enabled: boolean, _keepPhysics: boolean): void {
+    this._control.collision = enabled;
   }
 
   public get frozen(): boolean {
-    throw new Error("Not implemented: MockPlayer.frozen");
+    return this._control.frozen;
   }
 
-  public freezePosition(_frozen: boolean): void {
-    throw new Error("Not implemented: MockPlayer.freezePosition");
+  public freezePosition(frozen: boolean): void {
+    this._control.frozen = frozen;
   }
 
   public get invincible(): boolean {
@@ -106,11 +108,11 @@ export class MockPlayer extends MockEntity implements IPlayer {
   }
 
   public get collisionWithPlayers(): boolean {
-    throw new Error("Not implemented: MockPlayer.collisionWithPlayers");
+    return this._control.collisionWithPlayers;
   }
 
-  public setCollisionWithPlayers(_enabled: boolean): void {
-    throw new Error("Not implemented: MockPlayer.setCollisionWithPlayers");
+  public setCollisionWithPlayers(enabled: boolean): void {
+    this._control.collisionWithPlayers = enabled;
   }
 
   public get isDead(): boolean {

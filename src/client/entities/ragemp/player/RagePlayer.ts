@@ -5,6 +5,7 @@ import { RockMod } from "@RockMod/client/RockMod";
 import { type IVector3D, Vector3D } from "@shared/common/utils";
 import { waitForEntityHandle } from "../../../internal/waitUntil";
 import { RagePedNatives } from "../entity/RagePedNatives";
+import { localClientControl } from "../../common/player/PlayerControlSync";
 
 interface IRagePlayerOptions extends IRageEntityOptions<PlayerMp> {}
 
@@ -31,6 +32,19 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
 
   public constructor(options: IRagePlayerOptions) {
     super(options);
+  }
+
+  public override freezePosition(freeze: boolean): void {
+    if (this.isLocalPlayer) localClientControl.frozen = freeze;
+    super.freezePosition(freeze);
+  }
+
+  public override setCollision(collision: boolean, keepPhysics: boolean): void {
+    if (this.isLocalPlayer) {
+      localClientControl.collisionDisabled = !collision;
+      localClientControl.keepPhysics = keepPhysics;
+    }
+    super.setCollision(collision, keepPhysics);
   }
 
   public get vehicle(): RageVehicle | null {

@@ -58,19 +58,20 @@ export class AltVPlayer extends AltVEntity<Player> implements IPlayer {
   }
 
   public get collisionEnabled(): boolean {
-    throw new Error("Not implemented: AltVPlayer.collisionEnabled");
+    return this.mpEntity.collision;
   }
 
-  public setCollision(_enabled: boolean, _keepPhysics: boolean): void {
-    throw new Error("Not implemented: AltVPlayer.setCollision");
+  /** alt:V applies entity collision on the server; `keepPhysics` has no counterpart there. */
+  public setCollision(enabled: boolean, _keepPhysics: boolean): void {
+    this.mpEntity.collision = enabled;
   }
 
   public get frozen(): boolean {
-    throw new Error("Not implemented: AltVPlayer.frozen");
+    return this.mpEntity.frozen;
   }
 
-  public freezePosition(_frozen: boolean): void {
-    throw new Error("Not implemented: AltVPlayer.freezePosition");
+  public freezePosition(frozen: boolean): void {
+    this.mpEntity.frozen = frozen;
   }
 
   public get invincible(): boolean {
@@ -90,11 +91,15 @@ export class AltVPlayer extends AltVEntity<Player> implements IPlayer {
   }
 
   public get collisionWithPlayers(): boolean {
-    throw new Error("Not implemented: AltVPlayer.collisionWithPlayers");
+    throw new Error(
+      "Not implemented: AltVPlayer.collisionWithPlayers (capabilities.players.collisionWithPlayers is false on alt:V)",
+    );
   }
 
   public setCollisionWithPlayers(_enabled: boolean): void {
-    throw new Error("Not implemented: AltVPlayer.setCollisionWithPlayers");
+    throw new Error(
+      "Not implemented: AltVPlayer.setCollisionWithPlayers (capabilities.players.collisionWithPlayers is false on alt:V)",
+    );
   }
 
   public get isDead(): boolean {
