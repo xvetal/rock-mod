@@ -15,6 +15,7 @@ import { type IClientRPCList } from "../../../../shared/net/common/rpc/types";
 import { type IVector3D, Vector3D } from "../../../../shared/common/utils/math/Vectors";
 import { MathClamp } from "../../../../shared/common/utils/math/Math";
 import { RockMod } from "../../../RockMod";
+import { PLAYER_CONTROL_META } from "../../../../shared/internal/playerControlMeta";
 import type { Player as VimpPlayer, PlayerAppearanceChange } from "@vimp-mp/types/server";
 
 const notImplemented = (name: string): never => {
@@ -48,12 +49,6 @@ export interface IVIMPPlayerOptions {
 }
 
 export class VIMPPlayer extends VIMPEntity implements IPlayer {
-  private static readonly _frozenMeta = "rockMod:frozen";
-
-  private static readonly _collisionDisabledMeta = "rockMod:collisionDisabled";
-
-  private static readonly _noPlayerCollisionMeta = "rockMod:noPlayerCollision";
-
   private readonly _vimpPlayer: VimpPlayer;
 
   public override get id(): number {
@@ -127,21 +122,21 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     throw new Error("Not implemented: VIMPPlayer.setClientTransformEnabled");
   }
 
-  // VIMP has no server API for these; the client adapter applies the `rockMod:*` player meta with natives.
+  // VIMP has no server API for these; the client adapter applies the player meta with natives.
   public get collisionEnabled(): boolean {
-    return !this._vimpPlayer.hasStreamSyncedMeta(VIMPPlayer._collisionDisabledMeta);
+    return !this._vimpPlayer.hasStreamSyncedMeta(PLAYER_CONTROL_META.collisionDisabled);
   }
 
   public setCollision(enabled: boolean, keepPhysics: boolean): void {
-    this._setControlMeta(VIMPPlayer._collisionDisabledMeta, enabled ? null : { keepPhysics: keepPhysics === true });
+    this._setControlMeta(PLAYER_CONTROL_META.collisionDisabled, enabled ? null : { keepPhysics: keepPhysics === true });
   }
 
   public get frozen(): boolean {
-    return this._vimpPlayer.hasStreamSyncedMeta(VIMPPlayer._frozenMeta);
+    return this._vimpPlayer.hasStreamSyncedMeta(PLAYER_CONTROL_META.frozen);
   }
 
   public freezePosition(frozen: boolean): void {
-    this._setControlMeta(VIMPPlayer._frozenMeta, frozen ? true : null);
+    this._setControlMeta(PLAYER_CONTROL_META.frozen, frozen ? true : null);
   }
 
   public get invincible(): boolean {
@@ -167,11 +162,11 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
   }
 
   public get collisionWithPlayers(): boolean {
-    return !this._vimpPlayer.hasStreamSyncedMeta(VIMPPlayer._noPlayerCollisionMeta);
+    return !this._vimpPlayer.hasStreamSyncedMeta(PLAYER_CONTROL_META.noPlayerCollision);
   }
 
   public setCollisionWithPlayers(enabled: boolean): void {
-    this._setControlMeta(VIMPPlayer._noPlayerCollisionMeta, enabled ? null : true);
+    this._setControlMeta(PLAYER_CONTROL_META.noPlayerCollision, enabled ? null : true);
   }
 
   public get isDead(): boolean {

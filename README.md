@@ -19,7 +19,8 @@ Protocol 31 adds native weapon ownership and finite reserves. Rebuild server,
 addon and clients together. Later sections retain the
 compatibility values of their original validation runs.
 Server `player.collisionWithPlayers` and `setCollisionWithPlayers(enabled)`
-delegate directly to native code. Other server adapters throw for these APIs.
+delegate directly to native code. VIMP and RAGE clients apply them (reset on reconnect);
+alt:V throws, check `capabilities.players.collisionWithPlayers`.
 See [the native contract](../rock-sandbox/docs/player-collisions.md). Earlier
 validation sections retain the versions of their original runs.
 
@@ -1007,8 +1008,8 @@ repeated commands and deferred reads. A changed value stops velocity and retires
 old control generations, without changing health, collision policy or life.
 Seated players retain their seat and follow the car without controlling it.
 The policy survives respawns and transfers; explicit host relocation still works.
-Other server adapters reject the new operations while their existing client
-adapters retain native behavior. See [the contract and checks](../rock-sandbox/docs/player-freeze.md).
+On VIMP and RAGE the player's own client holds the freeze, so it is not for arrests
+or anti-cheat and resets on reconnect; check `capabilities.players`. See [the contract and checks](../rock-sandbox/docs/player-freeze.md).
 Current compatibility is **ABI 29 / protocol 29 / CEF IPC 2**.
 
 ## Server-owned full player collisions

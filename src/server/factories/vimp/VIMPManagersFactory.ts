@@ -64,6 +64,7 @@ export class VIMPManagersFactory implements IManagersFactory {
         controller: vimpSupportsDynamicPeds(),
         controllerChange: vimpSupportsDynamicPeds(),
       }),
+      players: Object.freeze({ freeze: true, collision: true, collisionWithPlayers: true }),
       get combat(): IServerCombatCapabilities | null {
         return getVIMPCombatCapabilities();
       },

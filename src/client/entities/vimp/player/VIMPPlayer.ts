@@ -6,7 +6,7 @@ import { type IBaseObject } from "../../common/baseObject/IBaseObject";
 import { type IPlayer } from "../../common/player/IPlayer";
 import { type IVehicle } from "../../common/vehicle/IVehicle";
 import { type IVector3D, Vector3D } from "@shared/common/utils";
-import { localClientControl } from "./VIMPPlayerControlSync";
+import { localClientControl } from "../../common/player/PlayerControlSync";
 import { waitForEntityHandle } from "../../../internal/waitUntil";
 
 const ZERO_VECTOR: IVector3D = new Vector3D(0, 0, 0);

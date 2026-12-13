@@ -92,7 +92,7 @@ export interface IPlayer extends IEntity {
   get isDead(): boolean;
   /** Automatic respawn policy. Throws where unsupported. Check `capabilities.combat.autoRespawn` first. */
   get autoRespawn(): boolean;
-  /** Published player-vs-player collision policy; unsupported platforms throw. */
+  /** Player-vs-player collision policy. Throws where `capabilities.players.collisionWithPlayers` is `false`. */
   get collisionWithPlayers(): boolean;
   /** Server-side damage protection. Throws on RAGE, alt:V and Mock: check `capabilities.combat.invincible` first. */
   get invincible(): boolean;
@@ -103,8 +103,11 @@ export interface IPlayer extends IEntity {
   /** Published host locomotion lock; unsupported platforms throw. */
   get clientTransformEnabled(): boolean;
   setClientTransformEnabled(enabled: boolean): void;
+  /** Throws where `capabilities.players.collision` is `false`. */
   get collisionEnabled(): boolean;
+  /** Applied by the player's client on VIMP and RAGE; resets on reconnect. Other players still collide with the ped. */
   setCollision(enabled: boolean, keepPhysics: boolean): void;
+  /** Throws where `capabilities.players.freeze` is `false`. */
   get frozen(): boolean;
   /** Player address; an empty string means the platform does not report it, so never group or ban by it. */
   get ip(): string;
@@ -134,13 +137,17 @@ export interface IPlayer extends IEntity {
    * Call only when `capabilities.combat.autoRespawn` is `true`.
    */
   setAutoRespawn(enabled: boolean): void;
-  /** Queue a player collision policy change. Unsupported platforms throw. */
+  /**
+   * Lets other players and the vehicles they drive pass through this player and the vehicle it drives.
+   * Applied by clients on VIMP and RAGE; resets on reconnect.
+   */
   setCollisionWithPlayers(enabled: boolean): void;
   /**
    * Blocks all damage to the player on the server. Throws on RAGE, alt:V and Mock and does nothing
    * on VIMP without the combat API: call only when `capabilities.combat.invincible` is `true`.
    */
   setInvincible(enabled: boolean): void;
+  /** Held by the player's own client on VIMP and RAGE, so not for arrests or anti-cheat; resets on reconnect. */
   freezePosition(frozen: boolean): void;
   setArmour(value: number): void;
   /** Sets the exact total ammunition of the weapon (clip included); it does not add to the current amount. */

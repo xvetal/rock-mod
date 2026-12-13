@@ -13,6 +13,7 @@ import { MathClamp } from "../../../../shared/common/utils/math/Math";
 import { type IServerToClientEvents, type Vector3D } from "../../../../shared";
 import { type IClientRPCList } from "../../../../shared/net/common/rpc/types";
 import { type ClientEmitResult, ServerInternalEventName } from "../../../net/common/events/types";
+import { PLAYER_CONTROL_META } from "../../../../shared/internal/playerControlMeta";
 
 interface IRagePlayerOptions extends IRageEntityOptions<PlayerMp> {}
 
@@ -70,20 +71,24 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
     throw new Error("Not implemented: RagePlayer.setClientTransformEnabled");
   }
 
+  // RAGE has no server API for these; the client adapter applies the player variables with natives.
   public get collisionEnabled(): boolean {
-    throw new Error("Not implemented: RagePlayer.collisionEnabled");
+    return !this._hasControlVariable(PLAYER_CONTROL_META.collisionDisabled);
   }
 
-  public setCollision(_enabled: boolean, _keepPhysics: boolean): void {
-    throw new Error("Not implemented: RagePlayer.setCollision");
+  public setCollision(enabled: boolean, keepPhysics: boolean): void {
+    this._setControlVariable(
+      PLAYER_CONTROL_META.collisionDisabled,
+      enabled ? null : { keepPhysics: keepPhysics === true },
+    );
   }
 
   public get frozen(): boolean {
-    throw new Error("Not implemented: RagePlayer.frozen");
+    return this._hasControlVariable(PLAYER_CONTROL_META.frozen);
   }
 
-  public freezePosition(_frozen: boolean): void {
-    throw new Error("Not implemented: RagePlayer.freezePosition");
+  public freezePosition(frozen: boolean): void {
+    this._setControlVariable(PLAYER_CONTROL_META.frozen, frozen ? true : null);
   }
 
   public get invincible(): boolean {
@@ -104,11 +109,21 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
   }
 
   public get collisionWithPlayers(): boolean {
-    throw new Error("Not implemented: RagePlayer.collisionWithPlayers");
+    return !this._hasControlVariable(PLAYER_CONTROL_META.noPlayerCollision);
   }
 
-  public setCollisionWithPlayers(_enabled: boolean): void {
-    throw new Error("Not implemented: RagePlayer.setCollisionWithPlayers");
+  public setCollisionWithPlayers(enabled: boolean): void {
+    this._setControlVariable(PLAYER_CONTROL_META.noPlayerCollision, enabled ? null : true);
+  }
+
+  private _hasControlVariable(key: string): boolean {
+    const value: unknown = this.mpEntity.getVariable(key);
+    return value !== null && value !== undefined;
+  }
+
+  // The default state is `null`, which clients read as unset.
+  private _setControlVariable(key: string, value: unknown): void {
+    if (value !== null || this._hasControlVariable(key)) this.mpEntity.setVariable(key, value);
   }
 
   public get isDead(): boolean {

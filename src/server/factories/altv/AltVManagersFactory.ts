@@ -57,6 +57,7 @@ export class AltVManagersFactory implements IManagersFactory {
   public createCapabilities(): IServerCapabilities {
     return Object.freeze({
       peds: Object.freeze({ dynamic: false, controller: true, controllerChange: true }),
+      players: Object.freeze({ freeze: true, collision: true, collisionWithPlayers: false }),
       combat: Object.freeze({
         weaponAmmo: true,
         weaponClip: false,
