@@ -12,6 +12,7 @@ import {
   sampleGpsRoute,
   toRoutePoint,
 } from "../../common/pathfind/sampleGpsRoute";
+import { createRouteNativeWarning } from "../../common/pathfind/routeNativeWarning";
 import { type IVector3D } from "@shared/common/utils";
 
 /**
@@ -19,6 +20,8 @@ import { type IVector3D } from "@shared/common/utils";
  * renamed here to the interface fields.
  */
 export class VIMPPathfindManager implements IPathfindManager {
+  private readonly _warnNativeFailure = createRouteNativeWarning("VIMPPathfindManager");
+
   public getStreetNameAtCoord(position: IVector3D): IStreetNameHash {
     const result = vimp.natives.pathfind.getStreetNameAtCoord(position.x, position.y, position.z);
     return {
@@ -36,7 +39,8 @@ export class VIMPPathfindManager implements IPathfindManager {
         gpsRouteTypeIndex(type),
       );
       return raw?.return ? toRoutePoint(raw.result) : null;
-    } catch {
+    } catch (error) {
+      this._warnNativeFailure("getPointAlongGpsRoute", error);
       return null;
     }
   }
@@ -50,7 +54,8 @@ export class VIMPPathfindManager implements IPathfindManager {
       const isFound = Boolean(vimp.natives.pathfind.getGpsBlipRouteFound());
       const length = isFound ? Number(vimp.natives.pathfind.getGpsBlipRouteLength()) : 0;
       return { isFound, length: Number.isFinite(length) && length > 0 ? length : 0 };
-    } catch {
+    } catch (error) {
+      this._warnNativeFailure("getGpsBlipRoute", error);
       return { isFound: false, length: 0 };
     }
   }
