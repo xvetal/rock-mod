@@ -10,6 +10,7 @@ import {
   sampleGpsRoute,
   toRoutePoint,
 } from "@RockMod/client/game/common/pathfind/sampleGpsRoute";
+import { createRouteNativeWarning } from "@RockMod/client/game/common/pathfind/routeNativeWarning";
 import { type IVector3D } from "@shared/common/utils";
 
 type PosAlongRoute = (p1: number, distance: number, routeType: number) => unknown;
@@ -41,6 +42,8 @@ function readRoutePoint(raw: unknown): IVector3D | null {
 export class RagePathfindManager implements IPathfindManager {
   private _posAlongRoute: PosAlongRoute | null | undefined;
 
+  private readonly _warnNativeFailure = createRouteNativeWarning("RagePathfindManager");
+
   public getStreetNameAtCoord(position: IVector3D): IStreetNameHash {
     return mp.game.pathfind.getStreetNameAtCoord(position.x, position.y, position.z);
   }
@@ -53,7 +56,8 @@ export class RagePathfindManager implements IPathfindManager {
       return readRoutePoint(
         wrapper(fromPlayer ? 1 : 0, floatBitsAsInt(gpsRouteDistance(distance)), gpsRouteTypeIndex(type)),
       );
-    } catch {
+    } catch (error) {
+      this._warnNativeFailure("getPointAlongGpsRoute", error);
       return null;
     }
   }
@@ -67,7 +71,8 @@ export class RagePathfindManager implements IPathfindManager {
       const isFound = Boolean(mp.game.pathfind.getGpsBlipRouteFound());
       const length = isFound ? Number(mp.game.pathfind.getGpsBlipRouteLength()) : 0;
       return { isFound, length: Number.isFinite(length) && length > 0 ? length : 0 };
-    } catch {
+    } catch (error) {
+      this._warnNativeFailure("getGpsBlipRoute", error);
       return { isFound: false, length: 0 };
     }
   }
