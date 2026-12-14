@@ -32,6 +32,7 @@ import {
   type IVoiceChatManager,
   type IWeaponManager,
   type IZoneManager,
+  type IInteriorManager,
 } from "@RockMod/client/game";
 import { type IConsoleManager } from "@RockMod/client/console";
 import { type IClientCapabilities } from "../../capabilities/ICapabilities";
@@ -66,6 +67,7 @@ export interface IManagersFactory {
   createNametagsManager(): INametagsManager;
   createPathfindManager(): IPathfindManager;
   createZoneManager(): IZoneManager;
+  createInteriorManager(): IInteriorManager;
   createWeaponManager(): IWeaponManager;
   createGameObjectManager(): IGameObjectManager;
   createConsoleManager(): IConsoleManager;

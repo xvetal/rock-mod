@@ -180,6 +180,7 @@ export class RockMod {
       nametags: managersFactory.createNametagsManager(),
       pathfind: managersFactory.createPathfindManager(),
       zone: managersFactory.createZoneManager(),
+      interior: managersFactory.createInteriorManager(),
       weapon: managersFactory.createWeaponManager(),
       object: managersFactory.createGameObjectManager(),
     };
