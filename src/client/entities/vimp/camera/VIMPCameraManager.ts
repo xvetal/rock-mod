@@ -15,7 +15,10 @@ export class VIMPCameraManager implements ICameraManager {
   }
 
   public create(options: ICameraCreateOptions): VIMPCamera {
-    const camera = new VIMPCamera(vimp.cameras.create(options.name, options.position, options.rotation, options.fov));
+    const vimpCamera = vimp.cameras.create(options.name, options.position, options.rotation, options.fov);
+    const camera = new VIMPCamera(vimpCamera, (destroyed) => {
+      if (this._cameras.get(destroyed.id) === destroyed) this._cameras.delete(destroyed.id);
+    });
     this._cameras.set(camera.id, camera);
     return camera;
   }
@@ -56,7 +59,6 @@ export class VIMPCameraManager implements ICameraManager {
   public deleteById(id: number): VIMPCamera {
     const camera = this.getByID(id);
     camera.destroy();
-    this._cameras.delete(id);
     return camera;
   }
 }
