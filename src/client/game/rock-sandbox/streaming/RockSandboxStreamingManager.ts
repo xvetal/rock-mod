@@ -12,6 +12,10 @@ export class RockSandboxStreamingManager implements IStreamingManager {
     return rockSandboxNotImplemented("client", "RockSandboxStreamingManager.hasAnimationDictionaryLoaded");
   }
 
+  public loadAnimationDictionary(_dictionary: string, _timeoutMs?: number): Promise<boolean> {
+    return rockSandboxNotImplemented("client", "RockSandboxStreamingManager.loadAnimationDictionary");
+  }
+
   public removeAnimationDictionary(_dictionary: string): void {
     return rockSandboxNotImplemented("client", "RockSandboxStreamingManager.removeAnimationDictionary");
   }
@@ -22,6 +26,10 @@ export class RockSandboxStreamingManager implements IStreamingManager {
 
   public hasNamedPtfxAssetLoaded(_assetName: string): boolean {
     return rockSandboxNotImplemented("client", "RockSandboxStreamingManager.hasNamedPtfxAssetLoaded");
+  }
+
+  public removeNamedPtfxAsset(_assetName: string): void {
+    return rockSandboxNotImplemented("client", "RockSandboxStreamingManager.removeNamedPtfxAsset");
   }
 
   public isModelInCdimage(_model: string): boolean {
@@ -42,6 +50,10 @@ export class RockSandboxStreamingManager implements IStreamingManager {
 
   public removeIpl(_iplName: string): void {
     return rockSandboxNotImplemented("client", "RockSandboxStreamingManager.removeIpl");
+  }
+
+  public isIplActive(_iplName: string): boolean {
+    return rockSandboxNotImplemented("client", "RockSandboxStreamingManager.isIplActive");
   }
 
   public setFocusArea(position: IVector3D, offset: IVector3D): void {

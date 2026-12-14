@@ -1,5 +1,6 @@
 import { type IStreamingManager } from "@RockMod/client/game";
 import { type IVector3D } from "@shared/common/utils";
+import { waitUntil } from "@RockMod/client/internal/waitUntil";
 
 export class RageStreamingManager implements IStreamingManager {
   public requestAnimationDictionary(dictionary: string): void {
@@ -8,6 +9,11 @@ export class RageStreamingManager implements IStreamingManager {
 
   public hasAnimationDictionaryLoaded(dictionary: string): boolean {
     return mp.game.streaming.hasAnimDictLoaded(dictionary);
+  }
+
+  public loadAnimationDictionary(dictionary: string, timeoutMs?: number): Promise<boolean> {
+    this.requestAnimationDictionary(dictionary);
+    return waitUntil(() => this.hasAnimationDictionaryLoaded(dictionary), timeoutMs);
   }
 
   public removeAnimationDictionary(dictionary: string): void {
@@ -20,6 +26,10 @@ export class RageStreamingManager implements IStreamingManager {
 
   public hasNamedPtfxAssetLoaded(assetName: string): boolean {
     return mp.game.streaming.hasNamedPtfxAssetLoaded(assetName);
+  }
+
+  public removeNamedPtfxAsset(assetName: string): void {
+    mp.game.streaming.removeNamedPtfxAsset(assetName);
   }
 
   public isModelInCdimage(model: string): boolean {
@@ -41,6 +51,10 @@ export class RageStreamingManager implements IStreamingManager {
 
   public removeIpl(iplName: string): void {
     mp.game.streaming.removeIpl(iplName);
+  }
+
+  public isIplActive(iplName: string): boolean {
+    return Boolean(mp.game.streaming.isIplActive(iplName));
   }
 
   public setFocusArea(position: IVector3D, offset: IVector3D): void {
