@@ -6,6 +6,11 @@ export class VIMPStorageManager implements IStorageManager {
   }
 
   public setData<T>(key: string, value: T): void {
+    // VIMP rejects `undefined`; storing nothing means the key is gone, as `getData` then returns null.
+    if (value === undefined) {
+      vimp.storage.removeItem(key);
+      return;
+    }
     vimp.storage.setItem(key, value);
   }
 
