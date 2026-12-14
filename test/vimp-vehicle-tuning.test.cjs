@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { EventEmitter } = require("node:events");
 const { before, test } = require("node:test");
 const { rollup } = require("rollup");
 const { nodeResolve } = require("@rollup/plugin-node-resolve");
@@ -42,9 +43,9 @@ before(async () => {
   }
 });
 
-function setup(t, initialMeta = {}, handle = 10) {
+function setup(t, initialMeta = {}, handle = 10, supportsVehicleTuning) {
   const meta = new Map(Object.entries(initialMeta));
-  const listeners = new Map();
+  const listeners = new EventEmitter();
   const colours = { pearlescentcolor: 5, wheelcolor: 156 };
   let kit = 65535;
   const raw = {
@@ -92,14 +93,17 @@ function setup(t, initialMeta = {}, handle = 10) {
   };
   const previous = global.vimp;
   global.vimp = {
+    supportsVehicleTuning,
     on(name, callback) {
-      listeners.set(name, callback);
+      listeners.on(name, callback);
     },
     vehicles: { all: [raw] },
+    game: { setVehiclesNoPassengerKey() {} },
     entities: { ENTITY_TYPE: { Vehicle: 2 }, getStreamSyncedMeta: (_type, _id, key) => meta.get(key) },
     natives: {
       entity: { doesEntityExist: (handle) => handle === raw.handle && handle > 0 },
       vehicle: {
+        setVehicleIndicatorLights() {},
         getVehicleModKit: () => kit,
         setVehicleModKit: (_handle, value) => {
           kit = value;
@@ -118,18 +122,16 @@ function setup(t, initialMeta = {}, handle = 10) {
   });
   function write(key, value) {
     meta.set(key, value);
-    listeners.get("streamSyncedMetaChange")({ entityType: 2, entityId: 7, key, newValue: value });
+    listeners.emit("streamSyncedMetaChange", { entityType: 2, entityId: 7, key, newValue: value });
   }
-  const server = new ServerVehicle({
-    vimpVehicle: {
-      getStreamSyncedMeta: (key) => meta.get(key),
-      setStreamSyncedMeta: (key, value) => write(key, JSON.parse(JSON.stringify(value))),
-    },
-    onDestroy() {},
-  });
+  const serverRaw = {
+    getStreamSyncedMeta: (key) => meta.get(key),
+    setStreamSyncedMeta: (key, value) => write(key, JSON.parse(JSON.stringify(value))),
+  };
+  const server = new ServerVehicle({ vimpVehicle: serverRaw, onDestroy() {} });
   const manager = new VehiclesManager();
   t.mock.getter(ClientRockMod, "instance", () => ({ net: { events: { emitInternal() {} } } }));
-  return { client: manager.getByRemoteID(7), server, raw, write, meta, listeners };
+  return { client: manager.getByRemoteID(7), server, serverRaw, raw, write, meta, listeners };
 }
 
 test("server extra colours survive client paint, and cleared channels restore independently", (t) => {
@@ -191,7 +193,7 @@ test("stream-in applies pending tuning and a replacement handle receives every a
   server.setWindowTint(1);
   assert.equal(raw.windowTint, -1);
   raw.handle = 10;
-  listeners.get("vehicleStreamIn")(raw);
+  listeners.emit("vehicleStreamIn", raw);
   assert.deepEqual([raw.wheelType, raw.mods.get(23), raw.mods.get(18), raw.windowTint], [2, 3, true, 1]);
   raw.handle = 11;
   raw.mods.clear();
@@ -224,4 +226,22 @@ test("a failed first override does not retain an old baseline for the next overr
   write("rockMod:neonColor", null);
   assert.equal(raw.windowTint, 4);
   assert.deepEqual(raw.neon, { r: 4, g: 5, b: 6 });
+});
+
+test("platform tuning bypasses legacy colour metadata while model extras still sync", (t) => {
+  const { client, server, serverRaw, meta, write } = setup(t, {}, 10, true);
+  server.setPearlescentColor(42);
+  assert.equal(serverRaw.pearlescentColor, 42);
+  assert.equal(meta.has("rockMod:pearlescentColor"), false);
+  write("rockMod:pearlescentColor", 3);
+  client.setModColor1(3, 1, 9);
+  assert.equal(client.getExtraColours().pearlescentColor, 9);
+
+  const setExtra = t.mock.fn();
+  vimp.natives.vehicle.setVehicleExtra = setExtra;
+  write("rockMod:extras", { 2: true });
+  assert.deepEqual(
+    setExtra.mock.calls.map((call) => call.arguments),
+    [[10, 2, false]],
+  );
 });

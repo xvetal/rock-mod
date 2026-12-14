@@ -15,6 +15,8 @@ test("a platform that applies commands at once reports every command applied", a
 test("RockSandbox commands read the host's sequence on every call", () => {
   const host = { queued: 5n, applied: 3n };
   Reflect.set(globalThis, "rockSandbox", {
+    world: { setTimeMode() {}, setWeather() {} },
+    on() {},
     queuedCommands: () => host.queued,
     appliedCommands: () => host.applied,
   });
