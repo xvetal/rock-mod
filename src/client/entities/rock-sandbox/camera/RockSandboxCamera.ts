@@ -1,5 +1,6 @@
-import { type ICamera } from "../../common/camera/ICamera";
+import { type ICamera, type ICameraDofOptions } from "../../common/camera/ICamera";
 import { type IVector3D, type Vector3D } from "../../../../shared/common/utils";
+import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
 import { RockSandboxBaseObject } from "../baseObject/RockSandboxBaseObject";
 import { type RockSandboxCamera as NativeCamera } from "@rock-sandbox/types/client";
 import { BaseObjectType, Vector3D as Vector } from "../../../../shared";
@@ -74,6 +75,26 @@ export class RockSandboxCamera extends RockSandboxBaseObject implements ICamera 
 
   public setRotation(value: IVector3D): void {
     this._nativeCamera.setRotation({ x: value.x, y: value.z, z: -value.y });
+  }
+
+  public setDof(_options: ICameraDofOptions): void {
+    return rockSandboxNotImplemented("client", "RockSandboxCamera.setDof");
+  }
+
+  public shake(_type: string, _amplitude: number): void {
+    return rockSandboxNotImplemented("client", "RockSandboxCamera.shake");
+  }
+
+  public stopShaking(_immediately: boolean): void {
+    return rockSandboxNotImplemented("client", "RockSandboxCamera.stopShaking");
+  }
+
+  public attachToEntity(_entityHandle: number, _offset: IVector3D, _isRelative: boolean): void {
+    return rockSandboxNotImplemented("client", "RockSandboxCamera.attachToEntity");
+  }
+
+  public detach(): void {
+    return rockSandboxNotImplemented("client", "RockSandboxCamera.detach");
   }
 }
 

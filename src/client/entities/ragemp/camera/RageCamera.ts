@@ -1,4 +1,4 @@
-import type { ICamera } from "@RockMod/client/entities";
+import type { ICamera, ICameraDofOptions } from "@RockMod/client/entities";
 import { type IVector3D, Vector3D } from "@shared/index";
 import { type IRageBaseObjectOptions, RageBaseObject } from "@RockMod/client/entities/ragemp/baseObject/RageBaseObject";
 
@@ -54,5 +54,29 @@ export class RageCamera extends RageBaseObject implements ICamera {
 
   public setRotation(value: IVector3D): void {
     this._cameraEntity.setRot(value.x, value.y, value.z, 2);
+  }
+
+  public setDof(options: ICameraDofOptions): void {
+    const camera = this._cameraEntity;
+    if (options.shallow !== undefined) camera.setUseShallowDofMode(options.shallow);
+    if (options.near !== undefined) camera.setNearDof(options.near);
+    if (options.far !== undefined) camera.setFarDof(options.far);
+    if (options.strength !== undefined) camera.setDofStrength(options.strength);
+  }
+
+  public shake(type: string, amplitude: number): void {
+    this._cameraEntity.shake(type, amplitude);
+  }
+
+  public stopShaking(immediately: boolean): void {
+    this._cameraEntity.stopShaking(immediately);
+  }
+
+  public attachToEntity(entityHandle: number, offset: IVector3D, isRelative: boolean): void {
+    this._cameraEntity.attachTo(entityHandle, offset.x, offset.y, offset.z, isRelative);
+  }
+
+  public detach(): void {
+    this._cameraEntity.detach();
   }
 }
