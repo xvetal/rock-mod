@@ -53,4 +53,8 @@ export class VIMPControlsManager implements IControlsManager {
   public getDisabledControlNormal(padIndex: number, control: number): number {
     return vimp.natives.pad.getDisabledControlNormal(padIndex, control);
   }
+
+  public setControlValueNextFrame(padIndex: number, control: number, value: number): void {
+    vimp.natives.pad.setControlValueNextFrame(padIndex, control, value);
+  }
 }
