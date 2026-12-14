@@ -4,8 +4,17 @@ import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandb
 import { getRockSandbox } from "../../../internal/getRockSandbox";
 
 export class RockSandboxUiManager implements IUiManager {
-  public getRadarScreenBounds(): IRadarScreenBounds | null {
+  /** The sandbox reports the radar it actually presented, so `expanded` is not needed. */
+  public getRadarScreenBounds(_expanded?: boolean): IRadarScreenBounds | null {
     return getRockSandbox().hud.getRadarScreenBounds();
+  }
+
+  public setBigmapActive(_bigMap: boolean, _fullMap: boolean): void {
+    return rockSandboxNotImplemented("client", "RockSandboxUiManager.setBigmapActive");
+  }
+
+  public setRadarZoom(_zoomLevel: number): void {
+    return rockSandboxNotImplemented("client", "RockSandboxUiManager.setRadarZoom");
   }
 
   public getStreetNameFromHashKey(_hash: number): string {

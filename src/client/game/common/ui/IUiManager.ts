@@ -8,7 +8,10 @@ export interface IRadarScreenBounds {
 }
 
 export interface IUiManager {
-  getRadarScreenBounds(): IRadarScreenBounds | null;
+  /** `expanded` gives the bigmap size (see setBigmapActive). */
+  getRadarScreenBounds(expanded?: boolean): IRadarScreenBounds | null;
+  setBigmapActive(bigMap: boolean, fullMap: boolean): void;
+  setRadarZoom(zoomLevel: number): void;
   getStreetNameFromHashKey(hash: number): string;
   getLabelText(labelName: string): string;
   hideHudComponentThisFrame(componentIndex: number): void;
