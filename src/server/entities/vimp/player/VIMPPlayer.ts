@@ -350,8 +350,12 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     this._vimpPlayer.setWeaponAmmo(RockMod.instance.utils.hash(weapon), ammo);
   }
 
+  /** A new weapon would join the reserve its ammunition type kept, and a held one would keep its clip: set both. */
   public giveWeapon(weapon: string, ammo: number): void {
-    this._vimpPlayer.giveWeapon(RockMod.instance.utils.hash(weapon), ammo);
+    const hash = RockMod.instance.utils.hash(weapon);
+    this._vimpPlayer.giveWeapon(hash, ammo);
+    this._vimpPlayer.setWeaponAmmo(hash, ammo);
+    this._vimpPlayer.setWeaponClip?.(hash, ammo);
   }
 
   public removeWeapon(weapon: string): void {
