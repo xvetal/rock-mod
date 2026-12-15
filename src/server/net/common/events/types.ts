@@ -119,6 +119,7 @@ export enum ServerInternalEventName {
   EntityCreated = "rm::entityCreated",
   EntityDestroyed = "rm::entityDestroyed",
   PedControllerChange = "rm::pedControllerChange",
+  PlayerAnimationEnd = "rm::playerAnimationEnd",
 }
 
 export interface IServerInternalEvents {
@@ -137,7 +138,10 @@ export interface IServerInternalEvents {
     reason: string,
     snapshot?: IPlayerQuitSnapshot,
   ) => void;
-  /** `reason` is the weapon or death-cause hash (`WEAPON_FALL`, ...); 0 when the cause is unknown. */
+  /**
+   * `reason` is the weapon or death-cause hash (`WEAPON_FALL`, ...); 0 when the cause is unknown.
+   * A player left at zero health (a script set it, a hit took the last point) dies too, with no killer.
+   */
   [ServerInternalEventName.PlayerDeath]: (player: IPlayer, reason: number, killer: IPlayer | null) => void;
   /**
    * Damage that has been applied. VIMP servers with `playerDamageApplied` report actual health
@@ -176,7 +180,22 @@ export interface IServerInternalEvents {
     controller: IPlayer | null,
     oldController: IPlayer | null,
   ) => void;
+  /**
+   * The player's script animation or scenario ended by itself: a one-shot clip ran out, the player moved,
+   * fell, died or got into a vehicle, or the game never showed it. `stopAnimation`, `stopScenario` and a
+   * newer animation do not fire it. Fires where the platform reports it (VIMP), otherwise never.
+   */
+  [ServerInternalEventName.PlayerAnimationEnd]: (
+    player: IPlayer,
+    kind: PlayerAnimationKind,
+    reason: PlayerAnimationEndReason,
+  ) => void;
 }
+
+export type PlayerAnimationKind = "animation" | "scenario";
+
+/** `failed`: the game never showed it, for example an unknown scenario. */
+export type PlayerAnimationEndReason = "finished" | "interrupted" | "failed";
 
 /** Result of handing an event to the platform for one client; `ok` means accepted for delivery, not received. */
 export type ClientEmitResult = { ok: true } | { ok: false; reason: string };

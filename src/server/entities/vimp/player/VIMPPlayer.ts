@@ -16,7 +16,10 @@ import { type IVector3D, Vector3D } from "../../../../shared/common/utils/math/V
 import { MathClamp } from "../../../../shared/common/utils/math/Math";
 import { RockMod } from "../../../RockMod";
 import { PLAYER_CONTROL_META } from "../../../../shared/internal/playerControlMeta";
+import { ENTITY_ALPHA_META, toEntityAlpha } from "../../../../shared/internal/entityPresentationMeta";
 import type { Player as VimpPlayer, PlayerAppearanceChange } from "@vimp-mp/types/server";
+
+let noScenariosWarned = false;
 
 const notImplemented = (name: string): never => {
   throw new Error(`Not implemented yet: ${name}`);
@@ -143,10 +146,13 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     return this._vimpPlayer.invincible === true;
   }
 
-  /** No-op without the combat API (`capabilities.combat.invincible`). */
+  /** Throws without the server combat API (`capabilities.players.invincible` is `false`). */
   public setInvincible(enabled: boolean): void {
     const combat = this._vimpPlayer;
-    if ("invincible" in combat) combat.invincible = enabled;
+    if (!("invincible" in combat)) {
+      throw new Error("VIMPPlayer.setInvincible: the server has no combat API to block damage");
+    }
+    combat.invincible = enabled;
   }
 
   public get healthRecharge(): number | null {
@@ -494,6 +500,42 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
 
   public stopAnimation(): void {
     this._vimpPlayer.stopAnimation();
+  }
+
+  public get scenario(): string | null {
+    if (vimp.supportsPlayerScenarios !== true) return null;
+    return this._vimpPlayer.scenario ?? null;
+  }
+
+  /** VIMP logs the reason of a refusal itself; an unknown name ends at once with `rm::playerAnimationEnd`. */
+  public playScenario(name: string): boolean {
+    if (vimp.supportsPlayerScenarios !== true) {
+      if (!noScenariosWarned) {
+        noScenariosWarned = true;
+        console.warn(
+          `[rock-mod] Scenario "${name}" refused: no vimp.supportsPlayerScenarios; all scenarios are refused`,
+        );
+      }
+      return false;
+    }
+    return this._vimpPlayer.playScenario(name);
+  }
+
+  public stopScenario(): void {
+    if (this.scenario !== null) this._vimpPlayer.stopAnimation();
+  }
+
+  // Until VIMP has a player alpha the client adapter applies the stream meta.
+  public get alpha(): number {
+    return toEntityAlpha(this._vimpPlayer.getStreamSyncedMeta(ENTITY_ALPHA_META));
+  }
+
+  public setAlpha(alpha: number): void {
+    const value = toEntityAlpha(alpha);
+    if (value < 255) this._vimpPlayer.setStreamSyncedMeta(ENTITY_ALPHA_META, value);
+    else if (this._vimpPlayer.hasStreamSyncedMeta(ENTITY_ALPHA_META)) {
+      this._vimpPlayer.deleteStreamSyncedMeta(ENTITY_ALPHA_META);
+    }
   }
 
   public removeFromVehicle(): void {

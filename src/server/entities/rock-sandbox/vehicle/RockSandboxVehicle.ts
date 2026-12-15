@@ -288,6 +288,14 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
     this._nativeVehicle.repair();
     return true;
   }
+
+  public get alpha(): number {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.alpha");
+  }
+
+  public setAlpha(_alpha: number): void {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.setAlpha");
+  }
 }
 
 const wrappers = new WeakMap<NativeVehicle, RockSandboxVehicle>();

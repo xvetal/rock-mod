@@ -10,6 +10,7 @@ const FREEZE_ENTITY_POSITION = "0x428CA6DBD1094446";
 const SET_ENTITY_COLLISION = "0x1A9205C1B9EE827F";
 const SET_ENTITY_NO_COLLISION_ENTITY = "0xA53ED5520C07654A";
 const GET_PED_IN_VEHICLE_SEAT = "0xBB40DD2270B65366";
+const SET_ENTITY_INVINCIBLE = "0x3882114BDE571AD4";
 
 function isPlayer(entity: EntityMp | null | undefined): entity is PlayerMp {
   return !!entity && (entity.type as string) === "player";
@@ -42,6 +43,7 @@ const platform: IPlayerControlPlatform = {
   setCollision: (handle, collision, keepPhysics) =>
     mp.game.invoke(SET_ENTITY_COLLISION, handle, collision, keepPhysics),
   noCollision: (first, second) => mp.game.invoke(SET_ENTITY_NO_COLLISION_ENTITY, first, second, true),
+  setInvincible: (handle, invincible) => mp.game.invoke(SET_ENTITY_INVINCIBLE, handle, invincible),
 };
 
 /** Feeds RAGE player variables into the shared player control sync. */

@@ -14,6 +14,7 @@ import { type IServerToClientEvents, type Vector3D } from "../../../../shared";
 import { type IClientRPCList } from "../../../../shared/net/common/rpc/types";
 import { type ClientEmitResult, ServerInternalEventName } from "../../../net/common/events/types";
 import { PLAYER_CONTROL_META } from "../../../../shared/internal/playerControlMeta";
+import { PLAYER_SCENARIO_META, toEntityAlpha } from "../../../../shared/internal/entityPresentationMeta";
 
 interface IRagePlayerOptions extends IRageEntityOptions<PlayerMp> {}
 
@@ -91,12 +92,45 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
     this._setControlVariable(PLAYER_CONTROL_META.frozen, frozen ? true : null);
   }
 
+  // The RAGE server cannot block damage: the player's own client holds the protection.
   public get invincible(): boolean {
-    throw new Error("Not implemented: RagePlayer.invincible");
+    return this._hasControlVariable(PLAYER_CONTROL_META.invincible);
   }
 
-  public setInvincible(_enabled: boolean): void {
-    throw new Error("Not implemented: RagePlayer.setInvincible");
+  public setInvincible(enabled: boolean): void {
+    this._setControlVariable(PLAYER_CONTROL_META.invincible, enabled ? true : null);
+  }
+
+  public get alpha(): number {
+    return toEntityAlpha(this.mpEntity.alpha);
+  }
+
+  public setAlpha(alpha: number): void {
+    this.mpEntity.alpha = toEntityAlpha(alpha);
+  }
+
+  // RAGE has no server scenarios: clients start the synced one, including for players streaming in later.
+  public get scenario(): string | null {
+    const value: unknown = this.mpEntity.getVariable(PLAYER_SCENARIO_META);
+    return typeof value === "string" && value !== "" ? value : null;
+  }
+
+  public playScenario(name: string): boolean {
+    const scenario = typeof name === "string" ? name.trim().toUpperCase() : "";
+    let refusal: string | null = null;
+    if (scenario === "") refusal = "empty name";
+    else if (this.mpEntity.vehicle) refusal = "in a vehicle";
+    else if (this.isDead) refusal = "dead";
+    if (refusal !== null) {
+      console.warn(`[rock-mod] Scenario "${name}" refused for player ${this.id}: ${refusal}`);
+      return false;
+    }
+    this.mpEntity.setVariable(PLAYER_SCENARIO_META, scenario);
+    return true;
+  }
+
+  public stopScenario(): void {
+    if (this.scenario !== null) this.mpEntity.setVariable(PLAYER_SCENARIO_META, null);
   }
 
   /** The RAGE server has no regeneration control; the client native is up to scripts. */
@@ -196,7 +230,8 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
   }
 
   public spawn(position: Vector3D): void {
-    return this.mpEntity.spawn(new mp.Vector3(position));
+    this.mpEntity.spawn(new mp.Vector3(position));
+    RagePlayer.onSpawned?.(this);
   }
 
   public setName(name: string): void {
@@ -211,8 +246,15 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
     throw new Error("Not implemented: RagePlayer.setAutoRespawn");
   }
 
+  /** @internal Set by `RagePlayersManager`: a death at zero health is reported from there. */
+  public static onHealthSet: ((player: RagePlayer) => void) | null = null;
+
+  /** @internal Set by `RagePlayersManager`: a respawn ends the death episode even before health syncs. */
+  public static onSpawned: ((player: RagePlayer) => void) | null = null;
+
   public setHealth(value: number): void {
     this.mpEntity.health = MathClamp(value, 0, 100);
+    RagePlayer.onHealthSet?.(this);
   }
 
   public setArmour(value: number): void {
@@ -470,10 +512,12 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
   }
 
   public playAnimation(dictionary: string, name: string, speed: number, flag: number): void {
+    this.stopScenario();
     return this.mpEntity.playAnimation(dictionary, name, speed, flag);
   }
 
   public stopAnimation(): void {
+    this.stopScenario();
     return this.mpEntity.stopAnimation();
   }
 

@@ -383,6 +383,24 @@ export class AltVPlayer extends AltVEntity<Player> implements IPlayer {
     this.mpEntity.clearTasks();
   }
 
+  public get alpha(): number {
+    throw new Error("Not implemented: AltVPlayer.alpha");
+  }
+
+  public setAlpha(_alpha: number): void {
+    throw new Error("Not implemented: AltVPlayer.setAlpha");
+  }
+
+  public get scenario(): string | null {
+    return null;
+  }
+
+  public playScenario(_name: string): boolean {
+    return false;
+  }
+
+  public stopScenario(): void {}
+
   public removeFromVehicle(): void {
     throw new Error("Not implemented (removeFromVehicle)");
   }

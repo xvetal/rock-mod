@@ -64,7 +64,15 @@ export class VIMPManagersFactory implements IManagersFactory {
         controller: vimpSupportsDynamicPeds(),
         controllerChange: vimpSupportsDynamicPeds(),
       }),
-      players: Object.freeze({ freeze: true, collision: true, collisionWithPlayers: true }),
+      players: Object.freeze({
+        freeze: true,
+        collision: true,
+        collisionWithPlayers: true,
+        // Only the server combat API blocks damage on VIMP; without it `setInvincible` throws.
+        get invincible(): boolean {
+          return getVIMPCombatCapabilities()?.invincible === true;
+        },
+      }),
       get combat(): IServerCombatCapabilities | null {
         return getVIMPCombatCapabilities();
       },

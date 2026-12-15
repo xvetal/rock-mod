@@ -1,3 +1,4 @@
+import { ENTITY_ALPHA_META, toEntityAlpha } from "../../../../shared/internal/entityPresentationMeta";
 import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../../shared/common/vehicle-lights";
 import { VIMPEntity } from "../entity/VIMPEntity";
 import { type IVehicle } from "../../common/vehicle/IVehicle";
@@ -460,5 +461,18 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   // Without a custom colour the contract reports black, as before.
   private static _toRgba(value: { r: number; g: number; b: number } | null): RGBA {
     return value ? new RGBA(value.r, value.g, value.b) : new RGBA(0, 0, 0);
+  }
+
+  // Until VIMP has a vehicle alpha the client adapter applies the stream meta.
+  public get alpha(): number {
+    return toEntityAlpha(this._vimpVehicle.getStreamSyncedMeta(ENTITY_ALPHA_META));
+  }
+
+  public setAlpha(alpha: number): void {
+    const value = toEntityAlpha(alpha);
+    if (value < 255) this._vimpVehicle.setStreamSyncedMeta(ENTITY_ALPHA_META, value);
+    else if (this._vimpVehicle.hasStreamSyncedMeta(ENTITY_ALPHA_META)) {
+      this._vimpVehicle.deleteStreamSyncedMeta(ENTITY_ALPHA_META);
+    }
   }
 }

@@ -22,23 +22,25 @@ export interface IPlayerControlPlatform {
   setCollision(handle: number, collision: boolean, keepPhysics: boolean): void;
   /** SET_ENTITY_NO_COLLISION_ENTITY for this frame, one direction. */
   noCollision(first: number, second: number): void;
+  setInvincible(handle: number, invincible: boolean): void;
 }
 
-/** Freeze and collision set on the local ped by client scripts; a lifted server policy falls back to it. */
-export const localClientControl = { frozen: false, collisionDisabled: false, keepPhysics: false };
+/** Freeze, collision and protection set on the local ped by client scripts; a lifted server policy falls back to it. */
+export const localClientControl = { frozen: false, collisionDisabled: false, keepPhysics: false, invincible: false };
 
 interface IControlState {
   frozen: boolean;
   collisionDisabled: boolean;
   keepPhysics: boolean;
   noPlayerCollision: boolean;
+  invincible: boolean;
 }
 
 // Pairs farther apart than this cannot touch within a frame, so their contacts are left alone.
 const PLAYER_COLLISION_RANGE_SQ = 50 * 50;
 
 /**
- * Applies the server's player freeze and collision policy (`PLAYER_CONTROL_META`).
+ * Applies the server's player freeze, collision and damage protection policy (`PLAYER_CONTROL_META`).
  * The local ped is re-asserted every frame, so revives, model swaps and client scripts cannot undo it.
  */
 export class PlayerControlSync {
@@ -48,6 +50,8 @@ export class PlayerControlSync {
 
   private _collisionHandle = 0;
 
+  private _invincibleHandle = 0;
+
   public constructor(private readonly _platform: IPlayerControlPlatform) {}
 
   public applyMeta(playerId: number, key: string, value: unknown): void {
@@ -56,6 +60,7 @@ export class PlayerControlSync {
       collisionDisabled: false,
       keepPhysics: false,
       noPlayerCollision: false,
+      invincible: false,
     };
     const set = value !== undefined && value !== null;
 
@@ -71,11 +76,14 @@ export class PlayerControlSync {
       case PLAYER_CONTROL_META.noPlayerCollision:
         state.noPlayerCollision = set;
         break;
+      case PLAYER_CONTROL_META.invincible:
+        state.invincible = set;
+        break;
       default:
         return;
     }
 
-    if (state.frozen || state.collisionDisabled || state.noPlayerCollision) {
+    if (state.frozen || state.collisionDisabled || state.noPlayerCollision || state.invincible) {
       this._states.set(playerId, state);
     } else {
       this._states.delete(playerId);
@@ -92,7 +100,14 @@ export class PlayerControlSync {
   }
 
   public onFrame(): void {
-    if (this._states.size === 0 && this._frozenHandle === 0 && this._collisionHandle === 0) return;
+    if (
+      this._states.size === 0 &&
+      this._frozenHandle === 0 &&
+      this._collisionHandle === 0 &&
+      this._invincibleHandle === 0
+    ) {
+      return;
+    }
     const local = this._platform.local();
     if (!local) return;
     const own = this._states.get(local.id);
@@ -121,6 +136,14 @@ export class PlayerControlSync {
         platform.setCollision(handle, !disabled, disabled ? localClientControl.keepPhysics : true);
       }
       this._collisionHandle = 0;
+    }
+
+    if (own?.invincible) {
+      platform.setInvincible(handle, true);
+      this._invincibleHandle = handle;
+    } else if (this._invincibleHandle !== 0) {
+      if (this._invincibleHandle === handle && !localClientControl.invincible) platform.setInvincible(handle, false);
+      this._invincibleHandle = 0;
     }
   }
 

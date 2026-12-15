@@ -208,6 +208,11 @@ export class VIMPPlayersManager extends VIMPEntitiesManager<VIMPPlayer> implemen
           }),
         );
       },
+      playerAnimationEnd: (vimpPlayer, kind, reason) => {
+        const player = this.findByID(vimpPlayer.id);
+        if (!player) return;
+        net.events.emitInternal(ServerInternalEventName.PlayerAnimationEnd, player, kind, reason);
+      },
       playerDimensionChange: (vimpPlayer, oldDim, newDim) => {
         const player = this.findByID(vimpPlayer.id);
         if (!player) return;

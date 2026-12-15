@@ -384,6 +384,24 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
     return rockSandboxNotImplemented("server", "RockSandboxPlayer.stopAnimation");
   }
 
+  public get alpha(): number {
+    return rockSandboxNotImplemented("server", "RockSandboxPlayer.alpha");
+  }
+
+  public setAlpha(_alpha: number): void {
+    return rockSandboxNotImplemented("server", "RockSandboxPlayer.setAlpha");
+  }
+
+  public get scenario(): string | null {
+    return null;
+  }
+
+  public playScenario(_name: string): boolean {
+    return false;
+  }
+
+  public stopScenario(): void {}
+
   public removeFromVehicle(): void {
     return rockSandboxNotImplemented("server", "RockSandboxPlayer.removeFromVehicle");
   }

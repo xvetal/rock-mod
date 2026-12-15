@@ -94,7 +94,7 @@ export interface IPlayer extends IEntity {
   get autoRespawn(): boolean;
   /** Player-vs-player collision policy. Throws where `capabilities.players.collisionWithPlayers` is `false`. */
   get collisionWithPlayers(): boolean;
-  /** Server-side damage protection. Throws on RAGE, alt:V and Mock: check `capabilities.combat.invincible` first. */
+  /** Damage protection set by `setInvincible`. Throws where `capabilities.players.invincible` is `false`. */
   get invincible(): boolean;
   /** Health regeneration multiplier (`0` turns it off), or `null` where the server does not control it. */
   get healthRecharge(): number | null;
@@ -143,10 +143,22 @@ export interface IPlayer extends IEntity {
    */
   setCollisionWithPlayers(enabled: boolean): void;
   /**
-   * Blocks all damage to the player on the server. Throws on RAGE, alt:V and Mock and does nothing
-   * on VIMP without the combat API: call only when `capabilities.combat.invincible` is `true`.
+   * Blocks all damage to the player: on the server where `capabilities.combat.invincible` is `true` (VIMP),
+   * otherwise held by the player's own client (RAGE), so not for anti-cheat. Throws where
+   * `capabilities.players.invincible` is `false`.
    */
   setInvincible(enabled: boolean): void;
+  /** Alpha every client sees, 0-255 (255 = opaque); resets on reconnect. */
+  get alpha(): number;
+  setAlpha(alpha: number): void;
+  /**
+   * Starts a scenario (`WORLD_HUMAN_*`) where the player stands, seen by players who stream in later too.
+   * `false` in a vehicle, when dead or where the platform cannot; `stopAnimation` and `playAnimation` end it.
+   */
+  playScenario(name: string): boolean;
+  stopScenario(): void;
+  /** Scenario started by `playScenario` and not yet ended, or `null`. */
+  get scenario(): string | null;
   /** Held by the player's own client on VIMP and RAGE, so not for arrests or anti-cheat; resets on reconnect. */
   freezePosition(frozen: boolean): void;
   setArmour(value: number): void;

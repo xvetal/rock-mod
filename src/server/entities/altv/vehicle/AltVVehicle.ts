@@ -269,4 +269,12 @@ export class AltVVehicle extends AltVEntity<Vehicle> implements IVehicle {
   private static _clampColorId(value: number): number {
     return MathClamp(value, AltVVehicle._minColorId, AltVVehicle._maxColorId);
   }
+
+  public get alpha(): number {
+    throw new Error("Not implemented: AltVVehicle.alpha");
+  }
+
+  public setAlpha(_alpha: number): void {
+    throw new Error("Not implemented: AltVVehicle.setAlpha");
+  }
 }

@@ -35,6 +35,7 @@ const platform: IPlayerControlPlatform = {
   setCollision: (handle, collision, keepPhysics) =>
     vimp.natives.entity.setEntityCollision(handle, collision, keepPhysics),
   noCollision: (first, second) => vimp.natives.entity.setEntityNoCollisionEntity(first, second, true),
+  setInvincible: (handle, invincible) => vimp.natives.entity.setEntityInvincible(handle, invincible, false),
 };
 
 /** Feeds VIMP stream-synced player meta into the shared player control sync. */

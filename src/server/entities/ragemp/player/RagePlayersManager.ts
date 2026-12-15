@@ -14,6 +14,9 @@ import { toSlotLimit } from "../../common/player/toSlotLimit";
 
 const VOICE_PROXIMITY_INTERVAL_MS = 500;
 
+// The game does not kill a ped left at exactly zero health, so RAGE sends no death for it.
+const ZERO_HEALTH_CHECK_MS = 500;
+
 /** Player methods that would reach a game client; a ped player has none. */
 const PED_PLAYER_CLIENT_CALLS = ["_call", "_callProc", "_callFloat", "_callHash", "_invoke", "_setVariable"];
 
@@ -29,6 +32,12 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
   private _voiceRange: number | null = null;
 
   private _voiceTimer: ReturnType<typeof setInterval> | null = null;
+
+  /**
+   * Players at zero health: `pending` for one check (a client death may still arrive), then `reported`.
+   * `reported` is one death episode: it ends only when health goes above zero (revive or respawn).
+   */
+  private readonly _zeroHealth = new Map<RagePlayer, "pending" | "reported">();
 
   public constructor(net: RageNetManager) {
     super({
@@ -221,7 +230,68 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
     RockMod.instance.net.events.emitInternal(ServerInternalEventName.PlayerConnected, player);
   }
 
+  // A server-set zero is final: reported on the next tick instead of waiting for the check.
+  private _onHealthSet(player: RagePlayer): void {
+    if (this._pedPlayers.has(player.id)) return;
+    if (player.health > 0) {
+      // A revive closes the episode at once, so a death right after it is not taken for a repeat.
+      this._zeroHealth.delete(player);
+      return;
+    }
+    if (this._zeroHealth.get(player) === "reported") return;
+    setImmediate(() => {
+      try {
+        if (this.findByID(player.id) !== player || player.health > 0) return;
+        if (this._zeroHealth.get(player) !== "reported") this._reportZeroHealth(player);
+      } catch (error) {
+        console.error(`[rock-mod] Zero health check failed for player ${player.id}:`, error);
+      }
+    });
+  }
+
+  private _checkZeroHealth(): void {
+    for (const player of this.iterator.all()) {
+      // One broken player must not stop the check for others or throw out of the timer.
+      try {
+        this._checkPlayerZeroHealth(player);
+      } catch (error) {
+        console.error(`[rock-mod] Zero health check failed for player ${player.id}:`, error);
+      }
+    }
+  }
+
+  private _checkPlayerZeroHealth(player: RagePlayer): void {
+    if (this._pedPlayers.has(player.id)) return;
+    if (player.health > 0) {
+      this._zeroHealth.delete(player);
+      return;
+    }
+    const state = this._zeroHealth.get(player);
+    if (state === undefined) this._zeroHealth.set(player, "pending");
+    else if (state === "pending") this._reportZeroHealth(player);
+  }
+
+  private _reportZeroHealth(player: RagePlayer): void {
+    this._zeroHealth.set(player, "reported");
+    try {
+      RockMod.instance.net.events.emitInternal(ServerInternalEventName.PlayerDeath, player, 0, null);
+    } catch (error) {
+      console.error(`[rock-mod] Death at zero health failed for player ${player.id}:`, error);
+    }
+  }
+
   private _init(net: RageNetManager): void {
+    RagePlayer.onHealthSet = (player): void => this._onHealthSet(player);
+    RagePlayer.onSpawned = (player): void => {
+      this._zeroHealth.delete(player);
+    };
+    setInterval(() => {
+      try {
+        this._checkZeroHealth();
+      } catch (error) {
+        console.error("[rock-mod] Zero health check failed:", error);
+      }
+    }, ZERO_HEALTH_CHECK_MS);
     net.events.onInternal({
       playerJoin: (mpPlayer) => {
         this._join(mpPlayer);
@@ -235,6 +305,7 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
         }
 
         this._sessions.set(mpPlayer, player);
+        this._zeroHealth.delete(player);
         if (this._leaving.has(player)) return;
         this._leaving.add(player);
         try {
@@ -255,6 +326,9 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
       },
       playerDeath: (mpPlayer, reason, killer) => {
         const player = this.getByID(mpPlayer.id);
+        // One death per episode: a ped killed again while lying at zero (knocked down) is not a second death.
+        if (this._zeroHealth.get(player) === "reported" && player.health <= 0) return;
+        this._zeroHealth.set(player, "reported");
         const killerPlayer = killer ? (RockMod.instance.players.findByID(killer.id) ?? null) : null;
 
         net.events.emitInternal(ServerInternalEventName.PlayerDeath, player, reason, killerPlayer);

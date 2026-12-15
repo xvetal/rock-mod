@@ -7,6 +7,7 @@ import { type IPlayersManager } from "../../common/player/IPlayersManager";
 import { type IWorldObjectsIterator } from "../../common/worldObject/IWorldObjectsIterator";
 import { VIMPPlayer } from "./VIMPPlayer";
 import { VIMPPlayerControlSync } from "./VIMPPlayerControlSync";
+import { VIMPEntityAlphaSync } from "./VIMPEntityAlphaSync";
 
 interface IVIMPNativePlayer {
   readonly id: number;
@@ -71,6 +72,7 @@ export class VIMPPlayersManager implements IPlayersManager {
   public constructor(events: VIMPEventsManager) {
     this._events = events;
     this._controlSync.register();
+    new VIMPEntityAlphaSync().register();
 
     // 1) Subscribe ПЕРВЫМ — чтобы между подпиской и prepopulation'ом не
     // пропустить параллельный `rm::playerConnected`.

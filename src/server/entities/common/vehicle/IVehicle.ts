@@ -104,4 +104,7 @@ export interface IVehicle extends IEntity {
   explode(): void;
   /** False when the platform refused the repair. */
   repair(): boolean;
+  /** Alpha every client sees, 0-255 (255 = opaque). */
+  get alpha(): number;
+  setAlpha(alpha: number): void;
 }

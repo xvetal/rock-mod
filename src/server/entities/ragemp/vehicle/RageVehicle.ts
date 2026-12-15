@@ -1,3 +1,4 @@
+import { toEntityAlpha } from "../../../../shared/internal/entityPresentationMeta";
 import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../../shared/common/vehicle-lights";
 import { type IRageEntityOptions, RageEntity } from "../entity/RageEntity";
 import { type IVehicle } from "../../common/vehicle/IVehicle";
@@ -349,5 +350,13 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
 
   private static _clampColorId(value: number): number {
     return MathClamp(value, RageVehicle._minColorId, RageVehicle._maxColorId);
+  }
+
+  public get alpha(): number {
+    return toEntityAlpha(this.mpEntity.alpha);
+  }
+
+  public setAlpha(alpha: number): void {
+    this.mpEntity.alpha = toEntityAlpha(alpha);
   }
 }

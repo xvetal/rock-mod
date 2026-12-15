@@ -377,6 +377,24 @@ export class MockPlayer extends MockEntity implements IPlayer {
     throw new Error("Not implemented: stopAnimation");
   }
 
+  public get alpha(): number {
+    throw new Error("Not implemented: MockPlayer.alpha");
+  }
+
+  public setAlpha(_alpha: number): void {
+    throw new Error("Not implemented: MockPlayer.setAlpha");
+  }
+
+  public get scenario(): string | null {
+    return null;
+  }
+
+  public playScenario(_name: string): boolean {
+    return false;
+  }
+
+  public stopScenario(): void {}
+
   public removeFromVehicle(): void {
     throw new Error("Not implemented removeFromVehicle");
   }

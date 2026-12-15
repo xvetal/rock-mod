@@ -14,7 +14,7 @@ export interface IServerCombatCapabilities {
   readonly weaponComponents: boolean;
   /** `IPlayer.healthRecharge` / `setHealthRecharge`. */
   readonly healthRecharge: boolean;
-  /** `IPlayer.invincible` / `setInvincible`. */
+  /** `IPlayer.setInvincible` blocks damage on the server, not only on the player's client. */
   readonly invincible: boolean;
   /** `IPlayer.autoRespawn` / `setAutoRespawn`. */
   readonly autoRespawn: boolean;
@@ -44,6 +44,8 @@ export interface IServerPlayerCapabilities {
   readonly collision: boolean;
   /** `IPlayer.collisionWithPlayers` / `setCollisionWithPlayers`. */
   readonly collisionWithPlayers: boolean;
+  /** `IPlayer.invincible` / `setInvincible`; `combat.invincible` tells whether the server holds it. */
+  readonly invincible: boolean;
 }
 
 export interface IServerCapabilities {

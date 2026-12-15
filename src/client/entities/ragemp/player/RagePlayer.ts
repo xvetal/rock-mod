@@ -39,6 +39,11 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
     super.freezePosition(freeze);
   }
 
+  public override setInvincible(invincible: boolean): void {
+    if (this.isLocalPlayer) localClientControl.invincible = invincible;
+    super.setInvincible(invincible);
+  }
+
   public override setCollision(collision: boolean, keepPhysics: boolean): void {
     if (this.isLocalPlayer) {
       localClientControl.collisionDisabled = !collision;

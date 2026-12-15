@@ -350,4 +350,12 @@ export class MockVehicle extends MockEntity implements IVehicle {
     this._petrolTankHealth = 1000;
     return true;
   }
+
+  public get alpha(): number {
+    throw new Error("Not implemented: MockVehicle.alpha");
+  }
+
+  public setAlpha(_alpha: number): void {
+    throw new Error("Not implemented: MockVehicle.setAlpha");
+  }
 }
