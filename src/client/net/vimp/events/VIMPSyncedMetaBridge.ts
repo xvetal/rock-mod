@@ -23,6 +23,9 @@ export interface IVIMPSyncedMetaBridgeManagers {
 /**
  * Translates VIMP `streamSyncedMetaChange` into Rock-Mod's internal
  * `rm::syncedMetaChange` for stream-synced base objects.
+ *
+ * A deleted key arrives as `null`, as RAGE reports a reset variable. The stream-in snapshot is kept:
+ * VIMP sends it after the stream-in event, so it is the only moment the values become readable.
  */
 export class VIMPSyncedMetaBridge {
   private readonly _events: VIMPEventsManager;
@@ -52,7 +55,7 @@ export class VIMPSyncedMetaBridge {
         ClientInternalEventName.SyncedMetaChange,
         object,
         payload.key,
-        payload.newValue,
+        payload.newValue === undefined ? null : payload.newValue,
         payload.oldValue,
       );
     });

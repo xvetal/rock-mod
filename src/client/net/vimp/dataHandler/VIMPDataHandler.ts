@@ -16,7 +16,9 @@ type DataHandlerCallback = (object: IBaseObject, value: unknown, oldValue?: unkn
  * Снапшот всех ключей сущности (отправляется VIMP'ом сразу после
  * `StreamIn`) тоже проходит через это событие — поэтому первое появление
  * сущности у клиента триггерит колбэк на каждый уже выставленный сервером
- * ключ (с `oldValue === undefined`).
+ * ключ (с `oldValue === undefined`). На RAGE значения уже есть в момент
+ * stream-in и колбэк не зовётся; на VIMP до снапшота их не прочитать,
+ * поэтому снапшот не глушим. Удалённый ключ приходит как `null`.
  */
 export class VIMPDataHandler implements IDataHandler {
   private readonly _handlers = new Map<string, DataHandlerCallback[]>();
