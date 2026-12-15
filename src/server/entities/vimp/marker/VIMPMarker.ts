@@ -86,6 +86,10 @@ export class VIMPMarker extends VIMPWorldObject implements IMarker {
     this._vimpMarker.setStreamSyncedMeta(name, value);
   }
 
+  public setType(value: IMarkerType): void {
+    this._vimpMarker.type = value;
+  }
+
   public setVisible(value: boolean): void {
     this._vimpMarker.visible = value;
   }
