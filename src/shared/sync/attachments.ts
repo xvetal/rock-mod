@@ -6,6 +6,22 @@ export const ATTACHMENTS_FORMAT_VERSION = 2;
 
 export const ATTACHMENTS_MAX_ITEMS = 16;
 
+/** Stream meta of a server object shown for an attachment: the parent's type and id and the item key. */
+export const ATTACHMENT_OBJECT_META_KEY = "rockMod:attachmentOf";
+
+export interface IAttachmentObjectTag {
+  readonly t: string;
+  readonly p: number;
+  readonly k: string;
+}
+
+export function readAttachmentObjectTag(value: unknown): IAttachmentObjectTag | null {
+  if (value === null || typeof value !== "object") return null;
+  const { t, p, k } = value as Record<string, unknown>;
+  if (typeof t !== "string" || typeof p !== "number" || typeof k !== "string") return null;
+  return { t, p, k };
+}
+
 const MAX_STRING_LENGTH = 64;
 
 /** Bone names one item may list. */

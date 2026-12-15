@@ -19,6 +19,7 @@ import { type IUiPageBridge, UiPageBridge } from "./game/common/browser/UiPageBr
 import { getSyncSupport, logSyncSupport } from "@shared/sync/support";
 import { AttachmentsApplier } from "./sync/AttachmentsApplier";
 import { ClientSyncManager, type IClientSyncManager } from "./sync/ClientSyncManager";
+import { NativeAttachmentObjects } from "./sync/NativeAttachmentObjects";
 
 type MultiplayerType = "RageMP" | "AltV" | "Mock" | "VIMP" | "RockSandbox";
 
@@ -206,7 +207,21 @@ export class RockMod {
       object: managersFactory.createGameObjectManager(),
     };
 
-    this._sync = new ClientSyncManager(multiplayer, this._createAttachmentsApplier(multiplayer));
+    this._sync = new ClientSyncManager(
+      multiplayer,
+      this._createAttachmentsApplier(multiplayer),
+      this._createNativeAttachmentObjects(multiplayer),
+    );
+  }
+
+  private _createNativeAttachmentObjects(multiplayer: MultiplayerType): NativeAttachmentObjects | null {
+    const usesNative = (["player", "vehicle"] as const).some(
+      (kind) => getSyncSupport("attachments", multiplayer, kind).mode === "native",
+    );
+    if (!usesNative) return null;
+    const native = new NativeAttachmentObjects(this._net);
+    native.register();
+    return native;
   }
 
   private _createAttachmentsApplier(multiplayer: MultiplayerType): AttachmentsApplier | null {

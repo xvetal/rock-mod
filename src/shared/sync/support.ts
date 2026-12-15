@@ -39,9 +39,11 @@ export const SYNC_SUPPORT: SyncSupportTable = {
   attachments: {
     VIMP: {
       player: {
-        mode: "fallback",
-        reason: "stream meta and the rock-mod client applier; held objects stay client-side for now",
-        verified: "game",
+        mode: "native",
+        reason:
+          "server objects on attachTo, destroyed when they drop off; stream meta and the client applier " +
+          "without vimp.supportsEntityAttach, for several bone names or when the server refuses (object pool full)",
+        verified: "code",
       },
       ped: NO_PED_ATTACHMENTS,
       vehicle: {

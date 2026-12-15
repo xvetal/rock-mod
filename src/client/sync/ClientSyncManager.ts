@@ -7,11 +7,12 @@ import {
 } from "@shared/sync/support";
 import { type IObject } from "../entities";
 import { type AttachmentsApplier, type AttachmentsParent } from "./AttachmentsApplier";
+import { type NativeAttachmentObjects } from "./NativeAttachmentObjects";
 
 export interface IClientAttachmentsSync {
   /**
-   * The client object shown for attachment `key` of the player or vehicle; `null` while it is not shown
-   * or the server shows it with its own object.
+   * The object shown for attachment `key` of the player or vehicle: the client applier's or the server's
+   * attached object; `null` while it is not streamed in.
    */
   getObject(parent: AttachmentsParent, key: string): IObject | null;
 }
@@ -28,9 +29,11 @@ export class ClientSyncManager implements IClientSyncManager {
   public constructor(
     public readonly platform: SyncPlatform,
     applier: AttachmentsApplier | null,
+    native: NativeAttachmentObjects | null = null,
   ) {
     this.attachments = {
-      getObject: (parent, key): IObject | null => (applier ? applier.getObject(parent, key) : null),
+      getObject: (parent, key): IObject | null =>
+        applier?.getObject(parent, key) ?? native?.getObject(parent, key) ?? null,
     };
   }
 

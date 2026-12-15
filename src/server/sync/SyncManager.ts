@@ -45,13 +45,20 @@ function sameList(a: readonly IAttachmentData[], b: readonly IAttachmentData[]):
   return true;
 }
 
+/** A second drop within this time sends the entity to the client applier instead of showing it natively again. */
+const REDROP_WINDOW_MS = 10000;
+
 class AttachmentsSync implements IAttachmentsSync {
   private readonly _warnedFallback = new Set<string>();
+
+  private readonly _droppedAt = new Map<string, number>();
 
   public constructor(
     private readonly _platform: SyncPlatform,
     private readonly _native: INativeAttachments | null,
-  ) {}
+  ) {
+    _native?.onDropped((entity, list) => this._showDropped(entity, list));
+  }
 
   public setFor(entity: AttachmentParent, list: readonly IAttachmentData[]): SyncResult {
     const kind = kindOf(entity);
@@ -95,6 +102,23 @@ class AttachmentsSync implements IAttachmentsSync {
     if (shown) return shown;
     const read = readAttachmentsPayload(entity.getNetData(ATTACHMENTS_META_KEY));
     return read.ok ? read.items : [];
+  }
+
+  private _showDropped(entity: AttachmentParent, list: readonly IAttachmentData[]): void {
+    const kind = kindOf(entity);
+    const key = `${kind}:${entity.id}`;
+    const now = Date.now();
+    const last = this._droppedAt.get(key);
+    this._droppedAt.set(key, now);
+    if (last === undefined || now - last > REDROP_WINDOW_MS) {
+      const applied = this._native?.apply(entity, list);
+      if (applied?.ok) return;
+      if (applied) this._warnFallback(kind, entity.id, applied.reason);
+    } else {
+      this._warnFallback(kind, entity.id, "server objects dropped off twice in a row");
+    }
+    this._native?.clear(entity);
+    this._setMeta(entity, list);
   }
 
   private _currentMode(entity: AttachmentParent, entry: ISyncSupportEntry): SyncResult["mode"] {

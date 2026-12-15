@@ -33,6 +33,8 @@ export interface INativeAttachments {
   clear(entity: AttachmentParent): boolean;
   /** The list shown with server objects, or `null` when the entity has none. */
   get(entity: AttachmentParent): readonly IAttachmentData[] | null;
+  /** Called when the platform drops the objects of an entity that still exists; the list is to be shown again. */
+  onDropped(handler: (entity: AttachmentParent, list: readonly IAttachmentData[]) => void): void;
 }
 
 export interface ISyncManager {
