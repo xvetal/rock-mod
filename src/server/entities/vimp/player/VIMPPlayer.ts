@@ -39,7 +39,8 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
   }
 
   public override get isExists(): boolean {
-    return vimp.players.getById(this._vimpPlayer.id) !== null;
+    // Ids are reused: only this wrapper's own session counts, not a newer player with the same id.
+    return vimp.players.getById(this._vimpPlayer.id) === this._vimpPlayer;
   }
 
   public override get position(): IVector3D {

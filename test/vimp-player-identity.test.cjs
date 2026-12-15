@@ -34,3 +34,26 @@ test("fractional health keeps a living player alive and leaves a dead player at 
     assert.equal(hp, expected);
   }
 });
+
+test("reusing a VIMP ID cannot redirect an old player's events or RPC to the new session", async (t) => {
+  const { VIMPEventsManager } = require("../dist/server/net/vimp/events/VIMPEventsManager");
+  const { VIMPRPCManager } = require("../dist/server/net/vimp/rpc/VIMPRPCManager");
+  const previous = global.vimp;
+  let current = { id: 7 };
+  global.vimp = { players: { getById: () => current }, on() {} };
+  t.after(() => {
+    if (previous === undefined) delete global.vimp;
+    else global.vimp = previous;
+  });
+  const events = new VIMPEventsManager();
+  const rpc = new VIMPRPCManager(events);
+  const old = new VIMPPlayer({ vimpPlayer: current });
+  assert.equal(old.isExists, true);
+
+  current = { id: 7, emit: t.mock.fn(() => false) };
+  assert.equal(old.isExists, false);
+  assert.throws(() => events.emitClient(old, "update"), /not found/);
+  await assert.rejects(rpc.emitClient(old, "ping"), /not found/);
+  assert.equal(current.emit.mock.callCount(), 0);
+  assert.equal(new VIMPPlayer({ vimpPlayer: current }).isExists, true);
+});
