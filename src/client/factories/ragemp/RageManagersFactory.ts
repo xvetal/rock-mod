@@ -175,6 +175,7 @@ export class RageManagersFactory implements IManagersFactory {
         weaponShot: true,
         damageEvents: true,
       }),
+      net: Object.freeze({ rpcToServer: true, sharedDataScope: "global" as const }),
       graphics: Object.freeze({
         entityOverlay: Object.freeze({
           contour: true,

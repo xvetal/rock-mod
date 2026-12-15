@@ -107,7 +107,7 @@ export class VIMPNetManager implements INetManager {
 
   public constructor() {
     this._eventsManager = new VIMPEventsManager();
-    this._rpcManager = new VIMPRPCManager();
+    this._rpcManager = new VIMPRPCManager(this._eventsManager);
 
     this._registerClientReadyCooperation();
     this._registerClientLogForwarder();

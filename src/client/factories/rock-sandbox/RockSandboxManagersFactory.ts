@@ -175,6 +175,7 @@ export class RockSandboxManagersFactory implements IManagersFactory {
         weaponShot: true,
         damageEvents: false,
       }),
+      net: Object.freeze({ rpcToServer: false, sharedDataScope: "stream" as const }),
       graphics: Object.freeze({
         entityOverlay: Object.freeze({
           contour: false,

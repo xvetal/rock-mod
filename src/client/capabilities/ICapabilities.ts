@@ -10,6 +10,16 @@ export interface IClientCombatCapabilities {
   readonly damageEvents: boolean;
 }
 
+export interface IClientNetCapabilities {
+  /** `net.rpc.emitServer` reaches the server; otherwise it rejects and requests go over `net.events`. */
+  readonly rpcToServer: boolean;
+  /**
+   * Where synced entity data is readable: `global` for every entity known to the client,
+   * `stream` only while the entity is streamed in (data handlers fire again on stream-in).
+   */
+  readonly sharedDataScope: "global" | "stream";
+}
+
 /** What the entity overlay draws; an unsupported style field is ignored. */
 export interface IClientEntityOverlayCapabilities {
   /** `contour` follows the silhouette; otherwise every shape is drawn as `box`. */
@@ -40,5 +50,6 @@ export interface IClientGraphicsCapabilities {
 
 export interface IClientCapabilities {
   readonly combat: IClientCombatCapabilities;
+  readonly net: IClientNetCapabilities;
   readonly graphics: IClientGraphicsCapabilities;
 }
