@@ -5,6 +5,7 @@ import { type RageNetManager } from "../../../net/ragemp/RageNetManager";
 import { ServerInternalEventName } from "../../../net/common/events/types";
 import { RockMod } from "../../../RockMod";
 import { type RageVehicle } from "../vehicle/RageVehicle";
+import { toSlotLimit } from "../../common/player/toSlotLimit";
 
 export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implements IPlayersManager {
   public constructor(net: RageNetManager) {
@@ -13,6 +14,10 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
       ownsRemoval: true,
     });
     this._init(net);
+  }
+
+  public get maxPlayers(): number | null {
+    return toSlotLimit(mp.config.maxplayers);
   }
 
   public getByName(name: string): RagePlayer {

@@ -1,12 +1,17 @@
 import { AltVEntitiesManager } from "../entity/AltVEntitiesManager";
 import { type AltVPlayer } from "./AltVPlayer";
 import { type IPlayersManager } from "../../common/player/IPlayersManager";
+import { toSlotLimit } from "../../common/player/toSlotLimit";
 
 export class AltVPlayersManager extends AltVEntitiesManager<AltVPlayer> implements IPlayersManager {
   public constructor() {
     super({
       baseObjectsType: "player",
     });
+  }
+
+  public get maxPlayers(): number | null {
+    return toSlotLimit(AltVServer.getServerConfig().players);
   }
 
   public getByName(name: string): AltVPlayer {

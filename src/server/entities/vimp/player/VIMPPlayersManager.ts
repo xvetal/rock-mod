@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "fs";
+import * as path from "path";
 import { type IPlayersManager } from "../../common/player/IPlayersManager";
 import { VIMPEntitiesManager } from "../entity/VIMPEntitiesManager";
 import { VIMPPlayer } from "./VIMPPlayer";
@@ -7,6 +9,7 @@ import { ServerInternalEventName } from "../../../net/common/events/types";
 import { RockMod } from "../../../RockMod";
 import type { PlayerDeath, PlayerDeathCause } from "@vimp-mp/types/server";
 import { detectVIMPCombatCapabilities } from "./VIMPCombatApi";
+import { toSlotLimit } from "../../common/player/toSlotLimit";
 
 /** GTA death-cause hashes (joaat), as RAGE reports them when no weapon is involved. */
 const DEATH_CAUSE_HASH: Partial<Record<PlayerDeathCause, number>> = {
@@ -20,12 +23,38 @@ const DEATH_CAUSE_HASH: Partial<Record<PlayerDeathCause, number>> = {
 
 const getDeathReason = (death: PlayerDeath): number => death.weapon ?? DEATH_CAUSE_HASH[death.cause] ?? 0;
 
+/** The VIMP server's default when config.json has no `max_players`. */
+const VIMP_DEFAULT_MAX_PLAYERS = 100;
+
+/** The VIMP server loads config.json from its working directory, the same one the resource runs in. */
+function readConfigMaxPlayers(): number | null {
+  const filePath = path.join(process.cwd(), "config.json");
+  if (!existsSync(filePath)) return null;
+  try {
+    const config = JSON.parse(readFileSync(filePath, "utf8")) as Record<string, unknown>;
+    return config["max_players"] === undefined ? VIMP_DEFAULT_MAX_PLAYERS : toSlotLimit(config["max_players"]);
+  } catch (error) {
+    console.warn(`[rock-mod] Cannot read max_players from ${filePath}:`, error);
+    return null;
+  }
+}
+
 export class VIMPPlayersManager extends VIMPEntitiesManager<VIMPPlayer> implements IPlayersManager {
   public constructor(net: VIMPNetManager) {
     super({
       baseObjectsType: "player",
     });
     this._init(net);
+  }
+
+  private _configMaxPlayers?: number | null;
+
+  /** `vimp.players.maxPlayers` when the server exposes it, otherwise `max_players` of the server's config.json. */
+  public get maxPlayers(): number | null {
+    const players = vimp.players;
+    if ("maxPlayers" in players) return toSlotLimit(players.maxPlayers);
+    if (this._configMaxPlayers === undefined) this._configMaxPlayers = readConfigMaxPlayers();
+    return this._configMaxPlayers;
   }
 
   public getByName(name: string): VIMPPlayer {
