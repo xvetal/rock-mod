@@ -1,12 +1,15 @@
-/** Net data key of the attachments fallback: one value per player with the whole list. */
+/** Net data key of the attachments fallback: one value per entity with the whole list. */
 export const ATTACHMENTS_META_KEY = "rockMod:attachments";
 
 /** Bumped on any change of `IAttachmentsPayload`; a client ignores other versions with a warning. */
-export const ATTACHMENTS_FORMAT_VERSION = 1;
+export const ATTACHMENTS_FORMAT_VERSION = 2;
 
 export const ATTACHMENTS_MAX_ITEMS = 16;
 
 const MAX_STRING_LENGTH = 64;
+
+/** Bone names one item may list. */
+export const ATTACHMENT_MAX_BONE_NAMES = 8;
 
 export interface IAttachmentVector {
   readonly x: number;
@@ -14,12 +17,18 @@ export interface IAttachmentVector {
   readonly z: number;
 }
 
+/**
+ * A ped bone id (players and peds), a bone name, or bone names of which the first one the parent's model has is used.
+ * A name missing on the model falls back to the root.
+ */
+export type AttachmentBone = number | string | readonly string[];
+
 /** One object on an entity, in platform terms: a model on a bone with an offset and rotation in degrees. */
 export interface IAttachmentData {
   /** Unique within the entity; the same key with other data replaces the object. */
   readonly key: string;
   readonly model: string;
-  readonly bone: number;
+  readonly bone: AttachmentBone;
   readonly offset: IAttachmentVector;
   readonly rotation: IAttachmentVector;
   /** Shown instead of `model` where the client has no such model. */
@@ -35,6 +44,31 @@ export type AttachmentsCheck = { ok: true; items: IAttachmentData[] } | { ok: fa
 
 function isShortString(value: unknown): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= MAX_STRING_LENGTH;
+}
+
+function readBone(value: unknown): AttachmentBone | null {
+  if (typeof value === "number") return Number.isInteger(value) && value >= 0 ? value : null;
+  if (isShortString(value)) return value;
+  if (!Array.isArray(value) || value.length === 0 || value.length > ATTACHMENT_MAX_BONE_NAMES) return null;
+  const names: string[] = [];
+  for (const name of value as unknown[]) {
+    if (!isShortString(name)) return null;
+    names.push(name);
+  }
+  return names;
+}
+
+/** The bone as one name or id when the item has a single choice; `null` for several names. */
+export function singleBone(bone: AttachmentBone): number | string | null {
+  if (typeof bone === "number" || typeof bone === "string") return bone;
+  return bone.length === 1 ? (bone[0] ?? null) : null;
+}
+
+function sameBone(a: AttachmentBone, b: AttachmentBone): boolean {
+  if (typeof a === "number" || typeof a === "string" || typeof b === "number" || typeof b === "string") {
+    return a === b;
+  }
+  return a.length === b.length && a.every((name, index) => name === b[index]);
 }
 
 function readVector(value: unknown): IAttachmentVector | null {
@@ -62,10 +96,8 @@ export function checkAttachments(list: unknown): AttachmentsCheck {
     keys.add(key);
     const model = item["model"];
     if (!isShortString(model)) return { ok: false, reason: `item "${key}" has no model` };
-    const bone = item["bone"];
-    if (typeof bone !== "number" || !Number.isInteger(bone) || bone < 0) {
-      return { ok: false, reason: `item "${key}" has a bad bone` };
-    }
+    const bone = readBone(item["bone"]);
+    if (bone === null) return { ok: false, reason: `item "${key}" has a bad bone` };
     const offset = readVector(item["offset"]);
     const rotation = readVector(item["rotation"]);
     if (!offset || !rotation) return { ok: false, reason: `item "${key}" has a bad offset or rotation` };
@@ -99,7 +131,7 @@ export function sameAttachment(a: IAttachmentData, b: IAttachmentData): boolean 
   return (
     a.key === b.key &&
     a.model === b.model &&
-    a.bone === b.bone &&
+    sameBone(a.bone, b.bone) &&
     a.fallbackModel === b.fallbackModel &&
     a.offset.x === b.offset.x &&
     a.offset.y === b.offset.y &&

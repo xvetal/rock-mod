@@ -44,11 +44,13 @@ export {
 export { type IServerCommands as IRockModServerCommands } from "./commands";
 export { type RuntimeEntityPoolName as RockModRuntimeEntityPoolName } from "../shared/internal/runtimeEntityPool";
 export {
+  type AttachmentParent as RockModAttachmentParent,
   type IAttachmentsSync as IRockModAttachmentsSync,
   type ISyncManager as IRockModSyncManager,
   type SyncResult as RockModSyncResult,
 } from "./sync";
 export {
+  type AttachmentBone as RockModAttachmentBone,
   type IAttachmentData as IRockModAttachmentData,
   type IAttachmentVector as IRockModAttachmentVector,
   ATTACHMENTS_MAX_ITEMS as ROCK_MOD_ATTACHMENTS_MAX_ITEMS,

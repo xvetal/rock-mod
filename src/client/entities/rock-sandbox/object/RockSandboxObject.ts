@@ -1,4 +1,5 @@
 import { type IObject } from "../../common/object/IObject";
+import { waitForEntityHandle } from "../../../internal/waitUntil";
 import { RockSandboxEntity } from "../entity/RockSandboxEntity";
 import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
 import { type RockSandboxObject as NativeObject } from "@rock-sandbox/types/client";
@@ -101,6 +102,10 @@ export class RockSandboxObject extends RockSandboxEntity implements IObject {
 
   public isAttachedTo(_entity: number): boolean {
     return rockSandboxNotImplemented("client", "RockSandboxObject.isAttachedTo");
+  }
+
+  public whenReady(timeoutMs?: number): Promise<boolean> {
+    return waitForEntityHandle(this, timeoutMs);
   }
 }
 const wrappers = new WeakMap<NativeObject, RockSandboxObject>();

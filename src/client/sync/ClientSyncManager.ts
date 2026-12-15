@@ -5,12 +5,15 @@ import {
   type SyncPlatform,
   getSyncSupport,
 } from "@shared/sync/support";
-import { type IObject, type IPlayer } from "../entities";
-import { type AttachmentsApplier } from "./AttachmentsApplier";
+import { type IObject } from "../entities";
+import { type AttachmentsApplier, type AttachmentsParent } from "./AttachmentsApplier";
 
 export interface IClientAttachmentsSync {
-  /** The object shown for the player's attachment `key`; `null` while it is not shown or rock-mod does not apply them. */
-  getObject(player: IPlayer, key: string): IObject | null;
+  /**
+   * The client object shown for attachment `key` of the player or vehicle; `null` while it is not shown
+   * or the server shows it with its own object.
+   */
+  getObject(parent: AttachmentsParent, key: string): IObject | null;
 }
 
 export interface IClientSyncManager {
@@ -27,7 +30,7 @@ export class ClientSyncManager implements IClientSyncManager {
     applier: AttachmentsApplier | null,
   ) {
     this.attachments = {
-      getObject: (player, key): IObject | null => (applier ? applier.getObject(player, key) : null),
+      getObject: (parent, key): IObject | null => (applier ? applier.getObject(parent, key) : null),
     };
   }
 

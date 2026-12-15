@@ -1,4 +1,4 @@
-import { type IPlayer } from "../entities";
+import { BaseObjectType } from "../../shared/entities";
 import {
   ATTACHMENTS_FORMAT_VERSION,
   ATTACHMENTS_META_KEY,
@@ -16,51 +16,115 @@ import {
   getSyncSupport,
   warnSyncUnsupported,
 } from "../../shared/sync/support";
-import { type IAttachmentsSync, type ISyncManager, type SyncResult } from "./ISyncManager";
+import {
+  type AttachmentParent,
+  type IAttachmentsSync,
+  type INativeAttachments,
+  type ISyncManager,
+  type SyncResult,
+} from "./ISyncManager";
+
+function kindOf(entity: AttachmentParent): SyncEntityKind {
+  switch (entity.type) {
+    case BaseObjectType.Player:
+      return "player";
+    case BaseObjectType.Vehicle:
+      return "vehicle";
+    default:
+      return "ped";
+  }
+}
+
+function sameList(a: readonly IAttachmentData[], b: readonly IAttachmentData[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let index = 0; index < a.length; index += 1) {
+    const left = a[index];
+    const right = b[index];
+    if (!left || !right || !sameAttachment(left, right)) return false;
+  }
+  return true;
+}
 
 class AttachmentsSync implements IAttachmentsSync {
-  public constructor(private readonly _platform: SyncPlatform) {}
+  private readonly _warnedFallback = new Set<string>();
 
-  public setForPlayer(player: IPlayer, list: readonly IAttachmentData[]): SyncResult {
-    const entry = getSyncSupport("attachments", this._platform, "player");
+  public constructor(
+    private readonly _platform: SyncPlatform,
+    private readonly _native: INativeAttachments | null,
+  ) {}
+
+  public setFor(entity: AttachmentParent, list: readonly IAttachmentData[]): SyncResult {
+    const kind = kindOf(entity);
+    const entry = getSyncSupport("attachments", this._platform, kind);
     if (entry.mode === "none") {
-      warnSyncUnsupported("server", "attachments", this._platform, "player");
+      warnSyncUnsupported("server", "attachments", this._platform, kind);
       return { ok: false, mode: entry.mode, reason: entry.reason };
     }
     const checked = checkAttachments(list);
     if (!checked.ok) {
-      console.warn(`[rock-mod:server] attachments of player ${player.id} rejected: ${checked.reason}`);
+      console.warn(
+        `[rock-mod:server] attachments of ${kind} ${entity.id} rejected (${list.length} items): ${checked.reason}`,
+      );
       return { ok: false, mode: entry.mode, reason: checked.reason };
     }
-    const current = this.getForPlayer(player);
-    if (this._sameList(current, checked.items)) return { ok: true, mode: entry.mode };
-    const payload: IAttachmentsPayload | null =
-      checked.items.length === 0 ? null : { v: ATTACHMENTS_FORMAT_VERSION, items: checked.items };
-    player.setNetData(ATTACHMENTS_META_KEY, payload);
-    return { ok: true, mode: entry.mode };
+    if (kind === "vehicle") {
+      const withId = checked.items.find((item) => typeof item.bone === "number");
+      if (withId) {
+        const reason = `item "${withId.key}" has a bone id; vehicles take bone names`;
+        console.warn(`[rock-mod:server] attachments of vehicle ${entity.id} rejected: ${reason}`);
+        return { ok: false, mode: entry.mode, reason };
+      }
+    }
+    if (sameList(this.getFor(entity), checked.items)) return { ok: true, mode: this._currentMode(entity, entry) };
+
+    if (entry.mode === "native" && this._native?.supports(kind)) {
+      const applied = this._native.apply(entity, checked.items);
+      if (applied.ok) {
+        this._setMeta(entity, []);
+        return { ok: true, mode: "native" };
+      }
+      this._warnFallback(kind, entity.id, applied.reason);
+    }
+    this._native?.clear(entity);
+    this._setMeta(entity, checked.items);
+    return { ok: true, mode: "fallback" };
   }
 
-  public getForPlayer(player: IPlayer): readonly IAttachmentData[] {
-    const read = readAttachmentsPayload(player.getNetData(ATTACHMENTS_META_KEY));
+  public getFor(entity: AttachmentParent): readonly IAttachmentData[] {
+    const shown = this._native?.get(entity);
+    if (shown) return shown;
+    const read = readAttachmentsPayload(entity.getNetData(ATTACHMENTS_META_KEY));
     return read.ok ? read.items : [];
   }
 
-  private _sameList(a: readonly IAttachmentData[], b: readonly IAttachmentData[]): boolean {
-    if (a.length !== b.length) return false;
-    for (let index = 0; index < a.length; index += 1) {
-      const left = a[index];
-      const right = b[index];
-      if (!left || !right || !sameAttachment(left, right)) return false;
-    }
-    return true;
+  private _currentMode(entity: AttachmentParent, entry: ISyncSupportEntry): SyncResult["mode"] {
+    if (entry.mode !== "native") return entry.mode;
+    return this._native?.get(entity) ? "native" : "fallback";
+  }
+
+  private _setMeta(entity: AttachmentParent, items: readonly IAttachmentData[]): void {
+    const payload: IAttachmentsPayload | null = items.length === 0 ? null : { v: ATTACHMENTS_FORMAT_VERSION, items };
+    const current = entity.getNetData(ATTACHMENTS_META_KEY);
+    if (payload === null && (current === null || current === undefined)) return;
+    entity.setNetData(ATTACHMENTS_META_KEY, payload);
+  }
+
+  private _warnFallback(kind: SyncEntityKind, id: number, reason: string): void {
+    const key = `${kind}:${reason}`;
+    if (this._warnedFallback.has(key)) return;
+    this._warnedFallback.add(key);
+    console.warn(`[rock-mod:server] attachments of ${kind} ${id} shown by the client applier: ${reason}`);
   }
 }
 
 export class SyncManager implements ISyncManager {
   public readonly attachments: IAttachmentsSync;
 
-  public constructor(public readonly platform: SyncPlatform) {
-    this.attachments = new AttachmentsSync(platform);
+  public constructor(
+    public readonly platform: SyncPlatform,
+    nativeAttachments: INativeAttachments | null = null,
+  ) {
+    this.attachments = new AttachmentsSync(platform, nativeAttachments);
   }
 
   public support(feature: SyncFeature, kind: SyncEntityKind): ISyncSupportEntry {

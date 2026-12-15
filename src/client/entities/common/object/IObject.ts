@@ -19,4 +19,6 @@ export interface IObject extends IEntity {
     fixedRot: boolean,
   ): void;
   isAttachedTo(entity: number): boolean;
+  /** Resolves `true` once the object has a game handle (created or streamed in), `false` after `timeoutMs`. */
+  whenReady(timeoutMs?: number): Promise<boolean>;
 }

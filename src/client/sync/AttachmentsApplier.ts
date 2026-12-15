@@ -2,11 +2,20 @@ import { BaseObjectType } from "@shared/entities";
 import { Vector3D } from "@shared/common/utils";
 import {
   ATTACHMENTS_META_KEY,
+  type AttachmentBone,
   type IAttachmentData,
   readAttachmentsPayload,
   sameAttachment,
 } from "@shared/sync/attachments";
-import { type IBaseObject, type IObject, type IObjectsManager, type IPlayer, type IPlayersManager } from "../entities";
+import {
+  type IBaseObject,
+  type IObject,
+  type IObjectsManager,
+  type IPlayer,
+  type IPlayersManager,
+  type IVehicle,
+  type IVehiclesManager,
+} from "../entities";
 import { type INetManager } from "../net/common/INetManager";
 import { ClientInternalEventName } from "../net/common/events/types";
 import { type IStreamingManager } from "../game/common/streaming/IStreamingManager";
@@ -14,7 +23,7 @@ import { type IStreamingManager } from "../game/common/streaming/IStreamingManag
 /** Frames an object keeps trying to attach before giving up, e.g. when the bone does not exist. */
 const ATTACH_MAX_ATTEMPTS = 300;
 
-/** Frames between checks that attached objects still follow their player (dimension, ped re-creation). */
+/** Frames between checks that attached objects still follow their parent (dimension, entity re-creation). */
 const CHECK_INTERVAL_FRAMES = 30;
 
 /** Delay before an item whose model is still loading is tried again. */
@@ -45,8 +54,11 @@ interface IAttachmentRetry {
   readonly loadingSince: number | null;
 }
 
-interface IPlayerObjects {
-  player: IPlayer;
+/** Entities the applier attaches objects to. */
+export type AttachmentsParent = IPlayer | IVehicle;
+
+interface IParentObjects {
+  parent: AttachmentsParent;
   readonly objects: Map<string, IAttachedObject>;
   readonly retries: Map<string, IAttachmentRetry>;
 }
@@ -65,11 +77,15 @@ function modelHash(model: string): number {
   return (hash + (hash << 15)) >>> 0;
 }
 
-/** Shows the attachments fallback: one client-created object per item, attached to the player's bone. */
-export class AttachmentsApplier {
-  private readonly _players = new Map<number, IPlayerObjects>();
+function parentKey(entity: AttachmentsParent): string {
+  return `${entity.type}:${entity.id}`;
+}
 
-  private readonly _pending = new Map<IAttachedObject, IPlayerObjects>();
+/** Shows the attachments fallback: one client-created object per item, attached to a bone of the player or vehicle. */
+export class AttachmentsApplier {
+  private readonly _parents = new Map<string, IParentObjects>();
+
+  private readonly _pending = new Map<IAttachedObject, IParentObjects>();
 
   private readonly _warned = new Set<string>();
 
@@ -78,26 +94,31 @@ export class AttachmentsApplier {
   public constructor(
     private readonly _net: INetManager,
     private readonly _playersManager: IPlayersManager,
+    private readonly _vehiclesManager: IVehiclesManager,
     private readonly _objects: IObjectsManager,
     private readonly _streaming: IStreamingManager,
   ) {}
 
   public register(): void {
     this._net.dataHandler.addDataHandler(ATTACHMENTS_META_KEY, (entity, value) => {
-      const player = this._asPlayer(entity);
-      if (player) this._sync(player, value);
+      const parent = this._asParent(entity);
+      if (parent) this._sync(parent, value);
     });
     this._net.events.onInternal({
       [ClientInternalEventName.EntityStreamIn]: (entity: IBaseObject): void => {
-        const player = this._asPlayer(entity);
-        if (player) this._sync(player, player.getVariable(ATTACHMENTS_META_KEY));
+        const parent = this._asParent(entity);
+        if (parent) this._sync(parent, parent.getVariable(ATTACHMENTS_META_KEY));
       },
       [ClientInternalEventName.EntityStreamOut]: (entity: IBaseObject): void => {
-        const player = this._asPlayer(entity);
-        if (player) this._clear(player.id);
+        const parent = this._asParent(entity);
+        if (parent) this._clear(parentKey(parent));
+      },
+      [ClientInternalEventName.EntityDestroyed]: (entity: IBaseObject): void => {
+        const parent = this._asParent(entity);
+        if (parent) this._clear(parentKey(parent));
       },
       [ClientInternalEventName.PlayerDisconnected]: (player: IPlayer): void => {
-        this._clear(player.id);
+        this._clear(parentKey(player));
       },
       [ClientInternalEventName.PlayerReady]: (localPlayer: IPlayer): void => {
         this._sync(localPlayer, localPlayer.getVariable(ATTACHMENTS_META_KEY));
@@ -109,35 +130,41 @@ export class AttachmentsApplier {
     for (const player of this._playersManager.iterator.all()) {
       this._sync(player, player.getVariable(ATTACHMENTS_META_KEY));
     }
+    for (const vehicle of this._vehiclesManager.iterator.all()) {
+      this._sync(vehicle, vehicle.getVariable(ATTACHMENTS_META_KEY));
+    }
   }
 
-  /** The object shown for the player's item `key`, while it exists. */
-  public getObject(player: IPlayer, key: string): IObject | null {
-    const attached = this._players.get(player.id)?.objects.get(key);
+  /** The object shown for the item `key` of the player or vehicle, while it exists. */
+  public getObject(parent: AttachmentsParent, key: string): IObject | null {
+    const attached = this._parents.get(parentKey(parent))?.objects.get(key);
     return attached && attached.object.isExists ? attached.object : null;
   }
 
-  private _asPlayer(entity: IBaseObject): IPlayer | null {
-    return entity.type === BaseObjectType.Player ? (entity as IPlayer) : null;
+  private _asParent(entity: IBaseObject): AttachmentsParent | null {
+    if (entity.type === BaseObjectType.Player) return entity as IPlayer;
+    if (entity.type === BaseObjectType.Vehicle) return entity as IVehicle;
+    return null;
   }
 
-  private _sync(player: IPlayer, value: unknown): void {
+  private _sync(parent: AttachmentsParent, value: unknown): void {
     const read = readAttachmentsPayload(value);
     if (!read.ok) {
-      this._warnOnce(`payload:${read.reason}`, `attachments of player ${player.id} ignored: ${read.reason}`);
+      this._warnOnce(`payload:${read.reason}`, `attachments of ${parent.type} ${parent.id} ignored: ${read.reason}`);
       return;
     }
-    if (!player.isExists || !player.handle || read.items.length === 0) {
-      this._clear(player.id);
+    const parentId = parentKey(parent);
+    if (!parent.isExists || !parent.handle || read.items.length === 0) {
+      this._clear(parentId);
       return;
     }
 
-    let entry = this._players.get(player.id);
+    let entry = this._parents.get(parentId);
     if (!entry) {
-      entry = { player, objects: new Map(), retries: new Map() };
-      this._players.set(player.id, entry);
+      entry = { parent, objects: new Map(), retries: new Map() };
+      this._parents.set(parentId, entry);
     }
-    entry.player = player;
+    entry.parent = parent;
 
     const wanted = new Map(read.items.map((item) => [item.key, item]));
     for (const [key, attached] of entry.objects) {
@@ -157,7 +184,7 @@ export class AttachmentsApplier {
   }
 
   /** Creates the item's object; any failure leaves no object behind and schedules a retry instead. */
-  private _create(entry: IPlayerObjects, data: IAttachmentData, retryDelay: number, loadingSince: number | null): void {
+  private _create(entry: IParentObjects, data: IAttachmentData, retryDelay: number, loadingSince: number | null): void {
     entry.retries.delete(data.key);
     try {
       this._createObject(entry, data, retryDelay, loadingSince);
@@ -167,7 +194,7 @@ export class AttachmentsApplier {
   }
 
   private _createObject(
-    entry: IPlayerObjects,
+    entry: IParentObjects,
     data: IAttachmentData,
     retryDelay: number,
     loadingSince: number | null,
@@ -199,14 +226,14 @@ export class AttachmentsApplier {
       );
       return;
     }
-    const player = entry.player;
+    const parent = entry.parent;
     let object: IObject;
     try {
       object = this._objects.create({
         model,
-        position: player.position,
+        position: parent.position,
         rotation: new Vector3D(data.rotation.x, data.rotation.y, data.rotation.z),
-        dimension: player.dimension,
+        dimension: parent.dimension,
         alpha: 255,
       });
     } catch (error) {
@@ -216,8 +243,8 @@ export class AttachmentsApplier {
     const attached: IAttachedObject = {
       data,
       object,
-      parentHandle: player.handle,
-      dimension: player.dimension,
+      parentHandle: parent.handle,
+      dimension: parent.dimension,
       retryDelay,
       attempts: 0,
     };
@@ -236,7 +263,7 @@ export class AttachmentsApplier {
 
   /** Tries the item again later, each failure in a row doubling the delay; logged once per model and failure kind. */
   private _scheduleRetry(
-    entry: IPlayerObjects,
+    entry: IParentObjects,
     data: IAttachmentData,
     previousDelay: number,
     kind: string,
@@ -246,11 +273,11 @@ export class AttachmentsApplier {
     entry.retries.set(data.key, { data, at: Date.now() + delay, delay, loadingSince: null });
     this._warnOnce(
       `${kind}:${data.model}`,
-      `attachment ${data.key} of player ${entry.player.id}: ${reason}; retrying every ${RETRY_MIN_MS}-${RETRY_MAX_MS} ms`,
+      `attachment ${data.key} of ${entry.parent.type} ${entry.parent.id}: ${reason}; retrying every ${RETRY_MIN_MS}-${RETRY_MAX_MS} ms`,
     );
   }
 
-  private _tryAttach(attached: IAttachedObject, entry: IPlayerObjects): void {
+  private _tryAttach(attached: IAttachedObject, entry: IParentObjects): void {
     try {
       this._attachStep(attached, entry);
     } catch (error) {
@@ -258,20 +285,25 @@ export class AttachmentsApplier {
     }
   }
 
-  private _attachStep(attached: IAttachedObject, entry: IPlayerObjects): void {
+  private _attachStep(attached: IAttachedObject, entry: IParentObjects): void {
     const { object, data } = attached;
-    if (!object.isExists || !entry.player.isExists) {
+    if (!object.isExists || !entry.parent.isExists) {
       this._pending.delete(attached);
       return;
     }
     attached.attempts += 1;
     if (attached.attempts > ATTACH_MAX_ATTEMPTS) {
-      this._giveUp(attached, entry, "bone", `did not attach to bone ${data.bone} in ${ATTACH_MAX_ATTEMPTS} frames`);
+      this._giveUp(
+        attached,
+        entry,
+        "bone",
+        `did not attach to bone ${String(data.bone)} in ${ATTACH_MAX_ATTEMPTS} frames`,
+      );
       return;
     }
     object.attachTo(
       attached.parentHandle,
-      entry.player.getBoneIndex(data.bone),
+      this._boneIndex(entry.parent, data.bone),
       data.offset.x,
       data.offset.y,
       data.offset.z,
@@ -289,8 +321,25 @@ export class AttachmentsApplier {
     attached.retryDelay = 0;
   }
 
+  /** A ped bone id through the ped, names through the model: the first one it has, else the root. */
+  private _boneIndex(parent: AttachmentsParent, bone: AttachmentBone): number {
+    if (typeof bone === "number") {
+      return parent.type === BaseObjectType.Player ? (parent as IPlayer).getBoneIndex(bone) : 0;
+    }
+    const names = typeof bone === "string" ? [bone] : bone;
+    for (const name of names) {
+      const index = parent.getBoneIndexByName(name);
+      if (index >= 0) return index;
+    }
+    this._warnOnce(
+      `bone:${names.join(",")}`,
+      `no bone ${names.join(", ")} on ${parent.type} ${parent.id}; using the root`,
+    );
+    return 0;
+  }
+
   /** Drops an object that would not attach, so it does not hang in the world, and retries the item later. */
-  private _giveUp(attached: IAttachedObject, entry: IPlayerObjects, kind: string, reason: string): void {
+  private _giveUp(attached: IAttachedObject, entry: IParentObjects, kind: string, reason: string): void {
     this._destroy(attached);
     if (entry.objects.get(attached.data.key) === attached) entry.objects.delete(attached.data.key);
     this._scheduleRetry(entry, attached.data, attached.retryDelay, kind, reason);
@@ -303,7 +352,7 @@ export class AttachmentsApplier {
     this._frame += 1;
     if (this._frame < CHECK_INTERVAL_FRAMES) return;
     this._frame = 0;
-    if (this._players.size > 0) this._check();
+    if (this._parents.size > 0) this._check();
   }
 
   /**
@@ -312,10 +361,10 @@ export class AttachmentsApplier {
    */
   private _check(): void {
     const now = Date.now();
-    for (const [playerId, entry] of [...this._players]) {
-      const player = entry.player;
-      if (!player.isExists || !player.handle) {
-        this._clear(playerId);
+    for (const [parentId, entry] of [...this._parents]) {
+      const parent = entry.parent;
+      if (!parent.isExists || !parent.handle) {
+        this._clear(parentId);
         continue;
       }
       for (const [key, attached] of [...entry.objects]) {
@@ -332,15 +381,15 @@ export class AttachmentsApplier {
     }
   }
 
-  private _checkObject(entry: IPlayerObjects, key: string, attached: IAttachedObject): void {
-    const player = entry.player;
+  private _checkObject(entry: IParentObjects, key: string, attached: IAttachedObject): void {
+    const parent = entry.parent;
     const { object } = attached;
     const pending = this._pending.has(attached);
     const lost =
       !object.isExists ||
       (!pending && !object.handle) ||
-      attached.dimension !== player.dimension ||
-      attached.parentHandle !== player.handle;
+      attached.dimension !== parent.dimension ||
+      attached.parentHandle !== parent.handle;
     if (lost) {
       this._destroy(attached);
       entry.objects.delete(key);
@@ -353,11 +402,11 @@ export class AttachmentsApplier {
     }
   }
 
-  private _clear(playerId: number): void {
-    const entry = this._players.get(playerId);
+  private _clear(key: string): void {
+    const entry = this._parents.get(key);
     if (!entry) return;
     for (const attached of entry.objects.values()) this._destroy(attached);
-    this._players.delete(playerId);
+    this._parents.delete(key);
   }
 
   private _destroy(attached: IAttachedObject): void {

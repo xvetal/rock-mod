@@ -13,6 +13,7 @@ import { type IWorldManager } from "../../world";
 import { type IServerCapabilities } from "../../capabilities/ICapabilities";
 import { type IServerLifecycle } from "../../lifecycle";
 import { type IServerCommands } from "../../commands";
+import { type INativeAttachments } from "../../sync/ISyncManager";
 
 export interface IManagersFactory {
   createNetManager(): INetManager;
@@ -28,4 +29,6 @@ export interface IManagersFactory {
   createCapabilities(): IServerCapabilities;
   createLifecycle(): IServerLifecycle;
   createCommands(): IServerCommands;
+  /** Platforms whose server attaches objects itself; others use the net data fallback. */
+  createNativeAttachments?(): INativeAttachments;
 }

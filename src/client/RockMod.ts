@@ -210,8 +210,17 @@ export class RockMod {
   }
 
   private _createAttachmentsApplier(multiplayer: MultiplayerType): AttachmentsApplier | null {
-    if (getSyncSupport("attachments", multiplayer, "player").mode !== "fallback") return null;
-    const applier = new AttachmentsApplier(this._net, this._players, this._objects, this._game.streaming);
+    const usesApplier = (["player", "vehicle"] as const).some(
+      (kind) => getSyncSupport("attachments", multiplayer, kind).mode !== "none",
+    );
+    if (!usesApplier) return null;
+    const applier = new AttachmentsApplier(
+      this._net,
+      this._players,
+      this._vehicles,
+      this._objects,
+      this._game.streaming,
+    );
     applier.register();
     return applier;
   }

@@ -1,4 +1,4 @@
-import { type IPlayer } from "../entities";
+import { type IPed, type IPlayer, type IVehicle } from "../entities";
 import { type IAttachmentData } from "../../shared/sync/attachments";
 import {
   type ISyncSupportEntry,
@@ -10,14 +10,29 @@ import {
 
 export type SyncResult = { ok: true; mode: SyncMode } | { ok: false; mode: SyncMode; reason: string };
 
+/** Entities that carry attached objects. */
+export type AttachmentParent = IPlayer | IPed | IVehicle;
+
 export interface IAttachmentsSync {
   /**
-   * Replaces the whole list of objects on the player; an equal list is not sent again.
-   * Where the platform does not show attachments the call warns once and returns `ok: false`.
+   * Replaces the whole list of objects on the entity; an equal list is not sent again.
+   * Vehicles take bone names only. Where the platform does not show attachments the call warns once and returns `ok: false`.
    */
-  setForPlayer(player: IPlayer, list: readonly IAttachmentData[]): SyncResult;
-  /** The list last accepted for the player. */
-  getForPlayer(player: IPlayer): readonly IAttachmentData[];
+  setFor(entity: AttachmentParent, list: readonly IAttachmentData[]): SyncResult;
+  /** The list last accepted for the entity. */
+  getFor(entity: AttachmentParent): readonly IAttachmentData[];
+}
+
+/** Platform objects for attachments where the server can attach them itself. */
+export interface INativeAttachments {
+  /** Whether the running server can attach objects to this kind of entity. */
+  supports(kind: SyncEntityKind): boolean;
+  /** Shows the list with server objects; on failure nothing stays shown and the reason is returned. */
+  apply(entity: AttachmentParent, list: readonly IAttachmentData[]): { ok: true } | { ok: false; reason: string };
+  /** Destroys the entity's objects; `false` when it had none. */
+  clear(entity: AttachmentParent): boolean;
+  /** The list shown with server objects, or `null` when the entity has none. */
+  get(entity: AttachmentParent): readonly IAttachmentData[] | null;
 }
 
 export interface ISyncManager {

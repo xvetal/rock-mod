@@ -14,6 +14,7 @@ import { VIMPPlayersManager } from "../../entities/vimp/player/VIMPPlayersManage
 import { VIMPUtilsManager } from "../../utils/vimp/VIMPUtilsManager";
 import { VIMPVehiclesManager } from "../../entities/vimp/vehicle/VIMPVehiclesManager";
 import { VIMPWorldManager } from "../../world/vimp/VIMPWorldManager";
+import { VIMPNativeAttachments } from "../../sync/vimp/VIMPNativeAttachments";
 
 export class VIMPManagersFactory implements IManagersFactory {
   public createNetManager(): VIMPNetManager {
@@ -85,5 +86,9 @@ export class VIMPManagersFactory implements IManagersFactory {
 
   public createCommands(): IServerCommands {
     return createServerCommands();
+  }
+
+  public createNativeAttachments(): VIMPNativeAttachments {
+    return new VIMPNativeAttachments();
   }
 }

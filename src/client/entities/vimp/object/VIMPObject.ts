@@ -4,6 +4,7 @@ import { BaseObjectType } from "@shared/entities";
 import { type IVector3D, Vector3D } from "@shared/common/utils";
 import { type IBaseObject } from "../../common/baseObject/IBaseObject";
 import { type IObject } from "../../common/object/IObject";
+import { waitForEntityHandle } from "../../../internal/waitUntil";
 import { reportUnsupportedOnce } from "../../../internal/reportUnsupported";
 import { VIMPEntityDimensionState, vimpLocalDimension } from "../dimension/VIMPLocalDimension";
 
@@ -238,6 +239,10 @@ export class VIMPObject implements IObject {
 
   public isAttachedTo(entity: number): boolean {
     return this._vimpObject.isAttachedTo(entity);
+  }
+
+  public whenReady(timeoutMs?: number): Promise<boolean> {
+    return waitForEntityHandle(this, timeoutMs);
   }
 
   public attachToEntity(

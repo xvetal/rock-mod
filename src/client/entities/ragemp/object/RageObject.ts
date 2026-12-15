@@ -1,6 +1,7 @@
 import { type IRageEntityOptions, RageEntity } from "../entity/RageEntity";
 import { type IObject } from "@RockMod/client/entities";
 import { Vector3D } from "../../../../shared/common/utils/math/Vectors";
+import { waitForEntityHandle } from "../../../internal/waitUntil";
 
 export interface IRageObjectOptions extends IRageEntityOptions<ObjectMp> {}
 
@@ -69,6 +70,10 @@ export class RageObject extends RageEntity<ObjectMp> implements IObject {
 
   public isAttachedTo(entity: number): boolean {
     return this.mpEntity.isAttachedTo(entity);
+  }
+
+  public whenReady(timeoutMs?: number): Promise<boolean> {
+    return waitForEntityHandle(this, timeoutMs);
   }
 
   private _isStreamed(): boolean {

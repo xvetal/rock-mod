@@ -204,6 +204,6 @@ export class RockMod {
     this._capabilities = managersFactory.createCapabilities();
     this._lifecycle = managersFactory.createLifecycle();
     this._commands = managersFactory.createCommands();
-    this._sync = new SyncManager(multiplayer);
+    this._sync = new SyncManager(multiplayer, managersFactory.createNativeAttachments?.() ?? null);
   }
 }

@@ -3,7 +3,7 @@ export type SyncFeature = "attachments";
 
 export type SyncPlatform = "RageMP" | "VIMP" | "RockSandbox" | "AltV" | "Mock";
 
-export type SyncEntityKind = "player" | "ped";
+export type SyncEntityKind = "player" | "ped" | "vehicle";
 
 /** `native`: the platform syncs it; `fallback`: rock-mod net data plus its client applier; `none`: not shown. */
 export type SyncMode = "native" | "fallback" | "none";
@@ -25,7 +25,13 @@ export type SyncSupportTable = {
 
 const NO_PED_ATTACHMENTS: ISyncSupportEntry = {
   mode: "none",
-  reason: "attachments are delivered for players only",
+  reason: "attachments are delivered for players and vehicles only",
+  verified: "code",
+};
+
+const RAGE_FALLBACK: ISyncSupportEntry = {
+  mode: "fallback",
+  reason: "shared variable and the rock-mod client applier; RAGE has no server attach",
   verified: "code",
 };
 
@@ -34,18 +40,22 @@ export const SYNC_SUPPORT: SyncSupportTable = {
     VIMP: {
       player: {
         mode: "fallback",
-        reason: "stream meta and the rock-mod client applier; server attachTo is not wrapped yet",
+        reason: "stream meta and the rock-mod client applier; held objects stay client-side for now",
         verified: "game",
       },
       ped: NO_PED_ATTACHMENTS,
-    },
-    RageMP: {
-      player: {
-        mode: "fallback",
-        reason: "shared variable and the rock-mod client applier; RAGE has no server attach",
+      vehicle: {
+        mode: "native",
+        reason:
+          "server objects on attachTo, destroyed when they drop off; stream meta and the client applier " +
+          "without vimp.supportsEntityAttach, for several bone names or when the server refuses",
         verified: "code",
       },
+    },
+    RageMP: {
+      player: RAGE_FALLBACK,
       ped: NO_PED_ATTACHMENTS,
+      vehicle: RAGE_FALLBACK,
     },
     RockSandbox: {
       player: {
@@ -54,21 +64,24 @@ export const SYNC_SUPPORT: SyncSupportTable = {
         verified: "code",
       },
       ped: NO_PED_ATTACHMENTS,
+      vehicle: { mode: "none", reason: "the platform has no attached objects", verified: "code" },
     },
     AltV: {
       player: { mode: "none", reason: "the alt:V client is not implemented", verified: "no" },
       ped: NO_PED_ATTACHMENTS,
+      vehicle: { mode: "none", reason: "the alt:V client is not implemented", verified: "no" },
     },
     Mock: {
       player: { mode: "fallback", reason: "net data only, there is no client", verified: "code" },
       ped: NO_PED_ATTACHMENTS,
+      vehicle: { mode: "fallback", reason: "net data only, there is no client", verified: "code" },
     },
   },
 };
 
 const SYNC_FEATURES = Object.keys(SYNC_SUPPORT) as SyncFeature[];
 
-const SYNC_ENTITY_KINDS: readonly SyncEntityKind[] = ["player", "ped"];
+const SYNC_ENTITY_KINDS: readonly SyncEntityKind[] = ["player", "ped", "vehicle"];
 
 export function getSyncSupport(feature: SyncFeature, platform: SyncPlatform, kind: SyncEntityKind): ISyncSupportEntry {
   return SYNC_SUPPORT[feature][platform][kind];
