@@ -161,3 +161,49 @@ test("an explicit server update cancels the override even when the value repeats
   assert.equal(blip.position.x, 1);
   assert.equal(blip.color, 2);
 });
+
+test("remote GPS routes survive stream-in and sprite changes until disabled", (t) => {
+  const { raw, blip, calls, handlers } = setup(t, true);
+  raw.handle = 0;
+  blip.setRoute(true, 0);
+  assert.deepEqual(calls, []);
+  raw.handle = 20;
+  handlers.blipStreamIn(raw);
+  const route = [
+    ["setBlipRoute", 20, true],
+    ["setBlipRouteColour", 20, 0],
+  ];
+  assert.deepEqual(calls, route);
+  calls.length = 0;
+  blip.setSprite(40);
+  assert.deepEqual(
+    calls.filter(([name]) => name.startsWith("setBlipRoute")),
+    route,
+  );
+  calls.length = 0;
+  blip.setRoute(false, 4);
+  raw.handle = 30;
+  handlers.blipStreamIn(raw);
+  assert.deepEqual(
+    calls.filter(([name]) => name.startsWith("setBlipRoute")),
+    [["setBlipRoute", 20, false]],
+  );
+});
+
+test("local GPS follows a replacement handle and a sprite reset", (t) => {
+  const { raw, blip, calls } = setup(t, false);
+  raw.setPosition = () => {
+    raw.handle = 11;
+    return true;
+  };
+  raw.setSprite = () => true;
+  blip.setRoute(true, 6);
+  calls.length = 0;
+  blip.setPosition({ x: 2, y: 3, z: 1 });
+  blip.setSprite(4);
+  const route = [
+    ["setBlipRoute", 11, true],
+    ["setBlipRouteColour", 11, 6],
+  ];
+  assert.deepEqual(calls, [...route, ...route]);
+});
