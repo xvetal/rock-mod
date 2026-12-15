@@ -14,6 +14,7 @@ import { type IManagersFactory } from "./factories/common/IManagersFactory";
 import { type IGameManagers } from "@RockMod/client/game";
 import { type IConsoleManager } from "@RockMod/client/console";
 import { type IClientCapabilities } from "./capabilities/ICapabilities";
+import { type IUiPageBridge, UiPageBridge } from "./game/common/browser/UiPageBridge";
 
 type MultiplayerType = "RageMP" | "AltV" | "Mock" | "VIMP" | "RockSandbox";
 
@@ -93,6 +94,8 @@ export class RockMod {
 
   private readonly _capabilities: IClientCapabilities;
 
+  private _uiPage?: IUiPageBridge;
+
   public get net(): INetManager {
     return this._net;
   }
@@ -139,6 +142,12 @@ export class RockMod {
 
   public get console(): IConsoleManager {
     return this._console;
+  }
+
+  /** Bridge with the main CEF page (`game.browser`); the page side is `rock-mod/ui`. */
+  public get uiPage(): IUiPageBridge {
+    this._uiPage ??= new UiPageBridge(this._game.browser, this._net.events);
+    return this._uiPage;
   }
 
   /** What the platform supports; check it instead of the platform name. */
