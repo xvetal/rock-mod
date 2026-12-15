@@ -1,6 +1,6 @@
 import { type IEntity, type IEntityOptions } from "../entity/IEntity";
 import { type IRGB, type IVector3D } from "@shared/common/utils";
-import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../../shared/common/vehicle-lights";
+import { type VehicleIndicatorMode } from "../../../../shared/common/vehicle-lights";
 
 export interface IVehicleExplodeOptions {
   /** Explosion sound plays; default `true`. */
@@ -20,7 +20,6 @@ export interface IVehicle extends IEntity {
   /** Indicator mode set by the server; applied to the game on stream-in. */
   get indicatorMode(): VehicleIndicatorMode;
   get indicatorPhaseOn(): boolean;
-  get headlightMode(): VehicleHeadlightMode;
   get bodyHealth(): number;
   get engineHealth(): number;
   get numberPlate(): string;

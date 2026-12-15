@@ -1,5 +1,5 @@
 import { toEntityAlpha } from "../../../../shared/internal/entityPresentationMeta";
-import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../../shared/common/vehicle-lights";
+import { type VehicleIndicatorMode } from "../../../../shared/common/vehicle-lights";
 import { type IRageEntityOptions, RageEntity } from "../entity/RageEntity";
 import { type IVehicle, type IVehicleHitch } from "../../common/vehicle/IVehicle";
 import { type VehicleHitchKind } from "../../../../shared/internal/vehicleTrailerMeta";
@@ -33,15 +33,6 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
   public setIndicatorMode(mode: VehicleIndicatorMode): void {
     if (!VEHICLE_INDICATOR_MODES.includes(mode)) throw new TypeError(`Unknown vehicle indicator mode: ${String(mode)}`);
     this.mpEntity.setVariable(VEHICLE_STATE_META.indicatorMode, mode === "off" ? null : mode);
-  }
-
-  public get headlightMode(): VehicleHeadlightMode {
-    throw new Error("Vehicle.headlightMode is only available on RockSandbox");
-  }
-
-  public setHeadlightMode(mode: VehicleHeadlightMode): void {
-    void mode;
-    throw new Error("Vehicle.setHeadlightMode is only available on RockSandbox");
   }
 
   private static readonly _minColorId = 0;

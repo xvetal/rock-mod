@@ -1,7 +1,7 @@
 import { toEntityAlpha } from "../../../../shared/internal/entityPresentationMeta";
 import { type VehicleHitchKind } from "../../../../shared/internal/vehicleTrailerMeta";
 import { vimpFeature } from "../vimpFeature";
-import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../../shared/common/vehicle-lights";
+import { type VehicleIndicatorMode } from "../../../../shared/common/vehicle-lights";
 import { VIMPEntity } from "../entity/VIMPEntity";
 import { type IVehicle, type IVehicleHitch } from "../../common/vehicle/IVehicle";
 import { type IRGBA, RGBA } from "../../../../shared/common/utils";
@@ -87,15 +87,6 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
     if (!VEHICLE_INDICATOR_MODES.includes(mode)) throw new TypeError(`Unknown vehicle indicator mode: ${String(mode)}`);
     if (this._legacy) this._legacy.setIndicatorMode(mode);
     else this._vimpVehicle.indicatorLights = VEHICLE_INDICATOR_LIGHTS[mode];
-  }
-
-  public get headlightMode(): VehicleHeadlightMode {
-    throw new Error("Vehicle.headlightMode is only available on RockSandbox");
-  }
-
-  public setHeadlightMode(mode: VehicleHeadlightMode): void {
-    void mode;
-    throw new Error("Vehicle.setHeadlightMode is only available on RockSandbox");
   }
 
   private readonly _vimpVehicle: VimpVehicle;

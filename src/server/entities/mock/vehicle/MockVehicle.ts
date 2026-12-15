@@ -1,4 +1,4 @@
-import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../../shared/common/vehicle-lights";
+import { type VehicleIndicatorMode } from "../../../../shared/common/vehicle-lights";
 import { type IVehicle, type IVehicleHitch } from "../../common/vehicle/IVehicle";
 import { MockEntity, type IMockEntityOptions } from "../entity/MockEntity";
 import { type IRGBA, RGBA } from "../../../../shared/common/utils";
@@ -22,15 +22,6 @@ export class MockVehicle extends MockEntity implements IVehicle {
 
   public setIndicatorMode(mode: VehicleIndicatorMode): void {
     this._indicatorMode = mode;
-  }
-
-  public get headlightMode(): VehicleHeadlightMode {
-    throw new Error("Vehicle.headlightMode is only available on RockSandbox");
-  }
-
-  public setHeadlightMode(mode: VehicleHeadlightMode): void {
-    void mode;
-    throw new Error("Vehicle.setHeadlightMode is only available on RockSandbox");
   }
 
   private _bodyHealth: number;

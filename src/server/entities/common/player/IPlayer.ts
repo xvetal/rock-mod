@@ -86,10 +86,6 @@ export interface IPlayer extends IEntity {
    * (RockSandbox), so read what must agree, such as a state to save, through one snapshot.
    */
   snapshot(): IPlayerSnapshot;
-  /** Native authoritative inventory operations. Unsupported backends throw. */
-  equipWeapon(weapon: string, ammo: number, damage?: IWeaponDamageProfile): bigint;
-  addWeaponAmmo(weapon: string, ammo: number, revision: bigint): void;
-  getWeaponState(weapon: string): IWeaponState;
   get name(): string;
   get socialClub(): string;
   /** Rockstar account id; an empty string means the platform does not report it. Reported by the client, not verified. */
@@ -106,11 +102,6 @@ export interface IPlayer extends IEntity {
   get invincible(): boolean;
   /** Health regeneration multiplier (`0` turns it off), or `null` where the server does not control it. */
   get healthRecharge(): number | null;
-  get passiveMode(): boolean;
-  setPassiveMode(enabled: boolean): void;
-  /** Published host locomotion lock; unsupported platforms throw. */
-  get clientTransformEnabled(): boolean;
-  setClientTransformEnabled(enabled: boolean): void;
   /** Throws where `capabilities.players.collision` is `false`. */
   get collisionEnabled(): boolean;
   /** Applied by the player's client on VIMP and RAGE; resets on reconnect. Other players still collide with the ped. */

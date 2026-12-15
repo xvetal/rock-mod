@@ -1,4 +1,4 @@
-import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../../shared/common/vehicle-lights";
+import { type VehicleIndicatorMode } from "../../../../shared/common/vehicle-lights";
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { type Vehicle as VimpVehicle } from "@vimp-mp/types/client";
 import { BaseObjectType } from "@shared/entities";
@@ -39,10 +39,6 @@ export class VIMPVehicle implements IVehicle {
 
   public get indicatorPhaseOn(): boolean {
     throw new Error("Vehicle.indicatorPhaseOn is only available on RockSandbox");
-  }
-
-  public get headlightMode(): VehicleHeadlightMode {
-    throw new Error("Vehicle.headlightMode is only available on RockSandbox");
   }
 
   private _destroyed = false;

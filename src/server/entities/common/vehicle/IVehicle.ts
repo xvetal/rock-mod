@@ -1,7 +1,7 @@
 import { type IEntity, type IEntityOptions } from "../entity/IEntity";
 import { type IRGBA } from "../../../../shared/common/utils";
 import { type IPlayer } from "../player";
-import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../../shared/common/vehicle-lights";
+import { type VehicleIndicatorMode } from "../../../../shared/common/vehicle-lights";
 import { type VehicleHitchKind } from "../../../../shared/internal/vehicleTrailerMeta";
 
 export enum VehicleSeat {
@@ -40,9 +40,6 @@ export interface IVehicle extends IEntity {
   get indicatorMode(): VehicleIndicatorMode;
   get indicatorPhaseOn(): boolean;
   setIndicatorMode(mode: VehicleIndicatorMode): void;
-  /** Native headlight modes; unsupported on the legacy backends. */
-  get headlightMode(): VehicleHeadlightMode;
-  setHeadlightMode(mode: VehicleHeadlightMode): void;
   get bodyHealth(): number;
   get engineHealth(): number;
   /** Petrol tank health, below zero it burns; undefined when the platform does not report it. */

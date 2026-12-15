@@ -1,6 +1,4 @@
 import {
-  type IWeaponDamageProfile,
-  type IWeaponState,
   type ICustomization,
   type IPlayer,
   type IPlayerSnapshot,
@@ -49,14 +47,6 @@ export class AltVPlayer extends AltVEntity<Player> implements IPlayer {
 
   public get autoRespawn(): boolean {
     throw new Error("Not implemented: AltVPlayer.autoRespawn");
-  }
-
-  public get clientTransformEnabled(): boolean {
-    throw new Error("Not implemented: AltVPlayer.clientTransformEnabled");
-  }
-
-  public setClientTransformEnabled(_enabled: boolean): void {
-    throw new Error("Not implemented: AltVPlayer.setClientTransformEnabled");
   }
 
   public get collisionEnabled(): boolean {
@@ -203,26 +193,6 @@ export class AltVPlayer extends AltVEntity<Player> implements IPlayer {
 
   public setWeaponAmmo(weapon: string, ammo: number): void {
     return this.mpEntity.setWeaponAmmo(weapon, ammo);
-  }
-
-  public get passiveMode(): boolean {
-    throw new Error("[AltV:server] AltVPlayer.passiveMode: unsupported operation");
-  }
-
-  public setPassiveMode(_enabled: boolean): void {
-    throw new Error("[AltV:server] AltVPlayer.setPassiveMode: unsupported operation");
-  }
-
-  public equipWeapon(_weapon: string, _ammo: number, _damage?: IWeaponDamageProfile): bigint {
-    throw new Error("[AltV:server] AltVPlayer.equipWeapon: unsupported operation");
-  }
-
-  public addWeaponAmmo(_weapon: string, _ammo: number, _revision: bigint): void {
-    throw new Error("[AltV:server] AltVPlayer.addWeaponAmmo: unsupported operation");
-  }
-
-  public getWeaponState(_weapon: string): IWeaponState {
-    throw new Error("[AltV:server] AltVPlayer.getWeaponState: unsupported operation");
   }
 
   public giveWeapon(weapon: string, ammo: number): void {
