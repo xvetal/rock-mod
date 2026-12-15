@@ -15,7 +15,12 @@ export interface IUiPageRpcRequest {
 }
 
 export type UiPageEventHandler = (target: UiPageTarget, eventName: string, args: unknown[]) => void;
-export type UiPageRpcCallHandler = (target: UiPageTarget, requestId: string, method: string, params: unknown) => void;
+export type UiPageRpcCallHandler = (
+  target: UiPageTarget,
+  requestId: string,
+  method: string,
+  ...params: unknown[]
+) => void;
 export type UiPageRpcResponseHandler = (requestId: string, response: unknown) => void;
 
 /** Game client side of the bridge with the main CEF page (the page side is `rock-mod/ui`). */
@@ -28,7 +33,7 @@ export interface IUiPageBridge {
   settleRpc(requestId: string, result: unknown, error: unknown): void;
   /** Events the page emits, RPC traffic excluded. Returns an unsubscribe function. */
   onEvent(handler: UiPageEventHandler): () => void;
-  /** RPC calls of the page; `params` are as the page sent them. Returns an unsubscribe function. */
+  /** Receives each page RPC argument in order after the method name. Returns an unsubscribe function. */
   onRpcCall(handler: UiPageRpcCallHandler): () => void;
   /** Page answers to `requestRpc`. Returns an unsubscribe function. */
   onRpcResponse(handler: UiPageRpcResponseHandler): () => void;
@@ -123,7 +128,9 @@ export class UiPageBridge implements IUiPageBridge {
       }
       if (eventName === UI_PAGE_CHANNEL.ClientRpcCall || eventName === UI_PAGE_CHANNEL.ServerRpcCall) {
         const rpcTarget: UiPageTarget = eventName === UI_PAGE_CHANNEL.ServerRpcCall ? "server" : "client";
-        for (const handler of [...this._rpcCallHandlers]) handler(rpcTarget, String(args[0]), String(args[1]), args[2]);
+        const [requestId, method, ...params] = args;
+        for (const handler of [...this._rpcCallHandlers])
+          handler(rpcTarget, String(requestId), String(method), ...params);
         return;
       }
     }

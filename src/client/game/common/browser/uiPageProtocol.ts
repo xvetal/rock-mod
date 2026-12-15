@@ -8,9 +8,9 @@ export const UI_PAGE_CHANNEL = {
   ClientEvent: "api:client:event:emit",
   /** Page → client: `{ eventName, args }` JSON envelope of an event for the server. */
   ServerEvent: "api:server:event:emit",
-  /** Page RPC to the client: envelope event `(requestId, method, params)`. */
+  /** Page RPC to the client: envelope event `(requestId, method, ...params)`. */
   ClientRpcCall: "api:client:rpc:call",
-  /** Page RPC to the server: envelope event `(requestId, method, params)`. */
+  /** Page RPC to the server: envelope event `(requestId, method, ...params)`. */
   ServerRpcCall: "api:server:rpc:call",
   /** Game RPC to the page: client event `({ from, requestId, method, params })`. */
   RpcRequest: "rpc:request",
