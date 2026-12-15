@@ -24,24 +24,28 @@ function usePlatform(t, name, platform) {
   });
 }
 
+function useRageGraphics(t, game) {
+  // The graphics manager also registers a periodic world effects update.
+  t.mock.method(globalThis, "setInterval", () => {});
+  usePlatform(t, "mp", { game, events: { add() {}, callRemote() {} } });
+  return new RageGraphicsManager();
+}
+
 test("RAGE box outlines stop and resume with the overlay pass", (t) => {
   const drawLine = t.mock.fn();
-  usePlatform(t, "mp", {
-    game: {
-      graphics: {
-        createEntityOverlayBatch: () => ({ destroy() {} }),
-        setEntityOverlayPassEnabled() {},
-        drawLine,
-      },
-      entity: {
-        isVisible: () => true,
-        getAlpha: () => 255,
-        getOffsetFromInWorldCoords: (_, x, y, z) => ({ x, y, z }),
-      },
-      misc: { getModelDimensions: () => ({ minimum: { x: -1, y: -1, z: -1 }, maximum: { x: 1, y: 1, z: 1 } }) },
+  const graphics = useRageGraphics(t, {
+    graphics: {
+      createEntityOverlayBatch: () => ({ destroy() {} }),
+      setEntityOverlayPassEnabled() {},
+      drawLine,
     },
+    entity: {
+      isVisible: () => true,
+      getAlpha: () => 255,
+      getOffsetFromInWorldCoords: (_, x, y, z) => ({ x, y, z }),
+    },
+    misc: { getModelDimensions: () => ({ minimum: { x: -1, y: -1, z: -1 }, maximum: { x: 1, y: 1, z: 1 } }) },
   });
-  const graphics = new RageGraphicsManager();
   const box = graphics.createEntityOverlayBatch({ ...style, shape: "box" });
   const entity = { mpEntity: { handle: 17, model: 123 } };
   graphics.setEntityOverlayPassEnabled(true);
@@ -58,17 +62,15 @@ test("RAGE box outlines stop and resume with the overlay pass", (t) => {
 
 test("a destroyed RAGE batch ignores late style changes and repeated disposal", (t) => {
   const calls = [];
-  usePlatform(t, "mp", {
-    game: {
-      graphics: {
-        createEntityOverlayBatch: () => ({
-          destroy: () => calls.push("destroy"),
-          update: () => calls.push("update"),
-        }),
-      },
+  const graphics = useRageGraphics(t, {
+    graphics: {
+      createEntityOverlayBatch: () => ({
+        destroy: () => calls.push("destroy"),
+        update: () => calls.push("update"),
+      }),
     },
   });
-  const batch = new RageGraphicsManager().createEntityOverlayBatch(style);
+  const batch = graphics.createEntityOverlayBatch(style);
   batch.destroy();
   batch.setStyle({ ...style, width: 4 });
   batch.destroy();

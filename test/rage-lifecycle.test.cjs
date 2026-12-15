@@ -37,6 +37,8 @@ function setup(t) {
     },
   };
   t.mock.getter(RockMod, "instance", () => ({ net }));
+  // Keep the periodic health check from running after the test restores the game globals.
+  t.mock.method(globalThis, "setInterval", () => {});
   const players = new RagePlayersManager(net);
   return { handlers, emitted, players };
 }
