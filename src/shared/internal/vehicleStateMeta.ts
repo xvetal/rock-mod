@@ -14,6 +14,8 @@ export const VEHICLE_STATE_META = {
   dirtLevel: "rockMod:dirtLevel",
   // Model extras set on the server: extra id → shown; streamed clients apply them.
   extras: "rockMod:extras",
+  // Door targets where the platform has no server door control: door index → open.
+  doors: "rockMod:doors",
 } as const;
 
 /** TODO(remove): tuning in stream-synced meta for VIMP servers and clients without vehicle tuning. */
@@ -37,6 +39,27 @@ export function readVehicleExtras(value: unknown): VehicleExtrasState {
 
 export function withVehicleExtra(value: unknown, extraId: number, enabled: boolean): VehicleExtrasState {
   return { ...readVehicleExtras(value), [String(Math.trunc(extraId))]: enabled };
+}
+
+/** GTA door indices: 0-3 seats, 4 hood, 5 trunk, 6-7 extra rear doors. */
+export const VEHICLE_DOOR_COUNT = 8;
+
+export type VehicleDoorTargets = Readonly<Record<string, boolean>>;
+
+export function isVehicleDoorIndex(door: number): boolean {
+  return Number.isInteger(door) && door >= 0 && door < VEHICLE_DOOR_COUNT;
+}
+
+export function readVehicleDoors(value: unknown): VehicleDoorTargets {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? (value as VehicleDoorTargets) : {};
+}
+
+/** `null` removes the door: the game decides it again. */
+export function withVehicleDoor(value: unknown, door: number, open: boolean | null): VehicleDoorTargets {
+  const doors: Record<string, boolean> = { ...readVehicleDoors(value) };
+  if (open === null) delete doors[String(door)];
+  else doors[String(door)] = open;
+  return doors;
 }
 
 export const VEHICLE_INDICATOR_MODES = ["off", "left", "right", "hazard"] as const;

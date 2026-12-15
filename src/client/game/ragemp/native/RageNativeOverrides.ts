@@ -112,6 +112,22 @@ export const RAGE_NATIVE_OVERRIDES: Readonly<Record<string, Override>> = {
     const node = found ? readRoadNode(found[1].call(found[0], args[0], args[1], args[2], args[3])) : null;
     return node ? [true, node[1]] : [false, [0, 0, 0]];
   },
+  // GET_MODEL_DIMENSIONS: two output pointers; answers `[min, max]` like VIMP.
+  "0x03e8d3d5f549087a": (args) => {
+    const found = wrapper("misc", "getModelDimensions") ?? wrapper("gameplay", "getModelDimensions");
+    const raw = found ? (found[1].call(found[0], args[0]) as { minimum?: unknown; maximum?: unknown } | null) : null;
+    const min = toVector(raw?.minimum);
+    const max = toVector(raw?.maximum);
+    return min && max
+      ? [
+          [min.x, min.y, min.z],
+          [max.x, max.y, max.z],
+        ]
+      : [
+          [0, 0, 0],
+          [0, 0, 0],
+        ];
+  },
   // GET_STREET_NAME_AT_COORD: two output pointers.
   "0x2eb41072b4c1e4c0": (args) => {
     const found = wrapper("pathfind", "getStreetNameAtCoord");

@@ -92,6 +92,15 @@ export interface IVehicle extends IEntity {
   /** Model extra as last set on the server (false if never set); every client that streams the vehicle shows it. */
   isExtraEnabled(extraId: number): boolean;
   setExtraEnabled(extraId: number, enabled: boolean): void;
+  /**
+   * Door target (0-3 seats, 4 hood, 5 trunk, 6-7 rear) every streaming client shows, also after stream-in; `null` gives
+   * the door back to the game. False when the platform refused it or the index is bad; a valid target is kept.
+   * A door detached by damage is not a refusal: the target waits and shows after repair.
+   * @param instant Skip the swing; on the fallback path stream-in is instant and a change swings.
+   */
+  setDoorOpen(door: number, open: boolean | null, instant?: boolean): boolean;
+  /** Target last set by `setDoorOpen` (true open, false closed), null when the game decides the door. */
+  getDoorState(door: number): boolean | null;
   explode(): void;
   /** False when the platform refused the repair. */
   repair(): boolean;

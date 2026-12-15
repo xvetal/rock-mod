@@ -1,4 +1,9 @@
-import { VEHICLE_NEON_SIDES, VEHICLE_STATE_META, readVehicleExtras } from "@shared/internal/vehicleStateMeta";
+import {
+  VEHICLE_NEON_SIDES,
+  VEHICLE_STATE_META,
+  readVehicleDoors,
+  readVehicleExtras,
+} from "@shared/internal/vehicleStateMeta";
 import { type RageVehicle } from "./RageVehicle";
 
 const XENON_MOD = 22;
@@ -12,6 +17,7 @@ const APPLIED_KEYS: readonly string[] = [
   VEHICLE_STATE_META.engineHealth,
   VEHICLE_STATE_META.dirtLevel,
   VEHICLE_STATE_META.extras,
+  VEHICLE_STATE_META.doors,
 ];
 
 function isVehicle(entity: EntityMp): boolean {
@@ -86,6 +92,15 @@ export class RageVehicleStateSync {
         case VEHICLE_STATE_META.extras: {
           const extras = readVehicleExtras(value);
           for (const id of Object.keys(extras)) vehicle.setExtraEnabled(Number(id), extras[id] === true);
+          return;
+        }
+        case VEHICLE_STATE_META.doors: {
+          // A door dropped from the targets stays as it is: the game decides it again.
+          const doors = readVehicleDoors(value);
+          for (const id of Object.keys(doors)) {
+            if (doors[id] === true) vehicle.setDoorOpen(Number(id), false, streamIn);
+            else vehicle.setDoorShut(Number(id), streamIn);
+          }
           return;
         }
         case VEHICLE_STATE_META.dirtLevel: {

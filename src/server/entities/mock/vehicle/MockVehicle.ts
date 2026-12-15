@@ -76,6 +76,8 @@ export class MockVehicle extends MockEntity implements IVehicle {
 
   private readonly _appearance = new Map<string, unknown>();
 
+  private readonly _doorTargets = new Map<number, boolean>();
+
   public get bodyHealth(): number {
     return this._bodyHealth;
   }
@@ -324,6 +326,17 @@ export class MockVehicle extends MockEntity implements IVehicle {
 
   public setExtraEnabled(extraId: number, enabled: boolean): void {
     this._appearance.set(`extra:${extraId}`, enabled ? 1 : 0);
+  }
+
+  public setDoorOpen(door: number, open: boolean | null, _instant?: boolean): boolean {
+    if (!Number.isInteger(door) || door < 0 || door > 7) return false;
+    if (open === null) this._doorTargets.delete(door);
+    else this._doorTargets.set(door, open);
+    return true;
+  }
+
+  public getDoorState(door: number): boolean | null {
+    return this._doorTargets.get(door) ?? null;
   }
 
   public explode(): void {

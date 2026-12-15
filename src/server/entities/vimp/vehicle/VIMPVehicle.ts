@@ -13,7 +13,10 @@ import {
   VEHICLE_STATE_META,
   VIMP_LEGACY_TUNING_META,
   indicatorModeFromLights,
+  isVehicleDoorIndex,
+  readVehicleDoors,
   readVehicleExtras,
+  withVehicleDoor,
   withVehicleExtra,
 } from "../../../../shared/internal/vehicleStateMeta";
 import { VIMPVehicleLegacyTuning } from "./VIMPVehicleLegacyTuning";
@@ -40,6 +43,11 @@ function warnNoExplosion(): void {
   console.warn(
     "[rock-mod] VIMP: no vimp.supportsWorldEffects on this server; vehicle.explode only wrecks the vehicle without a blast",
   );
+}
+
+/** Server door control; without it door targets go through stream meta and the client applier. */
+function vimpSupportsVehicleParts(): boolean {
+  return vimp.supportsVehicleParts === true;
 }
 
 const VIMP_BODY_HEALTH_MIN = 0;
@@ -93,6 +101,9 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
 
   // TODO(remove): meta path for servers without vehicle tuning (protocol below 50).
   private readonly _legacy: VIMPVehicleLegacyTuning | null;
+
+  // The platform forgets a target once damage detaches the door; kept here and set again on repair.
+  private readonly _doorTargets = new Map<number, boolean>();
 
   public override get id(): number {
     return this._vimpVehicle.id;
@@ -367,6 +378,31 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
     );
   }
 
+  public setDoorOpen(door: number, open: boolean | null, instant = false): boolean {
+    if (!isVehicleDoorIndex(door)) {
+      console.warn(`[rock-mod] VIMPVehicle.setDoorOpen: bad door index ${door} for vehicle ${this.id}`);
+      return false;
+    }
+    if (!vimpSupportsVehicleParts()) {
+      this.setNetData(VEHICLE_STATE_META.doors, withVehicleDoor(this.getNetData(VEHICLE_STATE_META.doors), door, open));
+      return true;
+    }
+    if (open === null) this._doorTargets.delete(door);
+    else this._doorTargets.set(door, open);
+    // A detached door has nothing to show; repair applies the kept target.
+    if (this._vimpVehicle.getDoorState(door) === "broken") return true;
+    // False comes with the reason in the VIMP server log.
+    return this._vimpVehicle.setDoorOpen(door, open, instant) !== false;
+  }
+
+  public getDoorState(door: number): boolean | null {
+    if (!vimpSupportsVehicleParts()) {
+      const open = readVehicleDoors(this.getNetData(VEHICLE_STATE_META.doors))[String(door)];
+      return typeof open === "boolean" ? open : null;
+    }
+    return this._doorTargets.get(door) ?? null;
+  }
+
   public setNeonColor(r: number, g: number, b: number): void {
     if (this._legacy) this._legacy.setNeonColor(r, g, b);
     else this._vimpVehicle.neonColor = { r, g, b };
@@ -416,7 +452,9 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
 
   public repair(): boolean {
     // Also fixes dents, glass and tyres on every client.
-    return this._vimpVehicle.repair() !== false;
+    if (this._vimpVehicle.repair() === false) return false;
+    for (const [door, open] of this._doorTargets) this._vimpVehicle.setDoorOpen(door, open, true);
+    return true;
   }
 
   // Without a custom colour the contract reports black, as before.

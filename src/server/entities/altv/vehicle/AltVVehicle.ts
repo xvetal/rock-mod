@@ -248,6 +248,14 @@ export class AltVVehicle extends AltVEntity<Vehicle> implements IVehicle {
     this.mpEntity.setExtra(extraId, enabled);
   }
 
+  public setDoorOpen(_door: number, _open: boolean | null, _instant?: boolean): boolean {
+    throw new Error("Vehicle.setDoorOpen is not implemented on alt:V");
+  }
+
+  public getDoorState(_door: number): boolean | null {
+    throw new Error("Vehicle.getDoorState is not implemented on alt:V");
+  }
+
   public explode(): void {
     this.mpEntity.engineHealth = 0;
     this.mpEntity.bodyHealth = 0;

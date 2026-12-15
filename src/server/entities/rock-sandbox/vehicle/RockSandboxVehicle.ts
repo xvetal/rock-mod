@@ -272,6 +272,14 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
     return rockSandboxNotImplemented("server", "RockSandboxVehicle.setExtraEnabled");
   }
 
+  public setDoorOpen(_door: number, _open: boolean | null, _instant?: boolean): boolean {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.setDoorOpen");
+  }
+
+  public getDoorState(_door: number): boolean | null {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.getDoorState");
+  }
+
   public explode(): void {
     return rockSandboxNotImplemented("server", "RockSandboxVehicle.explode");
   }

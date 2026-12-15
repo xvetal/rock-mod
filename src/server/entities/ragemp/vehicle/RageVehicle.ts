@@ -8,7 +8,10 @@ import { MathClamp } from "../../../../shared/common/utils/math/Math";
 import {
   VEHICLE_INDICATOR_MODES,
   VEHICLE_STATE_META,
+  isVehicleDoorIndex,
+  readVehicleDoors,
   readVehicleExtras,
+  withVehicleDoor,
   withVehicleExtra,
 } from "../../../../shared/internal/vehicleStateMeta";
 
@@ -286,6 +289,21 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
       VEHICLE_STATE_META.extras,
       withVehicleExtra(this.getNetData(VEHICLE_STATE_META.extras), extraId, enabled),
     );
+  }
+
+  // No server door control on RAGE:MP: streamed clients apply the target (stream-in instant, a change swings).
+  public setDoorOpen(door: number, open: boolean | null, _instant?: boolean): boolean {
+    if (!isVehicleDoorIndex(door)) {
+      console.warn(`[rock-mod] RageVehicle.setDoorOpen: bad door index ${door} for vehicle ${this.id}`);
+      return false;
+    }
+    this.setNetData(VEHICLE_STATE_META.doors, withVehicleDoor(this.getNetData(VEHICLE_STATE_META.doors), door, open));
+    return true;
+  }
+
+  public getDoorState(door: number): boolean | null {
+    const open = readVehicleDoors(this.getNetData(VEHICLE_STATE_META.doors))[String(door)];
+    return typeof open === "boolean" ? open : null;
   }
 
   public explode(): void {
