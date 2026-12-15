@@ -527,6 +527,15 @@ export class VIMPVehicle implements IVehicle {
     }
   }
 
+  public isWheelRemoved(tyre: number): boolean {
+    if (!this._streamedHandle()) return false;
+    try {
+      return this._vimpVehicle.isWheelRemoved(tyre) === true;
+    } catch {
+      return false;
+    }
+  }
+
   public placeOnGround(): boolean {
     const handle = this._streamedHandle();
     return handle ? Boolean(vimp.natives.vehicle.setVehicleOnGroundProperly(handle, 5)) : false;

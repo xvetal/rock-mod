@@ -5,6 +5,13 @@ import { type IRGBA, RGBA } from "../../../../shared/common/utils";
 import { type MockPlayer } from "../player/MockPlayer";
 import { MathClamp } from "../../../../shared/common/utils/math/Math";
 import { type VehicleHitchKind } from "../../../../shared/internal/vehicleTrailerMeta";
+import { type IVehiclePartDamage } from "../../../../shared/common/vehicle-part-damage";
+import {
+  emptyVehiclePartDamage,
+  isVehicleTyreIndex,
+  isVehicleWindowIndex,
+  withVehiclePartDamage,
+} from "../../../../shared/internal/vehiclePartDamage";
 
 export interface IMockVehicleOptions extends IMockEntityOptions {
   engine?: boolean;
@@ -69,6 +76,10 @@ export class MockVehicle extends MockEntity implements IVehicle {
   private readonly _appearance = new Map<string, unknown>();
 
   private readonly _doorTargets = new Map<number, boolean>();
+
+  private _partDamage: IVehiclePartDamage = emptyVehiclePartDamage();
+
+  private _frozen = false;
 
   public get bodyHealth(): number {
     return this._bodyHealth;
@@ -331,12 +342,61 @@ export class MockVehicle extends MockEntity implements IVehicle {
     return this._doorTargets.get(door) ?? null;
   }
 
+  public breakDoor(door: number): boolean {
+    if (!Number.isInteger(door) || door < 0 || door > 7) return false;
+    this._partDamage = withVehiclePartDamage(this._partDamage, { kind: "door", index: door });
+    return true;
+  }
+
+  public setTyreState(tyre: number, state: "flat" | "rim"): boolean {
+    if (!isVehicleTyreIndex(tyre) || (state !== "flat" && state !== "rim")) return false;
+    this._partDamage = withVehiclePartDamage(this._partDamage, { kind: "tyre", index: tyre, state });
+    return true;
+  }
+
+  public removeWheel(tyre: number): boolean {
+    if (!isVehicleTyreIndex(tyre)) return false;
+    this._partDamage = withVehiclePartDamage(this._partDamage, { kind: "wheel", index: tyre });
+    return true;
+  }
+
+  public removeWindow(window: number): boolean {
+    if (!isVehicleWindowIndex(window)) return false;
+    this._partDamage = withVehiclePartDamage(this._partDamage, { kind: "window", index: window });
+    return true;
+  }
+
+  public removeBumper(front: boolean): boolean {
+    this._partDamage = withVehiclePartDamage(this._partDamage, { kind: "bumper", front: front === true });
+    return true;
+  }
+
+  public setEnvEffScale(scale: number | null): boolean {
+    if (scale !== null && !Number.isFinite(scale)) return false;
+    this._partDamage = withVehiclePartDamage(this._partDamage, { kind: "envEff", scale });
+    return true;
+  }
+
+  public getPartDamage(): IVehiclePartDamage {
+    return this._partDamage;
+  }
+
+  public get frozen(): boolean {
+    return this._frozen;
+  }
+
+  public setFrozen(frozen: boolean): boolean {
+    this._frozen = frozen === true;
+    return true;
+  }
+
   public explode(): void {
     this.setBodyHealth(0);
     this.setEngineHealth(0);
   }
 
   public repair(): boolean {
+    this._partDamage = emptyVehiclePartDamage();
     this.setBodyHealth(1000);
     this.setEngineHealth(1000);
     this._petrolTankHealth = 1000;

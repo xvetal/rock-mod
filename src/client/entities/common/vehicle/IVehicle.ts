@@ -79,10 +79,18 @@ export interface IVehicle extends IEntity {
   /** Rust and fade of the paint, 0..1. */
   setEnvEffScale(scale: number): void;
   applyDamage(offset: IVector3D, damage: number, radius: number, focusOnModel: boolean): void;
-  /** False where the platform cannot break a wheel off. */
+  /**
+   * False where the platform cannot break a wheel off, or cannot confirm it (RAGE builds without
+   * `isWheelBrokenOff`): the caller then treats the wheel as still on.
+   */
   breakOffWheel(wheelIndex: number, deleteWheel: boolean): boolean;
   /** Removes the front or rear bumper; false where the platform cannot or the bumper is already off. */
   breakOffBumper(front: boolean): boolean;
+  /**
+   * Whether the wheel of a game tyre index (0-5, 45, 47) is off this client's entity: on 4 wheels tyres 0, 1, 4, 5
+   * are the wheels, on 2 wheels 0 and 4. False when not streamed in or where the platform cannot tell.
+   */
+  isWheelRemoved(tyre: number): boolean;
   placeOnGround(): boolean;
   setForwardSpeed(speed: number): void;
   get isAlarmActive(): boolean;

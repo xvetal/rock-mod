@@ -50,8 +50,17 @@ export interface IServerPlayerCapabilities {
   readonly invincible: boolean;
 }
 
+/** Server vehicle state every streaming client holds. Where a flag is `false` the methods return `false`. */
+export interface IServerVehicleCapabilities {
+  /** `IVehicle.breakDoor`, `setTyreState`, `removeWheel`, `removeWindow`, `removeBumper`, `setEnvEffScale`. */
+  readonly partDamage: boolean;
+  /** `IVehicle.setFrozen`. */
+  readonly freeze: boolean;
+}
+
 export interface IServerCapabilities {
   readonly peds: IServerPedCapabilities;
+  readonly vehicles: IServerVehicleCapabilities;
   readonly players: IServerPlayerCapabilities;
   /**
    * `null` while not yet known: a VIMP server without `vimp.players.supports` shows its combat API

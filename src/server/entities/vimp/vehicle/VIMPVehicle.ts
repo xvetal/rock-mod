@@ -19,6 +19,13 @@ import {
   isVehicleDoorIndex,
 } from "../../../../shared/internal/vehicleStateMeta";
 import { VIMPVehicleLegacyTuning } from "./VIMPVehicleLegacyTuning";
+import { type IVehiclePartDamage } from "../../../../shared/common/vehicle-part-damage";
+import {
+  emptyVehiclePartDamage,
+  isVehicleTyreIndex,
+  isVehicleWindowIndex,
+  readVehiclePartDamage,
+} from "../../../../shared/internal/vehiclePartDamage";
 
 export interface IVIMPVehicleOptions {
   vimpVehicle: VimpVehicle;
@@ -52,6 +59,18 @@ function vimpSupportsVehicleParts(): boolean {
   if (!partsWarned) {
     partsWarned = true;
     console.warn("[rock-mod] VIMP: no vimp.supportsVehicleParts on this server; vehicle doors and extras are refused");
+  }
+  return false;
+}
+
+const partDamageWarned = new Set<string>();
+
+/** Server part damage and freeze (protocol 60); without them the methods return false. */
+function vimpSupportsPartFeature(flag: "supportsVehicleDamageParts" | "supportsVehicleFreeze"): boolean {
+  if (vimp[flag] === true) return true;
+  if (!partDamageWarned.has(flag)) {
+    partDamageWarned.add(flag);
+    console.warn(`[rock-mod] VIMP: no vimp.${flag} on this server; vehicle part damage and freeze are refused`);
   }
   return false;
 }
@@ -453,6 +472,63 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
       console.warn(
         `[rock-mod] VIMPVehicle.explode: explosion refused for vehicle ${this.id}; reason in the VIMP server log`,
       );
+  }
+
+  public breakDoor(door: number): boolean {
+    if (!isVehicleDoorIndex(door)) return this._badPart("breakDoor", door);
+    return vimpSupportsPartFeature("supportsVehicleDamageParts") && this._vimpVehicle.breakDoor(door) !== false;
+  }
+
+  public setTyreState(tyre: number, state: "flat" | "rim"): boolean {
+    if (!isVehicleTyreIndex(tyre) || (state !== "flat" && state !== "rim")) return this._badPart("setTyreState", tyre);
+    return (
+      vimpSupportsPartFeature("supportsVehicleDamageParts") && this._vimpVehicle.setTyreState(tyre, state) !== false
+    );
+  }
+
+  public removeWheel(tyre: number): boolean {
+    if (!isVehicleTyreIndex(tyre)) return this._badPart("removeWheel", tyre);
+    return vimpSupportsPartFeature("supportsVehicleDamageParts") && this._vimpVehicle.removeWheel(tyre) !== false;
+  }
+
+  public removeWindow(window: number): boolean {
+    if (!isVehicleWindowIndex(window)) return this._badPart("removeWindow", window);
+    return vimpSupportsPartFeature("supportsVehicleDamageParts") && this._vimpVehicle.removeWindow(window) !== false;
+  }
+
+  public removeBumper(front: boolean): boolean {
+    return (
+      vimpSupportsPartFeature("supportsVehicleDamageParts") && this._vimpVehicle.removeBumper(front === true) !== false
+    );
+  }
+
+  public setEnvEffScale(scale: number | null): boolean {
+    if (scale !== null && !Number.isFinite(scale)) return this._badPart("setEnvEffScale", scale);
+    if (!vimpSupportsPartFeature("supportsVehicleDamageParts")) return false;
+    const value = scale === null ? null : Math.min(1, Math.max(0, scale));
+    this._vimpVehicle.envEffScale = value;
+    const read = this._vimpVehicle.envEffScale;
+    return value === null ? read === null : read !== null && Math.abs(read - value) <= 0.01;
+  }
+
+  public getPartDamage(): IVehiclePartDamage {
+    if (vimp.supportsVehicleDamageParts !== true) return emptyVehiclePartDamage();
+    return readVehiclePartDamage(this._vimpVehicle.partDamage);
+  }
+
+  public get frozen(): boolean {
+    return vimp.supportsVehicleFreeze === true && this._vimpVehicle.frozen === true;
+  }
+
+  public setFrozen(frozen: boolean): boolean {
+    if (!vimpSupportsPartFeature("supportsVehicleFreeze")) return false;
+    this._vimpVehicle.frozen = frozen === true;
+    return this._vimpVehicle.frozen === (frozen === true);
+  }
+
+  private _badPart(method: string, index: number): boolean {
+    console.warn(`[rock-mod] VIMPVehicle.${method}: bad index or value ${String(index)} for vehicle ${this.id}`);
+    return false;
   }
 
   public repair(): boolean {

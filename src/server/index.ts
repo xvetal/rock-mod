@@ -45,7 +45,12 @@ export {
   type IServerCapabilities as IRockModServerCapabilities,
   type IServerCombatCapabilities as IRockModServerCombatCapabilities,
   type IServerPedCapabilities as IRockModServerPedCapabilities,
+  type IServerVehicleCapabilities as IRockModServerVehicleCapabilities,
 } from "./capabilities/ICapabilities";
+export {
+  type IVehiclePartDamage as IRockModVehiclePartDamage,
+  type VehicleTyreState as RockModVehicleTyreState,
+} from "../shared/common/vehicle-part-damage";
 export {
   type IPlayerDamageRequest as IRockModPlayerDamageRequest,
   type PlayerDamageCause as RockModPlayerDamageCause,

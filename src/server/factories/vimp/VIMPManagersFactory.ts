@@ -65,6 +65,15 @@ export class VIMPManagersFactory implements IManagersFactory {
         controller: vimpSupportsDynamicPeds(),
         controllerChange: vimpSupportsDynamicPeds(),
       }),
+      // Part damage and freeze are server vehicle state on runtimes with them.
+      vehicles: Object.freeze({
+        get partDamage(): boolean {
+          return vimp.supportsVehicleDamageParts === true;
+        },
+        get freeze(): boolean {
+          return vimp.supportsVehicleFreeze === true;
+        },
+      }),
       // Freeze and collision are server properties of the player on runtimes with them.
       players: Object.freeze({
         get freeze(): boolean {

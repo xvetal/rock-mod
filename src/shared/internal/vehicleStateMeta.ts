@@ -16,6 +16,9 @@ export const VEHICLE_STATE_META = {
   extras: "rockMod:extras",
   // RAGE only: door targets (door index → open); streamed clients apply them.
   doors: "rockMod:doors",
+  // RAGE only: part damage (`IVehiclePartDamage`) and freeze; streamed clients apply and hold them.
+  partDamage: "rockMod:partDamage",
+  frozen: "rockMod:frozen",
 } as const;
 
 /** TODO(remove): tuning in stream-synced meta for VIMP servers and clients without vehicle tuning. */

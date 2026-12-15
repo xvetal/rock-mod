@@ -3,6 +3,7 @@ import { type IRGBA } from "../../../../shared/common/utils";
 import { type IPlayer } from "../player";
 import { type VehicleIndicatorMode } from "../../../../shared/common/vehicle-lights";
 import { type VehicleHitchKind } from "../../../../shared/internal/vehicleTrailerMeta";
+import { type IVehiclePartDamage } from "../../../../shared/common/vehicle-part-damage";
 
 export enum VehicleSeat {
   NONE = 255,
@@ -116,8 +117,29 @@ export interface IVehicle extends IEntity {
   setDoorOpen(door: number, open: boolean | null, instant?: boolean): boolean;
   /** Target last set by `setDoorOpen` (true open, false closed), null when the game decides the door. */
   getDoorState(door: number): boolean | null;
+  /*
+   * Part damage every streaming client shows, also after stream-in; it only grows and `repair()` clears it.
+   * Tyres and wheels use the game's tyre index (0-5, 45, 47). False for a bad index or where the platform
+   * refused it (`capabilities.vehicles.partDamage`). On VIMP a vehicle with part damage leaves the
+   * collision damage sync: dents from impacts are no longer sent to other players.
+   */
+  /** Detaches and deletes a door (0-7). */
+  breakDoor(door: number): boolean;
+  /** Deflates a tyre or bursts it down to the rim; a rim stays a rim. */
+  setTyreState(tyre: number, state: "flat" | "rim"): boolean;
+  /** Removes the wheel of a tyre index; a wheel the game cannot take off shows a tyre on the rim. */
+  removeWheel(tyre: number): boolean;
+  /** Removes a window (0-7) without shards. */
+  removeWindow(window: number): boolean;
+  removeBumper(front: boolean): boolean;
+  /** Paint wear 0-1; `null` keeps the model's own. */
+  setEnvEffScale(scale: number | null): boolean;
+  getPartDamage(): IVehiclePartDamage;
+  /** Every client holds the vehicle in place (`capabilities.vehicles.freeze`); kept by `repair()`. */
+  get frozen(): boolean;
+  setFrozen(frozen: boolean): boolean;
   explode(): void;
-  /** False when the platform refused the repair. */
+  /** False when the platform refused the repair. Clears part damage, keeps door targets and freeze. */
   repair(): boolean;
   /** Alpha every client sees, 0-255 (255 = opaque). */
   get alpha(): number;

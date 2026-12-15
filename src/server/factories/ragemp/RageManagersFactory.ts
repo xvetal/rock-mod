@@ -57,6 +57,8 @@ export class RageManagersFactory implements IManagersFactory {
   public createCapabilities(): IServerCapabilities {
     return Object.freeze({
       peds: Object.freeze({ dynamic: true, controller: true, controllerChange: false }),
+      // Entity variables streamed clients apply and hold.
+      vehicles: Object.freeze({ partDamage: true, freeze: true }),
       players: Object.freeze({ freeze: true, collision: true, collisionWithPlayers: true, invincible: true }),
       combat: Object.freeze({
         weaponAmmo: true,

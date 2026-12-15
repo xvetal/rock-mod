@@ -8,6 +8,7 @@ import { type AltVPlayer } from "../player/AltVPlayer";
 import { RockMod } from "../../../RockMod";
 import { MathClamp } from "../../../../shared/common/utils/math/Math";
 import { type VehicleHitchKind } from "../../../../shared/internal/vehicleTrailerMeta";
+import { type IVehiclePartDamage } from "../../../../shared/common/vehicle-part-damage";
 
 export interface IAltVVehicleOptions extends IAltVEntityOptions<Vehicle> {}
 
@@ -246,6 +247,42 @@ export class AltVVehicle extends AltVEntity<Vehicle> implements IVehicle {
 
   public getDoorState(_door: number): boolean | null {
     throw new Error("Vehicle.getDoorState is not implemented on alt:V");
+  }
+
+  public breakDoor(_door: number): boolean {
+    throw new Error("Vehicle.breakDoor is not implemented on alt:V");
+  }
+
+  public setTyreState(_tyre: number, _state: "flat" | "rim"): boolean {
+    throw new Error("Vehicle.setTyreState is not implemented on alt:V");
+  }
+
+  public removeWheel(_tyre: number): boolean {
+    throw new Error("Vehicle.removeWheel is not implemented on alt:V");
+  }
+
+  public removeWindow(_window: number): boolean {
+    throw new Error("Vehicle.removeWindow is not implemented on alt:V");
+  }
+
+  public removeBumper(_front: boolean): boolean {
+    throw new Error("Vehicle.removeBumper is not implemented on alt:V");
+  }
+
+  public setEnvEffScale(_scale: number | null): boolean {
+    throw new Error("Vehicle.setEnvEffScale is not implemented on alt:V");
+  }
+
+  public getPartDamage(): IVehiclePartDamage {
+    throw new Error("Vehicle.getPartDamage is not implemented on alt:V");
+  }
+
+  public get frozen(): boolean {
+    throw new Error("Vehicle.frozen is not implemented on alt:V");
+  }
+
+  public setFrozen(_frozen: boolean): boolean {
+    throw new Error("Vehicle.setFrozen is not implemented on alt:V");
   }
 
   public explode(): void {

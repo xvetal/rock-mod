@@ -4,6 +4,8 @@ import { type ILightState, type IVehicle, type IVehicleExplodeOptions } from "..
 import { type IRGB, RGBA } from "@shared/index";
 import { type IVector3D } from "@shared/common/utils";
 import { VEHICLE_INDICATOR_MODES, VEHICLE_STATE_META } from "@shared/internal/vehicleStateMeta";
+import { type IVehiclePartDamage } from "@shared/common/vehicle-part-damage";
+import { wheelOfTyre } from "@shared/internal/vehiclePartDamage";
 
 export interface IRageVehicleOptions extends IRageEntityOptions<VehicleMp> {}
 
@@ -220,14 +222,76 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
 
   public breakOffWheel(wheelIndex: number, deleteWheel: boolean): boolean {
     // Only test builds of the platform expose the wheel break-off; elsewhere nothing would happen.
-    const breakOff = (this.mpEntity as unknown as { breakOffWheel?: unknown }).breakOffWheel;
+    const entity = this.mpEntity as unknown as { breakOffWheel?: unknown; isWheelBrokenOff?: unknown };
+    const breakOff = entity.breakOffWheel;
     if (typeof breakOff !== "function" || !this.handle) return false;
     try {
       breakOff.call(this.mpEntity, wheelIndex, false, deleteWheel, false, false);
-      return true;
+      // The call itself reports nothing: the wheel state is the answer.
+      return (
+        typeof entity.isWheelBrokenOff === "function" &&
+        entity.isWheelBrokenOff.call(this.mpEntity, wheelIndex) === true
+      );
     } catch {
       return false;
     }
+  }
+
+  public isWheelRemoved(tyre: number): boolean {
+    const wheel = this._wheelOfTyre(tyre);
+    const isOff = (this.mpEntity as unknown as { isWheelBrokenOff?: unknown }).isWheelBrokenOff;
+    if (wheel === null || typeof isOff !== "function" || !this.handle) return false;
+    try {
+      return isOff.call(this.mpEntity, wheel) === true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Script part damage from the server; only parts that differ are written, so it can run again. */
+  public applyPartDamage(damage: IVehiclePartDamage): void {
+    const handle = this.handle;
+    if (!handle) return;
+    const vehicle = this.mpEntity;
+    for (const door of damage.brokenDoors) {
+      if (!vehicle.isDoorDamaged(door)) vehicle.setDoorBroken(door, true);
+    }
+    const removed: number[] = [];
+    for (const tyre of damage.removedWheels) {
+      if (this.isWheelRemoved(tyre)) {
+        removed.push(tyre);
+        continue;
+      }
+      const wheel = this._wheelOfTyre(tyre);
+      if (wheel !== null && this.breakOffWheel(wheel, true)) removed.push(tyre);
+      // The platform cannot take this wheel off: the tyre goes down to the rim.
+      else this._burstTyre(handle, tyre, true);
+    }
+    for (const key of Object.keys(damage.tyres)) {
+      const tyre = Number(key);
+      if (!removed.includes(tyre)) this._burstTyre(handle, tyre, damage.tyres[tyre] === "rim");
+    }
+    for (const window of damage.removedWindows) {
+      if (vehicle.isWindowIntact(window)) vehicle.removeWindow(window);
+    }
+    if (damage.removedBumpers.front && !vehicle.isBumperBrokenOff(true)) this.breakOffBumper(true);
+    if (damage.removedBumpers.rear && !vehicle.isBumperBrokenOff(false)) this.breakOffBumper(false);
+    if (damage.envEffScale !== null && Math.abs(mp.game.vehicle.getEnveffScale(handle) - damage.envEffScale) > 0.01) {
+      mp.game.vehicle.setEnveffScale(handle, damage.envEffScale);
+    }
+  }
+
+  private _burstTyre(handle: number, tyre: number, rim: boolean): void {
+    if (mp.game.vehicle.isTyreBurst(handle, tyre, rim)) return;
+    mp.game.vehicle.setTyresCanBurst(handle, true);
+    mp.game.vehicle.setTyreBurst(handle, tyre, rim, 1000);
+  }
+
+  // RAGE:MP has no wheel count: bikes have 2 wheels, everything else is taken as 4.
+  private _wheelOfTyre(tyre: number): number | null {
+    const model = this.mpEntity.model;
+    const twoWheels = mp.game.vehicle.isThisModelABike(model) || mp.game.vehicle.isThisModelABicycle(model);
+    return wheelOfTyre(tyre, twoWheels ? 2 : 4);
   }
 
   public breakOffBumper(front: boolean): boolean {

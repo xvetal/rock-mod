@@ -4,6 +4,14 @@ import { type IRageEntityOptions, RageEntity } from "../entity/RageEntity";
 import { type IVehicle, type IVehicleHitch } from "../../common/vehicle/IVehicle";
 import { type VehicleHitchKind } from "../../../../shared/internal/vehicleTrailerMeta";
 import { rageTrailerHitches } from "./RageTrailerHitches";
+import { type IVehiclePartDamage } from "../../../../shared/common/vehicle-part-damage";
+import {
+  isVehiclePartDamageEmpty,
+  isVehicleTyreIndex,
+  isVehicleWindowIndex,
+  readVehiclePartDamage,
+  withVehiclePartDamage,
+} from "../../../../shared/internal/vehiclePartDamage";
 import { RGBA } from "../../../../shared/common/utils";
 import { type RagePlayer } from "../player/RagePlayer";
 import { RockMod } from "../../../RockMod";
@@ -314,12 +322,73 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
     return typeof open === "boolean" ? open : null;
   }
 
+  // No server part control on RAGE:MP: streamed clients apply and hold the damage in the entity variable.
+  public breakDoor(door: number): boolean {
+    if (!isVehicleDoorIndex(door)) return this._badPart("breakDoor", door);
+    return this._setPartDamage(withVehiclePartDamage(this._partDamageVariable(), { kind: "door", index: door }));
+  }
+
+  public setTyreState(tyre: number, state: "flat" | "rim"): boolean {
+    if (!isVehicleTyreIndex(tyre) || (state !== "flat" && state !== "rim")) return this._badPart("setTyreState", tyre);
+    return this._setPartDamage(withVehiclePartDamage(this._partDamageVariable(), { kind: "tyre", index: tyre, state }));
+  }
+
+  public removeWheel(tyre: number): boolean {
+    if (!isVehicleTyreIndex(tyre)) return this._badPart("removeWheel", tyre);
+    return this._setPartDamage(withVehiclePartDamage(this._partDamageVariable(), { kind: "wheel", index: tyre }));
+  }
+
+  public removeWindow(window: number): boolean {
+    if (!isVehicleWindowIndex(window)) return this._badPart("removeWindow", window);
+    return this._setPartDamage(withVehiclePartDamage(this._partDamageVariable(), { kind: "window", index: window }));
+  }
+
+  public removeBumper(front: boolean): boolean {
+    return this._setPartDamage(
+      withVehiclePartDamage(this._partDamageVariable(), { kind: "bumper", front: front === true }),
+    );
+  }
+
+  public setEnvEffScale(scale: number | null): boolean {
+    if (scale !== null && !Number.isFinite(scale)) return this._badPart("setEnvEffScale", scale);
+    return this._setPartDamage(withVehiclePartDamage(this._partDamageVariable(), { kind: "envEff", scale }));
+  }
+
+  public getPartDamage(): IVehiclePartDamage {
+    return readVehiclePartDamage(this._partDamageVariable());
+  }
+
+  public get frozen(): boolean {
+    return this.mpEntity.getVariable<boolean>(VEHICLE_STATE_META.frozen) === true;
+  }
+
+  public setFrozen(frozen: boolean): boolean {
+    this.mpEntity.setVariable(VEHICLE_STATE_META.frozen, frozen === true ? true : null);
+    return true;
+  }
+
+  private _partDamageVariable(): unknown {
+    return this.mpEntity.getVariable<unknown>(VEHICLE_STATE_META.partDamage);
+  }
+
+  private _setPartDamage(damage: IVehiclePartDamage): boolean {
+    this.mpEntity.setVariable(VEHICLE_STATE_META.partDamage, isVehiclePartDamageEmpty(damage) ? null : damage);
+    return true;
+  }
+
+  private _badPart(method: string, index: number): boolean {
+    console.warn(`[rock-mod] RageVehicle.${method}: bad index or value ${String(index)} for vehicle ${this.id}`);
+    return false;
+  }
+
   public explode(): void {
     return this.mpEntity.explode();
   }
 
   // The server copy of health follows the syncer later; set it now so the repair reads back at once.
+  // Part damage goes first: clients drop it before the repair fixes their copy.
   public repair(): boolean {
+    this.mpEntity.setVariable(VEHICLE_STATE_META.partDamage, null);
     this.mpEntity.repair();
     this.setBodyHealth(1000);
     this.setEngineHealth(1000);

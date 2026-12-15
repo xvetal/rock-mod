@@ -11,6 +11,7 @@ import { BaseObjectType } from "../../../../shared";
 import { Vector3D, type IVector3D } from "../../../../shared/common/utils/math/Vectors";
 import { wrapPlayer } from "../player/RockSandboxPlayer";
 import { type VehicleHitchKind } from "../../../../shared/internal/vehicleTrailerMeta";
+import { type IVehiclePartDamage } from "../../../../shared/common/vehicle-part-damage";
 export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
   public get indicatorMode(): VehicleIndicatorMode {
     return this._nativeVehicle.indicatorMode;
@@ -283,6 +284,42 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
 
   public explode(): void {
     return rockSandboxNotImplemented("server", "RockSandboxVehicle.explode");
+  }
+
+  public breakDoor(_door: number): boolean {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.breakDoor");
+  }
+
+  public setTyreState(_tyre: number, _state: "flat" | "rim"): boolean {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.setTyreState");
+  }
+
+  public removeWheel(_tyre: number): boolean {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.removeWheel");
+  }
+
+  public removeWindow(_window: number): boolean {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.removeWindow");
+  }
+
+  public removeBumper(_front: boolean): boolean {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.removeBumper");
+  }
+
+  public setEnvEffScale(_scale: number | null): boolean {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.setEnvEffScale");
+  }
+
+  public getPartDamage(): IVehiclePartDamage {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.getPartDamage");
+  }
+
+  public get frozen(): boolean {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.frozen");
+  }
+
+  public setFrozen(_frozen: boolean): boolean {
+    return rockSandboxNotImplemented("server", "RockSandboxVehicle.setFrozen");
   }
 
   public repair(): boolean {
