@@ -111,7 +111,8 @@ export class VIMPEventsManager implements IEventsManager {
   ): void {
     const vimpPlayer = vimp.players.getById(player.id);
 
-    if (!vimpPlayer) {
+    // A reused id belongs to a new session: a stale wrapper must not address it.
+    if (!vimpPlayer || !player.isExists) {
       throw new Error(`Player with id ${player.id} not found`);
     }
 
