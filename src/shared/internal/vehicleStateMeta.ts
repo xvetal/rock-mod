@@ -12,9 +12,9 @@ export const VEHICLE_STATE_META = {
   // RAGE only: the server cannot write these, streamed clients apply them.
   engineHealth: "rockMod:engineHealth",
   dirtLevel: "rockMod:dirtLevel",
-  // Model extras set on the server: extra id → shown; streamed clients apply them.
+  // RAGE only: model extras set on the server (extra id → shown); streamed clients apply them.
   extras: "rockMod:extras",
-  // Door targets where the platform has no server door control: door index → open.
+  // RAGE only: door targets (door index → open); streamed clients apply them.
   doors: "rockMod:doors",
 } as const;
 

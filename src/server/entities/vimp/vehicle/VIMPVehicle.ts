@@ -17,10 +17,6 @@ import {
   VIMP_LEGACY_TUNING_META,
   indicatorModeFromLights,
   isVehicleDoorIndex,
-  readVehicleDoors,
-  readVehicleExtras,
-  withVehicleDoor,
-  withVehicleExtra,
 } from "../../../../shared/internal/vehicleStateMeta";
 import { VIMPVehicleLegacyTuning } from "./VIMPVehicleLegacyTuning";
 
@@ -48,9 +44,16 @@ function warnNoExplosion(): void {
   );
 }
 
-/** Server door control; without it door targets go through stream meta and the client applier. */
+let partsWarned = false;
+
+/** Server door and extra control; without it doors and extras are refused. */
 function vimpSupportsVehicleParts(): boolean {
-  return vimp.supportsVehicleParts === true;
+  if (vimp.supportsVehicleParts === true) return true;
+  if (!partsWarned) {
+    partsWarned = true;
+    console.warn("[rock-mod] VIMP: no vimp.supportsVehicleParts on this server; vehicle doors and extras are refused");
+  }
+  return false;
 }
 
 const VIMP_BODY_HEALTH_MIN = 0;
@@ -377,14 +380,14 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   }
 
   public isExtraEnabled(extraId: number): boolean {
-    return readVehicleExtras(this.getNetData(VEHICLE_STATE_META.extras))[String(Math.trunc(extraId))] === true;
+    return vimp.supportsVehicleParts === true && this._vimpVehicle.getExtra(Math.trunc(extraId)) === true;
   }
 
+  // On a live vehicle the platform rebuilds it, repairing damage for everyone.
   public setExtraEnabled(extraId: number, enabled: boolean): void {
-    this.setNetData(
-      VEHICLE_STATE_META.extras,
-      withVehicleExtra(this.getNetData(VEHICLE_STATE_META.extras), extraId, enabled),
-    );
+    if (!vimpSupportsVehicleParts()) return;
+    // False comes with the reason in the VIMP server log.
+    this._vimpVehicle.setExtra(Math.trunc(extraId), enabled);
   }
 
   public setDoorOpen(door: number, open: boolean | null, instant = false): boolean {
@@ -392,10 +395,7 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
       console.warn(`[rock-mod] VIMPVehicle.setDoorOpen: bad door index ${door} for vehicle ${this.id}`);
       return false;
     }
-    if (!vimpSupportsVehicleParts()) {
-      this.setNetData(VEHICLE_STATE_META.doors, withVehicleDoor(this.getNetData(VEHICLE_STATE_META.doors), door, open));
-      return true;
-    }
+    if (!vimpSupportsVehicleParts()) return false;
     if (open === null) this._doorTargets.delete(door);
     else this._doorTargets.set(door, open);
     // A detached door has nothing to show; repair applies the kept target.
@@ -405,10 +405,6 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
   }
 
   public getDoorState(door: number): boolean | null {
-    if (!vimpSupportsVehicleParts()) {
-      const open = readVehicleDoors(this.getNetData(VEHICLE_STATE_META.doors))[String(door)];
-      return typeof open === "boolean" ? open : null;
-    }
     return this._doorTargets.get(door) ?? null;
   }
 

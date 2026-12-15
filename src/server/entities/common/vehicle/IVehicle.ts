@@ -105,6 +105,7 @@ export interface IVehicle extends IEntity {
   setLivery(value: number): void;
   /** Model extra as last set on the server (false if never set); every client that streams the vehicle shows it. */
   isExtraEnabled(extraId: number): boolean;
+  /** Set extras before the vehicle is in use: on VIMP a change rebuilds a live vehicle and repairs its damage. */
   setExtraEnabled(extraId: number, enabled: boolean): void;
   /**
    * Door target (0-3 seats, 4 hood, 5 trunk, 6-7 rear) every streaming client shows, also after stream-in; `null` gives
