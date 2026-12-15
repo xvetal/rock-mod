@@ -6,6 +6,7 @@ import { type IVector3D, Vector3D } from "@shared/common/utils";
 import { waitForEntityHandle } from "../../../internal/waitUntil";
 import { RagePedNatives } from "../entity/RagePedNatives";
 import { localClientControl } from "../../common/player/PlayerControlSync";
+import { rageScriptVoiceVolumes } from "./RageVoiceProximitySync";
 
 interface IRagePlayerOptions extends IRageEntityOptions<PlayerMp> {}
 
@@ -66,8 +67,9 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
     return Boolean(this.mpEntity.voice3d);
   }
 
+  /** The script volume; the game volume is faded by distance on top of it. */
   public get voiceVolume(): number {
-    return this.mpEntity.voiceVolume;
+    return rageScriptVoiceVolumes.get(this.mpEntity.remoteId) ?? 1;
   }
 
   public get isVoiceActive(): boolean {
@@ -79,7 +81,7 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
   }
 
   public setVoiceVolume(volume: number): void {
-    this.mpEntity.voiceVolume = volume;
+    rageScriptVoiceVolumes.set(this.mpEntity.remoteId, Math.max(0, Number(volume) || 0));
   }
 
   public get isReloading(): boolean {

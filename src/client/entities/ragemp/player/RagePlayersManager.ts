@@ -3,6 +3,8 @@ import { RagePlayer } from "./RagePlayer";
 import { RagePlayerControlSync } from "./RagePlayerControlSync";
 import { RagePlayerScenarioSync } from "./RagePlayerScenarioSync";
 import { RagePlayerPresentationSync } from "./RagePlayerPresentationSync";
+import { RagePlayerCombatSync } from "./RagePlayerCombatSync";
+import { RageVoiceProximitySync } from "./RageVoiceProximitySync";
 import { type IPlayer, type IPlayersManager } from "../../common";
 
 export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implements IPlayersManager {
@@ -13,6 +15,8 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
     new RagePlayerControlSync().register();
     new RagePlayerScenarioSync().register();
     new RagePlayerPresentationSync().register();
+    new RagePlayerCombatSync().register();
+    new RageVoiceProximitySync().register();
   }
 
   public getByName(name: string): RagePlayer {

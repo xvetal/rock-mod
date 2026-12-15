@@ -18,6 +18,7 @@ function detect(has: MemberCheck): IServerCombatCapabilities {
     damageRequest: has("healthRecharge"),
     weaponShot: false,
     weaponShotCheck: has("healthRecharge"),
+    weaponClipReport: has("healthRecharge"),
   });
   return detected;
 }

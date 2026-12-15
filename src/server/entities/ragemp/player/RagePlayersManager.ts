@@ -12,6 +12,7 @@ import { ServerInternalEventName } from "../../../net/common/events/types";
 import { RockMod } from "../../../RockMod";
 import { type RageVehicle } from "../vehicle/RageVehicle";
 import { toSlotLimit } from "../../common/player/toSlotLimit";
+import { RAGE_VOICE_RANGE_META, RAGE_WEAPON_SHOT_EVENT } from "../../../../shared/internal/ragePlayerSyncMeta";
 
 const VOICE_PROXIMITY_INTERVAL_MS = 500;
 
@@ -172,8 +173,12 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
     for (const player of this.iterator.all()) {
       if (this._pedPlayers.has(player.id)) continue;
       const targets = new Set<number>();
+      const speaker = mp.players.at(player.id);
+      // Clients fade the voices they hear over this range; RAGE has no distance volume of its own.
+      if (speaker && (speaker.getVariable(RAGE_VOICE_RANGE_META) ?? null) !== range) {
+        speaker.setVariable(RAGE_VOICE_RANGE_META, range);
+      }
       if (range !== null) {
-        const speaker = mp.players.at(player.id);
         if (!speaker) continue;
         mp.players.forEachInRange(speaker.position, range, speaker.dimension, (listener) => {
           if (listener.id !== speaker.id && !this._pedPlayers.has(listener.id)) targets.add(listener.id);
@@ -293,6 +298,17 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
         console.error("[rock-mod] Zero health check failed:", error);
       }
     }, ZERO_HEALTH_CHECK_MS);
+    mp.events.add(RAGE_WEAPON_SHOT_EVENT, (mpPlayer: PlayerMp, weapon: unknown, clip: unknown) => {
+      const player = this.findByID(mpPlayer.id);
+      if (!player || typeof weapon !== "number" || typeof clip !== "number") return;
+      if (!player.reportWeaponClip(weapon, clip)) return;
+      // The client's report is not a checked shot: only the clip, not `rm::playerWeaponShotCheck`.
+      net.events.emitInternal(
+        ServerInternalEventName.PlayerWeaponClip,
+        player,
+        Object.freeze({ weapon: weapon >>> 0, ammoInClip: Math.floor(clip) }),
+      );
+    });
     net.events.onInternal({
       playerJoin: (mpPlayer) => {
         this._join(mpPlayer);

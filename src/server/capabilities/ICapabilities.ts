@@ -6,11 +6,11 @@
 export interface IServerCombatCapabilities {
   /** `IPlayer.getWeaponAmmo` reports the owned weapon's total. */
   readonly weaponAmmo: boolean;
-  /** `IPlayer.setWeaponClip` and `getWeaponClip` both work. */
+  /** `IPlayer.setWeaponClip` and `getWeaponClip` both work (on RAGE through the player's client). */
   readonly weaponClip: boolean;
   /** `IPlayer.setCurrentWeapon` puts an owned weapon in hand. */
   readonly currentWeapon: boolean;
-  /** `IPlayer.giveWeaponComponent` / `removeWeaponComponent`. */
+  /** `IPlayer.giveWeaponComponent` / `removeWeaponComponent`; the owner and players streaming it see them. */
   readonly weaponComponents: boolean;
   /** `IPlayer.healthRecharge` / `setHealthRecharge`. */
   readonly healthRecharge: boolean;
@@ -24,6 +24,8 @@ export interface IServerCombatCapabilities {
   readonly weaponShot: boolean;
   /** `rm::playerWeaponShotCheck` fires; without it the event never fires. */
   readonly weaponShotCheck: boolean;
+  /** `rm::playerWeaponClip` fires after each shot (on RAGE reported by the shooter's client); missing = no. */
+  readonly weaponClipReport?: boolean;
 }
 
 /** Client-controlled peds. Where a flag is `false` the option is ignored and the methods are no-ops. */

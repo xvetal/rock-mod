@@ -60,15 +60,16 @@ export class RageManagersFactory implements IManagersFactory {
       players: Object.freeze({ freeze: true, collision: true, collisionWithPlayers: true, invincible: true }),
       combat: Object.freeze({
         weaponAmmo: true,
-        weaponClip: false,
+        weaponClip: true,
         currentWeapon: true,
-        weaponComponents: false,
-        healthRecharge: false,
+        weaponComponents: true,
+        healthRecharge: true,
         invincible: false,
         autoRespawn: false,
         damageRequest: false,
         weaponShot: false,
         weaponShotCheck: false,
+        weaponClipReport: true,
       }),
     });
   }

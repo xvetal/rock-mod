@@ -207,6 +207,13 @@ export class VIMPPlayersManager extends VIMPEntitiesManager<VIMPPlayer> implemen
             rejection: shot.rejection,
           }),
         );
+        if (typeof shot.clip === "number") {
+          net.events.emitInternal(
+            ServerInternalEventName.PlayerWeaponClip,
+            player,
+            Object.freeze({ weapon: shot.weapon, ammoInClip: shot.clip }),
+          );
+        }
       },
       playerAnimationEnd: (vimpPlayer, kind, reason) => {
         const player = this.findByID(vimpPlayer.id);

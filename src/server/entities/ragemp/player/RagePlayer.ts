@@ -1,6 +1,4 @@
 import {
-  type IWeaponDamageProfile,
-  type IWeaponState,
   type ICustomization,
   type IPlayer,
   type IPlayerAttachOptions,
@@ -23,6 +21,13 @@ import {
   readPlayerClipset,
   toEntityAlpha,
 } from "../../../../shared/internal/entityPresentationMeta";
+import {
+  PLAYER_HEALTH_RECHARGE_META,
+  PLAYER_WEAPON_COMPONENTS_META,
+  RAGE_WEAPON_CLIP_EVENT,
+  readPlayerWeaponComponents,
+  toPlayerWeaponComponentsMeta,
+} from "../../../../shared/internal/ragePlayerSyncMeta";
 import { ragePlayerAttachments } from "./RagePlayerAttachments";
 
 interface IRagePlayerOptions extends IRageEntityOptions<PlayerMp> {}
@@ -72,14 +77,6 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
 
   public get autoRespawn(): boolean {
     throw new Error("Not implemented: RagePlayer.autoRespawn");
-  }
-
-  public get clientTransformEnabled(): boolean {
-    throw new Error("Not implemented: RagePlayer.clientTransformEnabled");
-  }
-
-  public setClientTransformEnabled(_enabled: boolean): void {
-    throw new Error("Not implemented: RagePlayer.setClientTransformEnabled");
   }
 
   // RAGE has no server API for these; the client adapter applies the player variables with natives.
@@ -181,13 +178,16 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
     if (this.scenario !== null) this.mpEntity.setVariable(PLAYER_SCENARIO_META, null);
   }
 
-  /** The RAGE server has no regeneration control; the client native is up to scripts. */
+  // The RAGE server has no regeneration control: the player's own client applies the synced multiplier.
   public get healthRecharge(): number | null {
-    return null;
+    const value: unknown = this.mpEntity.getVariable(PLAYER_HEALTH_RECHARGE_META);
+    return typeof value === "number" ? value : 1;
   }
 
-  public setHealthRecharge(_multiplier: number): boolean {
-    return false;
+  public setHealthRecharge(multiplier: number): boolean {
+    if (!Number.isFinite(multiplier) || multiplier < 0) return false;
+    if (this.healthRecharge !== multiplier) this.mpEntity.setVariable(PLAYER_HEALTH_RECHARGE_META, multiplier);
+    return true;
   }
 
   public get collisionWithPlayers(): boolean {
@@ -310,38 +310,25 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
   }
 
   public setWeaponAmmo(weapon: string, ammo: number): void {
+    this._clips.delete(toHash(weapon));
     return this.mpEntity.setWeaponAmmo(mp.joaat(weapon), ammo);
   }
 
-  public get passiveMode(): boolean {
-    throw new Error("[Rage:server] RagePlayer.passiveMode: unsupported operation");
-  }
-
-  public setPassiveMode(_enabled: boolean): void {
-    throw new Error("[Rage:server] RagePlayer.setPassiveMode: unsupported operation");
-  }
-
-  public equipWeapon(_weapon: string, _ammo: number, _damage?: IWeaponDamageProfile): bigint {
-    throw new Error("[Rage:server] RagePlayer.equipWeapon: unsupported operation");
-  }
-
-  public addWeaponAmmo(_weapon: string, _ammo: number, _revision: bigint): void {
-    throw new Error("[Rage:server] RagePlayer.addWeaponAmmo: unsupported operation");
-  }
-
-  public getWeaponState(_weapon: string): IWeaponState {
-    throw new Error("[Rage:server] RagePlayer.getWeaponState: unsupported operation");
-  }
-
   public giveWeapon(weapon: string, ammo: number): void {
+    this._clips.delete(toHash(weapon));
     return this.mpEntity.giveWeapon(mp.joaat(weapon), ammo);
   }
 
   public removeWeapon(weapon: string): void {
+    const hash = toHash(weapon);
+    this._clips.delete(hash);
+    this._updateComponents((components) => components.delete(hash));
     return this.mpEntity.removeWeapon(mp.joaat(weapon));
   }
 
   public removeAllWeapons(): void {
+    this._clips.clear();
+    this._updateComponents((components) => components.clear());
     this.mpEntity.removeAllWeapons();
   }
 
@@ -356,13 +343,29 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
     return this.mpEntity.getWeaponAmmo(hash);
   }
 
-  /** The RAGE server does not know the clip. */
-  public getWeaponClip(_weapon: string | number): number | null {
-    return null;
+  // RAGE does not sync the clip: the player's client reports it with each shot and applies the one set here.
+  public getWeaponClip(weapon: string | number): number | null {
+    const hash = toHash(weapon);
+    if (!this._ownsWeapon(hash)) return null;
+    return this._clips.get(hash) ?? null;
   }
 
-  public setWeaponClip(_weapon: string | number, _clip: number): boolean {
-    return false;
+  public setWeaponClip(weapon: string | number, clip: number): boolean {
+    const hash = toHash(weapon);
+    if (!this._ownsWeapon(hash) || !Number.isFinite(clip)) return false;
+    const total = this.mpEntity.getWeaponAmmo(hash);
+    const value = Math.max(0, Math.min(Math.floor(clip), Number.isFinite(total) ? total : clip));
+    this._clips.set(hash, value);
+    this.mpEntity.call(RAGE_WEAPON_CLIP_EVENT, [hash, value]);
+    return true;
+  }
+
+  /** @internal Clip the player's client reported after a shot; `false` for a weapon the server did not give. */
+  public reportWeaponClip(weapon: number, clip: number): boolean {
+    const hash = weapon >>> 0;
+    if (!this._ownsWeapon(hash) || !Number.isFinite(clip) || clip < 0) return false;
+    this._clips.set(hash, Math.floor(clip));
+    return true;
   }
 
   public setCurrentWeapon(weapon: string | number): boolean {
@@ -372,13 +375,40 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
     return true;
   }
 
-  /** The RAGE server has no weapon component API. */
-  public giveWeaponComponent(_weapon: string | number, _component: string | number): boolean {
-    return false;
+  // RAGE has no server components: clients streaming the player attach the synced ones, the owner too.
+  public giveWeaponComponent(weapon: string | number, component: string | number): boolean {
+    const weaponHash = toHash(weapon);
+    if (!this._ownsWeapon(weaponHash) || weaponHash === WEAPON_UNARMED) return false;
+    const componentHash = toHash(component);
+    this._updateComponents((components) => {
+      const list = components.get(weaponHash) ?? [];
+      if (!list.includes(componentHash)) components.set(weaponHash, [...list, componentHash]);
+    });
+    return true;
   }
 
-  public removeWeaponComponent(_weapon: string | number, _component: string | number): boolean {
-    return false;
+  public removeWeaponComponent(weapon: string | number, component: string | number): boolean {
+    const weaponHash = toHash(weapon);
+    if (!this._ownsWeapon(weaponHash)) return false;
+    const componentHash = toHash(component);
+    this._updateComponents((components) => {
+      const list = (components.get(weaponHash) ?? []).filter((hash) => hash !== componentHash);
+      if (list.length > 0) components.set(weaponHash, list);
+      else components.delete(weaponHash);
+    });
+    return true;
+  }
+
+  /** Clip per weapon hash, last reported by the client or set by the server. */
+  private readonly _clips = new Map<number, number>();
+
+  private _updateComponents(change: (components: Map<number, number[]>) => void): void {
+    const before = this.mpEntity.getVariable(PLAYER_WEAPON_COMPONENTS_META);
+    const components = readPlayerWeaponComponents(before);
+    change(components);
+    const next = toPlayerWeaponComponentsMeta(components);
+    if (JSON.stringify(next) === JSON.stringify(before ?? null)) return;
+    this.mpEntity.setVariable(PLAYER_WEAPON_COMPONENTS_META, next);
   }
 
   /** Only weapons the server gave are known: one given by a client script does not count. */

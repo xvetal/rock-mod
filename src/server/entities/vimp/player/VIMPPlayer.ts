@@ -1,6 +1,4 @@
 import {
-  type IWeaponDamageProfile,
-  type IWeaponState,
   type ICustomization,
   type IPlayer,
   type IPlayerAttachOptions,
@@ -116,14 +114,6 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     if (typeof autoRespawn === "boolean") return autoRespawn;
 
     return notImplemented("VIMPPlayer.autoRespawn");
-  }
-
-  public get clientTransformEnabled(): boolean {
-    throw new Error("Not implemented: VIMPPlayer.clientTransformEnabled");
-  }
-
-  public setClientTransformEnabled(_enabled: boolean): void {
-    throw new Error("Not implemented: VIMPPlayer.setClientTransformEnabled");
   }
 
   public get collisionEnabled(): boolean {
@@ -355,26 +345,6 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     this._vimpPlayer.setWeaponAmmo(RockMod.instance.utils.hash(weapon), ammo);
   }
 
-  public get passiveMode(): boolean {
-    throw new Error("[VIMP:server] VIMPPlayer.passiveMode: unsupported operation");
-  }
-
-  public setPassiveMode(_enabled: boolean): void {
-    throw new Error("[VIMP:server] VIMPPlayer.setPassiveMode: unsupported operation");
-  }
-
-  public equipWeapon(_weapon: string, _ammo: number, _damage?: IWeaponDamageProfile): bigint {
-    throw new Error("[VIMP:server] VIMPPlayer.equipWeapon: unsupported operation");
-  }
-
-  public addWeaponAmmo(_weapon: string, _ammo: number, _revision: bigint): void {
-    throw new Error("[VIMP:server] VIMPPlayer.addWeaponAmmo: unsupported operation");
-  }
-
-  public getWeaponState(_weapon: string): IWeaponState {
-    throw new Error("[VIMP:server] VIMPPlayer.getWeaponState: unsupported operation");
-  }
-
   public giveWeapon(weapon: string, ammo: number): void {
     this._vimpPlayer.giveWeapon(RockMod.instance.utils.hash(weapon), ammo);
   }
@@ -421,7 +391,7 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     return setCurrentWeapon.call(this._vimpPlayer, toHash(weapon));
   }
 
-  /** Only the owner sees a component given from the VIMP server. */
+  /** Players streaming the owner see it where `vimp.supportsPlayerAppearance`; older servers show it to the owner only. */
   public giveWeaponComponent(weapon: string | number, component: string | number): boolean {
     const { giveWeaponComponent } = this._vimpPlayer;
     if (typeof giveWeaponComponent !== "function") return false;

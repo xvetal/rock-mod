@@ -43,6 +43,12 @@ export interface IPlayerWeaponShot {
   readonly tick: bigint;
 }
 
+/** Rounds left in the clip after a shot, as the shooter's game measured them; not a checked shot. */
+export interface IPlayerWeaponClip {
+  readonly weapon: number;
+  readonly ammoInClip: number;
+}
+
 /** A shot the server has checked, whether or not it calculated the shot's damage. */
 export interface IPlayerWeaponShotCheck {
   readonly weapon: number;
@@ -105,6 +111,7 @@ export interface IPlayerDamageRequest {
 export enum ServerInternalEventName {
   PlayerWeaponShot = "rm::playerWeaponShot",
   PlayerWeaponShotCheck = "rm::playerWeaponShotCheck",
+  PlayerWeaponClip = "rm::playerWeaponClip",
   PlayerConnected = "rm::playerConnected",
   PlayerDisconnected = "rm::playerDisconnected",
   PlayerQuit = "rm::playerQuit",
@@ -134,6 +141,8 @@ export interface IServerInternalEvents {
    * On VIMP only for weapons the server gave, and only for shots of the current life.
    */
   [ServerInternalEventName.PlayerWeaponShotCheck]: (player: IPlayer, shot: IPlayerWeaponShotCheck) => void;
+  /** Fires after each shot of a weapon the server gave, on platforms with `capabilities.combat.weaponClipReport`. */
+  [ServerInternalEventName.PlayerWeaponClip]: (player: IPlayer, clip: IPlayerWeaponClip) => void;
   [ServerInternalEventName.PlayerConnected]: (player: IPlayer) => void;
   [ServerInternalEventName.PlayerDisconnected]: (player: IPlayer) => void;
   [ServerInternalEventName.PlayerQuit]: (
