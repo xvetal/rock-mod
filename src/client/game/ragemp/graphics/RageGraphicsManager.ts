@@ -15,6 +15,8 @@ import { RageEntityOverlayBatch } from "./RageEntityOverlayBatch";
 export class RageGraphicsManager implements IGraphicsManager {
   public readonly supportsRuntimeTextures = false;
 
+  private _entityOverlayPassEnabled = false;
+
   public drawSprite(textureDict: string, textureName: string, options: ISpriteOptions): void {
     const color = options.color;
     mp.game.graphics.drawSprite(
@@ -151,10 +153,11 @@ export class RageGraphicsManager implements IGraphicsManager {
   }
 
   public createEntityOverlayBatch(style: IEntityOverlayStyle): IEntityOverlayBatch {
-    return new RageEntityOverlayBatch(style);
+    return new RageEntityOverlayBatch(style, () => this._entityOverlayPassEnabled);
   }
 
   public setEntityOverlayPassEnabled(enabled: boolean): void {
     mp.game.graphics.setEntityOverlayPassEnabled(enabled);
+    this._entityOverlayPassEnabled = enabled;
   }
 }

@@ -157,6 +157,7 @@ export class VIMPEntityOverlayBatch implements IEntityOverlayBatch {
   }
 
   public setStyle(style: IEntityOverlayStyle): void {
+    if (this._destroyed) return;
     this._style = style;
     this._syncNative();
   }
@@ -177,7 +178,7 @@ export class VIMPEntityOverlayBatch implements IEntityOverlayBatch {
   public flush(): void {
     const handles = this._handles;
     this._handles = [];
-    if (!this._native || handles.length === 0) return;
+    if (!this._native || handles.length === 0 || !this._isPassEnabled()) return;
     let rejected: number[];
     try {
       rejected = this._native.submit(handles);

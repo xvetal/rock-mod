@@ -42,11 +42,18 @@ export class RageEntityOverlayBatch implements IEntityOverlayBatch {
 
   private readonly _batch: EntityOverlayBatch;
 
-  public constructor(private _style: IEntityOverlayStyle) {
+  private _destroyed = false;
+
+  public constructor(
+    private _style: IEntityOverlayStyle,
+    private readonly _isPassEnabled: () => boolean,
+  ) {
     this._batch = mp.game.graphics.createEntityOverlayBatch(toParams(_style));
   }
 
   public addThisFrame(entity: IBaseObject): void {
+    // Box outlines use drawLine, which bypasses the native overlay switch.
+    if (this._destroyed || !this._isPassEnabled()) return;
     const mpEntity = (entity as unknown as { readonly mpEntity?: EntityMp }).mpEntity;
     if (!mpEntity) return;
     // Invisible or transparent entities get no overlay.
@@ -72,6 +79,7 @@ export class RageEntityOverlayBatch implements IEntityOverlayBatch {
   }
 
   public setStyle(style: IEntityOverlayStyle): void {
+    if (this._destroyed) return;
     this._style = style;
     this._batch.update(toParams(style));
   }
@@ -81,6 +89,8 @@ export class RageEntityOverlayBatch implements IEntityOverlayBatch {
   }
 
   public destroy(): void {
+    if (this._destroyed) return;
+    this._destroyed = true;
     this._batch.destroy();
   }
 }
