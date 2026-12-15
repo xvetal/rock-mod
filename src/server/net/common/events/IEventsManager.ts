@@ -1,5 +1,5 @@
 import { type IClientToServerEvents, type IServerToClientEvents } from "../../../../shared";
-import { type IServerInternalEvents } from "./types";
+import { type ClientEmitResult, type IServerInternalEvents } from "./types";
 import { type IPlayer } from "../../../entities";
 
 export interface IEventsManager {
@@ -16,7 +16,7 @@ export interface IEventsManager {
     player: IPlayer,
     eventName: K,
     ...args: Parameters<IServerToClientEvents[K]>
-  ): void;
+  ): ClientEmitResult | void;
   emitAllClients<K extends keyof IServerToClientEvents>(
     eventName: K,
     ...args: Parameters<IServerToClientEvents[K]>

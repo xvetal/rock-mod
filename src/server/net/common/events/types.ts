@@ -164,3 +164,6 @@ export interface IServerInternalEvents {
   [ServerInternalEventName.EntityCreated]: (object: IBaseObject) => void;
   [ServerInternalEventName.EntityDestroyed]: (object: IBaseObject) => void;
 }
+
+/** Result of handing an event to the platform for one client; `ok` means accepted for delivery, not received. */
+export type ClientEmitResult = { ok: true } | { ok: false; reason: string };

@@ -82,7 +82,13 @@ export class VIMPEventsManager implements IEventsManager {
     eventName: K,
     ...args: Parameters<IClientToServerEvents[K]>
   ): void {
-    vimp.emitServer(eventName, ...args);
+    try {
+      vimp.emitServer(eventName, ...args);
+    } catch (error) {
+      // VIMP refuses synchronously (e.g. RangeError over the event size limit); keep the reason, name the event.
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`VIMP refused to send "${eventName}" to the server: ${reason}`);
+    }
   }
 
   public register(event: string, listener: Listener): void {
