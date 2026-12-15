@@ -1,6 +1,7 @@
 /// <reference types="@vimp-mp/types/client" />
 
-import { type IUtilsManager } from "../common/IUtilsManager";
+import { type IRuntimeEntityPool, type IUtilsManager, type RuntimeEntityPoolName } from "../common/IUtilsManager";
+import { readRuntimeEntityPool, withLocalPlayer } from "../../../shared/internal/runtimeEntityPool";
 
 /**
  * Реализация `IUtilsManager` под VIMP.
@@ -19,5 +20,12 @@ import { type IUtilsManager } from "../common/IUtilsManager";
 export class VIMPUtilsManager implements IUtilsManager {
   public hash(value: string): number {
     return vimp.natives.misc.getHashKey(value);
+  }
+
+  public readRuntimeEntities(pool: RuntimeEntityPoolName): IRuntimeEntityPool | null {
+    const source = (vimp as unknown as Record<string, unknown>)[pool];
+    const entities = readRuntimeEntityPool(source);
+    if (!entities) return null;
+    return { runtime: "vimp", entities: pool === "players" ? withLocalPlayer(source, entities) : entities };
   }
 }
