@@ -93,6 +93,22 @@ export class RockSandboxBlip extends RockSandboxWorldObject implements IBlip {
   public setAlpha(value: number): void {
     this._nativeBlip.setAlpha(value);
   }
+
+  public setScale(value: number): void {
+    this._nativeBlip.setScale(value);
+  }
+
+  public setShortRange(value: boolean): void {
+    this._nativeBlip.setShortRange(value);
+  }
+
+  public setRotation(value: number): void {
+    this._nativeBlip.setRotation(value);
+  }
+
+  public setDrawDistance(value: number): void {
+    this._nativeBlip.setDrawDistance(value);
+  }
 }
 const wrappers = new WeakMap<NativeBlip, RockSandboxBlip>();
 export function wrapBlip(blip: NativeBlip): RockSandboxBlip {

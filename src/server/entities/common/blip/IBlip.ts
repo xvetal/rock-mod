@@ -18,4 +18,8 @@ export interface IBlip extends IWorldObject {
   setSprite(value: IBlipSprite): void;
   setColor(value: IBlipColor): void;
   setAlpha(value: number): void;
+  setScale(value: number): void;
+  setShortRange(value: boolean): void;
+  setRotation(value: number): void;
+  setDrawDistance(value: number): void;
 }

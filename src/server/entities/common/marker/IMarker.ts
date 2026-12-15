@@ -15,6 +15,7 @@ export interface IMarker extends IWorldObject {
   get scale(): number;
   get color(): IRGBA;
   get rotation(): IVector3D;
+  setType(value: IMarkerType): void;
   setVisible(value: boolean): void;
   setScale(value: number): void;
   setColor(value: IRGBA): void;

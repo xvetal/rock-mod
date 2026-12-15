@@ -4,6 +4,7 @@ import { BaseObjectType, type IMarkerType } from "../../../../shared";
 import { type IRGBA, type IVector3D, RGBA, Vector3D } from "../../../../shared/common/utils";
 import { RockSandboxWorldObject } from "../worldObject/RockSandboxWorldObject";
 import { sdkMarkerType } from "./mapping";
+import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
 export class RockSandboxMarker extends RockSandboxWorldObject implements IMarker {
   public constructor(private readonly _nativeMarker: NativeMarker) {
     super();
@@ -66,6 +67,10 @@ export class RockSandboxMarker extends RockSandboxWorldObject implements IMarker
 
   public override destroy(): void {
     this._nativeMarker.destroy();
+  }
+
+  public setType(_value: IMarkerType): void {
+    rockSandboxNotImplemented("server", "RockSandboxMarker.setType");
   }
 
   public setVisible(value: boolean): void {
