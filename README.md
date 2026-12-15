@@ -195,7 +195,8 @@ snapshot; simulation pauses delay correction until resumption. Later physics,
 terrain loading and world-bound recovery still apply. Other entity types retain
 their existing `setPosition()` stubs. Other unsupported mutations remain stubs.
 
-`player.health` and `player.isDead` directly read the native published state.
+`player.health` and `player.isDead` directly read the native state, which shows
+the script's own queued writes at once (see the RockSandbox types).
 There is no SDK calculation or cached life state. Both throw after removal or
 runtime shutdown, like native position.
 
@@ -223,9 +224,8 @@ validation, clamping, queue or cached state. Native accepts only integer numbers
 **0..100** without coercion, throwing synchronously for invalid arguments, a full
 queue or a closed runtime. Arguments are validated even for absent players;
 valid absent-player calls are ignored. It returns `undefined` and uses the shared
-1024-command FIFO without coalescing. Reads retain the previous published state
-until a successful host pass, including zero-tick passes; clients update on the
-next regular snapshot with the existing equal-tick and pause rules.
+1024-command FIFO without coalescing. Reads show the result at once, by the
+world's rules; clients update on the next regular snapshot with the existing equal-tick and pause rules.
 
 Life is checked at execution: dead-player assignments never revive or extend the
 death wait. `spawn(point); setHealth(50)` works even when the published player is
@@ -422,7 +422,7 @@ separate stages.
 ```js
 rockSandbox.on("playerConnected", (player) => {
   player.setDimension(42);
-  // Still reads the preceding published snapshot here.
+  // Reads 42 here already.
   console.log(player.id, player.dimension);
 });
 ```
@@ -609,7 +609,7 @@ Server, addon and clients must be rebuilt together for **ABI 24 / protocol 24**.
 
 `player.setName(name)` delegates directly to native `setName`. The SDK performs
 no validation, trimming, uniqueness checks or name caching. The getter reads the
-published native state; changes reach the existing global roster after a server
+native state, the assigned name at once; changes reach the existing global roster after a server
 pass. Native rules allow up to 24 visible Unicode characters and 96 input UTF-8
 bytes, trim outer whitespace and restore `Player <id>` for empty names. Rebuild
 server/addon for **ABI 24**; protocol remains **24**. See

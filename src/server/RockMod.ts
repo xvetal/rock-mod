@@ -13,7 +13,6 @@ import { type IManagersFactory } from "./factories/common/IManagersFactory";
 import { type IWorldManager } from "./world";
 import { type IServerCapabilities } from "./capabilities/ICapabilities";
 import { type IServerLifecycle, type ServerStoppingHandler } from "./lifecycle";
-import { type IServerCommands } from "./commands";
 
 type MultiplayerType = "RageMP" | "AltV" | "Mock" | "VIMP" | "RockSandbox";
 
@@ -95,8 +94,6 @@ export class RockMod {
 
   private readonly _lifecycle: IServerLifecycle;
 
-  private readonly _commands: IServerCommands;
-
   public get net(): INetManager {
     return this._net;
   }
@@ -160,11 +157,6 @@ export class RockMod {
     return this._lifecycle.onStopping(handler);
   }
 
-  /** How far the platform has applied the commands sent to players and entities. */
-  public get commands(): IServerCommands {
-    return this._commands;
-  }
-
   protected constructor(managersFactory: IManagersFactory) {
     this._net = managersFactory.createNetManager();
     this._blips = managersFactory.createBlipsManager();
@@ -178,6 +170,5 @@ export class RockMod {
     this._world = managersFactory.createWorldManager();
     this._capabilities = managersFactory.createCapabilities();
     this._lifecycle = managersFactory.createLifecycle();
-    this._commands = managersFactory.createCommands();
   }
 }

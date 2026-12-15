@@ -1,5 +1,4 @@
 import { type IServerLifecycle, createServerLifecycle } from "../../lifecycle";
-import { createServerCommands, type IServerCommands } from "../../commands";
 import { getRockSandbox } from "../../internal/getRockSandbox";
 import { type IManagersFactory } from "../common/IManagersFactory";
 import { type IServerCapabilities } from "../../capabilities/ICapabilities";
@@ -79,13 +78,5 @@ export class RockSandboxManagersFactory implements IManagersFactory {
       // RockSandbox awaits the promise each `serverStopping` handler returns.
       (handler) => getRockSandbox().on("serverStopping", handler),
     );
-  }
-
-  public createCommands(): IServerCommands {
-    // RockSandbox numbers its queued commands and publishes how far it applied them.
-    return createServerCommands({
-      queued: () => getRockSandbox().queuedCommands(),
-      applied: () => getRockSandbox().appliedCommands(),
-    });
   }
 }

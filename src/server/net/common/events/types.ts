@@ -9,8 +9,6 @@ export interface IPlayerQuitSnapshot {
   readonly position: Readonly<Pick<IVector3D, "x" | "y" | "z">>;
   readonly heading: number;
   readonly dimension: number;
-  /** The last command applied before the removal, as numbered by `RockMod.commands`. */
-  readonly appliedCommands: bigint;
 }
 
 export interface IPlayerDamageContext {

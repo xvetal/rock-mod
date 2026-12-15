@@ -3,8 +3,6 @@ import {
   type IWeaponState,
   type ICustomization,
   type IPlayer,
-  type IPlayerSnapshot,
-  readPlayerSnapshot,
 } from "../../common/player/IPlayer";
 import { AltVEntity, type IAltVEntityOptions } from "../entity/AltVEntity";
 import { type AltVVehicle } from "../vehicle/AltVVehicle";
@@ -96,10 +94,6 @@ export class AltVPlayer extends AltVEntity<Player> implements IPlayer {
 
   public get isDead(): boolean {
     return this.mpEntity.isDead;
-  }
-
-  public snapshot(): IPlayerSnapshot {
-    return readPlayerSnapshot(this);
   }
 
   public get ip(): string {
