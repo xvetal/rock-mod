@@ -11,11 +11,16 @@ import {
 } from "@RockMod/client/game";
 import { type IRGBA, type IVector3D, type IVector2D, Vector2D } from "@shared/index";
 import { RageEntityOverlayBatch } from "./RageEntityOverlayBatch";
+import { RageWorldEffectsApplier } from "./RageWorldEffectsApplier";
 
 export class RageGraphicsManager implements IGraphicsManager {
   public readonly supportsRuntimeTextures = false;
 
   private _entityOverlayPassEnabled = false;
+
+  public constructor() {
+    new RageWorldEffectsApplier().register();
+  }
 
   public drawSprite(textureDict: string, textureName: string, options: ISpriteOptions): void {
     const color = options.color;

@@ -62,3 +62,11 @@ export {
   type SyncVerified as RockModSyncVerified,
   SYNC_SUPPORT as ROCK_MOD_SYNC_SUPPORT,
 } from "../shared/sync/support";
+export {
+  type IWorldEffect as IRockModWorldEffect,
+  type IWorldEffectTarget as IRockModWorldEffectTarget,
+  type IWorldExplosionOptions as IRockModWorldExplosionOptions,
+  type IWorldFireOptions as IRockModWorldFireOptions,
+  type IWorldParticleOptions as IRockModWorldParticleOptions,
+  type IWorldPoint as IRockModWorldPoint,
+} from "./world";

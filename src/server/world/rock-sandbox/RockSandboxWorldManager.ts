@@ -1,4 +1,4 @@
-import { type IWorldManager, type IWorldTime } from "../common/IWorldManager";
+import { type IWorldEffect, type IWorldManager, type IWorldTime } from "../common/IWorldManager";
 import { WeatherTypeEnum } from "../../../shared/common/world";
 import { type RockSandboxWeatherPreset } from "@rock-sandbox/types/server";
 import { getRockSandbox } from "../../internal/getRockSandbox";
@@ -13,6 +13,14 @@ const toNative = new Map<WeatherTypeEnum, RockSandboxWeatherPreset>([
   [WeatherTypeEnum.CLOUDS, "cloudy"],
   [WeatherTypeEnum.OVERCAST, "overcast"],
 ]);
+
+let noWorldEffectsWarned = false;
+
+function warnNoWorldEffects(): void {
+  if (noWorldEffectsWarned) return;
+  noWorldEffectsWarned = true;
+  console.warn("[rock-mod] world effects (particles, fires, explosions) are not available on this platform");
+}
 
 export class RockSandboxWorldManager implements IWorldManager {
   public get time(): IWorldTime {
@@ -43,5 +51,21 @@ export class RockSandboxWorldManager implements IWorldManager {
 
   public setWeather(value: WeatherTypeEnum): void {
     getRockSandbox().world.setWeather(toNative.get(value) ?? (value as unknown as RockSandboxWeatherPreset));
+  }
+
+  // The sandbox has no GTA particles, fires or explosions.
+  public playParticle(): IWorldEffect | null {
+    warnNoWorldEffects();
+    return null;
+  }
+
+  public createFire(): IWorldEffect | null {
+    warnNoWorldEffects();
+    return null;
+  }
+
+  public createExplosion(): boolean {
+    warnNoWorldEffects();
+    return false;
   }
 }

@@ -1,7 +1,19 @@
-import { type IWorldManager, type IWorldTime } from "../common";
+import {
+  type IWorldEffect,
+  type IWorldEffectTarget,
+  type IWorldExplosionOptions,
+  type IWorldFireOptions,
+  type IWorldManager,
+  type IWorldParticleOptions,
+  type IWorldPoint,
+  type IWorldTime,
+} from "../common";
 import type { WeatherTypeEnum } from "../../../shared/common/world";
+import { RageWorldEffects } from "./RageWorldEffects";
 
 export class RageWorldManager implements IWorldManager {
+  private readonly _effects = new RageWorldEffects();
+
   public get time(): IWorldTime {
     return mp.world.time;
   }
@@ -30,6 +42,23 @@ export class RageWorldManager implements IWorldManager {
 
   public setWeather(value: WeatherTypeEnum): void {
     mp.world.weather = value;
+  }
+
+  public playParticle(
+    asset: string,
+    name: string,
+    at: IWorldPoint | IWorldEffectTarget,
+    options?: IWorldParticleOptions,
+  ): IWorldEffect | null {
+    return this._effects.playParticle(asset, name, at, options);
+  }
+
+  public createFire(position: IWorldPoint, options?: IWorldFireOptions): IWorldEffect | null {
+    return this._effects.createFire(position, options);
+  }
+
+  public createExplosion(position: IWorldPoint, type: number, options?: IWorldExplosionOptions): boolean {
+    return this._effects.createExplosion(position, type, options);
   }
 
   private static _normalizeHours(hours: number): number {

@@ -29,4 +29,16 @@ export class AltVWorldManager implements IWorldManager {
   public setWeather(): void {
     throw new Error("World weather was not implemented");
   }
+
+  public playParticle(): never {
+    throw new Error("World effects were not implemented");
+  }
+
+  public createFire(): never {
+    throw new Error("World effects were not implemented");
+  }
+
+  public createExplosion(): never {
+    throw new Error("World effects were not implemented");
+  }
 }

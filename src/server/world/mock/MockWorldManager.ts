@@ -1,4 +1,4 @@
-import { type IWorldManager, type IWorldTime } from "../common";
+import { type IWorldEffect, type IWorldManager, type IWorldTime } from "../common";
 import { WeatherTypeEnum } from "../../../shared/common/world";
 
 export class MockWorldManager implements IWorldManager {
@@ -43,6 +43,36 @@ export class MockWorldManager implements IWorldManager {
 
   public setWeather(value: WeatherTypeEnum): void {
     this._weather = value;
+  }
+
+  /** Kept effects (looped particles, fires) that were not destroyed, for tests. */
+  public readonly effects = new Set<IWorldEffect>();
+
+  public readonly explosions: { position: { x: number; y: number; z: number }; type: number }[] = [];
+
+  public playParticle(_asset: string, _name: string, _at: unknown, options: { looped?: boolean } = {}): IWorldEffect {
+    return options.looped === true ? this._keep() : { isExists: false, destroy: () => false };
+  }
+
+  public createFire(): IWorldEffect {
+    return this._keep();
+  }
+
+  public createExplosion(position: { x: number; y: number; z: number }, type: number): boolean {
+    this.explosions.push({ position: { x: position.x, y: position.y, z: position.z }, type });
+    return true;
+  }
+
+  private _keep(): IWorldEffect {
+    const effects = this.effects;
+    const effect: IWorldEffect = {
+      get isExists() {
+        return effects.has(effect);
+      },
+      destroy: () => effects.delete(effect),
+    };
+    effects.add(effect);
+    return effect;
   }
 
   private static _normalizeHours(hours: number): number {
