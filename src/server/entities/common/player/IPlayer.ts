@@ -244,6 +244,7 @@ export interface IPlayer extends IEntity {
   setArmour(value: number): void;
   /** Sets the exact total ammunition of the weapon (clip included); it does not add to the current amount. */
   setWeaponAmmo(weapon: string, ammo: number): void;
+  /** Ends with exactly `ammo` of the weapon (clip included), whatever ammunition of its type the player had. */
   giveWeapon(weapon: string, ammo: number): void;
   removeWeapon(weapon: string): void;
   /** Takes every weapon and its ammunition. */
