@@ -175,6 +175,20 @@ export class RockSandboxManagersFactory implements IManagersFactory {
         weaponShot: true,
         damageEvents: false,
       }),
+      graphics: Object.freeze({
+        entityOverlay: Object.freeze({
+          contour: false,
+          throughWalls: false,
+          width: false,
+          fill: false,
+          peds: false,
+          layer: false,
+          outerLine: false,
+          progress: false,
+          flash: false,
+          occludedPattern: false,
+        }),
+      }),
     });
   }
 }

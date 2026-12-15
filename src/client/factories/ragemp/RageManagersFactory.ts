@@ -175,6 +175,20 @@ export class RageManagersFactory implements IManagersFactory {
         weaponShot: true,
         damageEvents: true,
       }),
+      graphics: Object.freeze({
+        entityOverlay: Object.freeze({
+          contour: true,
+          throughWalls: true,
+          width: true,
+          fill: true,
+          peds: true,
+          layer: false,
+          outerLine: false,
+          progress: false,
+          flash: false,
+          occludedPattern: false,
+        }),
+      }),
     });
   }
 }

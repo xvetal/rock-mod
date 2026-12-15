@@ -10,6 +10,7 @@ import { VIMPControlsManager } from "@RockMod/client/game/vimp/controls/VIMPCont
 import { VIMPPlayersManager } from "@RockMod/client/entities/vimp/player/VIMPPlayersManager";
 import { VIMPLocalPlayerManager } from "@RockMod/client/game/vimp/localPlayer/VIMPLocalPlayerManager";
 import { VIMPPedsManager } from "@RockMod/client/entities/vimp/ped/VIMPPedsManager";
+import { getVimpEntityOverlay } from "@RockMod/client/game/vimp/graphics/VIMPEntityOverlayBatch";
 import { VIMPVehiclesManager } from "@RockMod/client/entities/vimp/vehicle/VIMPVehiclesManager";
 import { VIMPObjectsManager } from "@RockMod/client/entities/vimp/object/VIMPObjectsManager";
 import { VIMPMarkersManager } from "@RockMod/client/entities/vimp/marker/VIMPMarkersManager";
@@ -257,6 +258,23 @@ export class VIMPManagersFactory implements IManagersFactory {
       weaponShot: false,
       damageEvents: false,
     });
-    return Object.freeze({ combat });
+    // Without the client's silhouette pass every overlay is a one-pixel box hidden behind geometry.
+    const overlay = getVimpEntityOverlay()?.features;
+    const graphics = Object.freeze({
+      entityOverlay: Object.freeze({
+        contour: overlay?.contour === true,
+        // Both layers (visible part and part behind geometry) need the depth test.
+        throughWalls: overlay?.throughWalls === true && overlay.depthTest === true,
+        width: overlay?.width === true,
+        fill: overlay?.fill === true,
+        peds: overlay?.peds === true,
+        layer: overlay?.layer === true,
+        outerLine: overlay?.outerLine === true,
+        progress: overlay?.progress === true,
+        flash: overlay?.flash === true,
+        occludedPattern: overlay?.occludedPattern === true,
+      }),
+    });
+    return Object.freeze({ combat, graphics });
   }
 }

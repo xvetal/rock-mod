@@ -1,14 +1,17 @@
 /// <reference types="@vimp-mp/types/client" />
 
+import { type IEntityOverlayBatch, type IEntityOverlayStyle } from "../../common/graphics/IEntityOverlay";
 import {
   type IGraphicsManager,
   type ILoopedParticleFxAtCoordOptions,
   type IParticleFxAtCoordOptions,
+  type IPolyVertex,
   type IRuntimeTextureResult,
   type IScreenTextOptions,
   type ISpriteOptions,
 } from "../../common/graphics/IGraphicsManager";
-import { type IVector2D, type IVector3D, Vector2D } from "@shared/common/utils";
+import { type IRGBA, type IVector2D, type IVector3D, Vector2D } from "@shared/common/utils";
+import { VIMPEntityOverlayBatch } from "./VIMPEntityOverlayBatch";
 
 // `vimp.textures` пока нет в опубликованных типах клиента.
 interface IVimpRuntimeTextures {
@@ -74,6 +77,8 @@ export class VIMPGraphicsManager implements IGraphicsManager {
   private _pendingNativeDraw = false;
 
   private _textureEngineReady?: boolean;
+
+  private _entityOverlayPassEnabled = false;
 
   public get supportsRuntimeTextures(): boolean {
     const textures = getVimpTextures();
@@ -166,6 +171,40 @@ export class VIMPGraphicsManager implements IGraphicsManager {
     vimp.natives.graphics.animpostfxStop(effectName);
   }
 
+  public isScreenEffectActive(effectName: string): boolean {
+    return Boolean(vimp.natives.graphics.animpostfxIsRunning(effectName));
+  }
+
+  public drawPoly(a: IPolyVertex, b: IPolyVertex, c: IPolyVertex, color: IRGBA): void {
+    vimp.natives.graphics.drawPoly(
+      a.x,
+      a.y,
+      a.z,
+      b.x,
+      b.y,
+      b.z,
+      c.x,
+      c.y,
+      c.z,
+      color.r,
+      color.g,
+      color.b,
+      color.a ?? 255,
+    );
+  }
+
+  public setTimecycleModifier(modifierName: string): void {
+    vimp.natives.graphics.setTimecycleModifier(modifierName);
+  }
+
+  public setTimecycleModifierStrength(strength: number): void {
+    vimp.natives.graphics.setTimecycleModifierStrength(strength);
+  }
+
+  public clearTimecycleModifier(): void {
+    vimp.natives.graphics.clearTimecycleModifier();
+  }
+
   public setPtfxAssetNextCall(assetName: string): void {
     vimp.natives.graphics.useParticleFxAsset(assetName);
   }
@@ -217,5 +256,13 @@ export class VIMPGraphicsManager implements IGraphicsManager {
     // именами в разных биндингах.
     const result = vimp.natives.graphics.getActualScreenResolution();
     return new Vector2D(result.x, result.y);
+  }
+
+  public createEntityOverlayBatch(style: IEntityOverlayStyle): IEntityOverlayBatch {
+    return new VIMPEntityOverlayBatch(style, () => this._entityOverlayPassEnabled);
+  }
+
+  public setEntityOverlayPassEnabled(enabled: boolean): void {
+    this._entityOverlayPassEnabled = enabled;
   }
 }

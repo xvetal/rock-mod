@@ -1,6 +1,8 @@
 import { type IRGBA, type IVector2D, type IVector3D } from "@shared/common/utils";
+import { type IEntityOverlayBatch, type IEntityOverlayStyle } from "./IEntityOverlay";
 
 export type IParticleFxVector3D = Pick<IVector3D, "x" | "y" | "z">;
+export type IPolyVertex = Pick<IVector3D, "x" | "y" | "z">;
 
 export interface IScreenTextOptions {
   font: number;
@@ -61,10 +63,19 @@ export interface IGraphicsManager {
   world3dToScreen2d(position: IVector3D): IVector2D | null;
   startScreenEffect(effectName: string, duration: number, looped: boolean): void;
   stopScreenEffect(effectName: string): void;
+  isScreenEffectActive(effectName: string): boolean;
+  /** One-sided world triangle for this frame; visible from the side where a, b, c go counter-clockwise. */
+  drawPoly(a: IPolyVertex, b: IPolyVertex, c: IPolyVertex, color: IRGBA): void;
+  setTimecycleModifier(modifierName: string): void;
+  setTimecycleModifierStrength(strength: number): void;
+  clearTimecycleModifier(): void;
   setPtfxAssetNextCall(assetName: string): void;
   startParticleFxNonLoopedAtCoord(options: IParticleFxAtCoordOptions): boolean;
   startParticleFxLoopedAtCoord(options: ILoopedParticleFxAtCoordOptions): number;
   stopParticleFxLooped(handle: number, p1: boolean): void;
   getSafeZoneSize(): number;
   getActiveScreenResolution(): IVector2D;
+  /** Contour highlight for entities; drawn only while the overlay pass is enabled. */
+  createEntityOverlayBatch(style: IEntityOverlayStyle): IEntityOverlayBatch;
+  setEntityOverlayPassEnabled(enabled: boolean): void;
 }
