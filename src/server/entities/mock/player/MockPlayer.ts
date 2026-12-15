@@ -6,7 +6,7 @@ import {
   readPlayerSnapshot,
 } from "../../common/player/IPlayer";
 import { MockEntity, type IMockEntityOptions } from "../entity/MockEntity";
-import { type Vector3D } from "../../../../shared/common/utils/math/Vectors";
+import { type IVector3D, type Vector3D } from "../../../../shared/common/utils/math/Vectors";
 import { RockMod } from "../../../RockMod";
 import { type RageVehicle } from "../../ragemp/vehicle/RageVehicle";
 import { type IMockClientRPC } from "../../../net/mock/rpc/MockRPCManager";
@@ -375,6 +375,38 @@ export class MockPlayer extends MockEntity implements IPlayer {
 
   public stopAnimation(): void {
     throw new Error("Not implemented: stopAnimation");
+  }
+
+  private _clipsets: { move: string | null; strafe: string | null } = { move: null, strafe: null };
+
+  private _attachedTo: IPlayer | null = null;
+
+  public get movementClipset(): string | null {
+    return this._clipsets.move;
+  }
+
+  public get strafeClipset(): string | null {
+    return this._clipsets.strafe;
+  }
+
+  public setMovementClipset(name: string | null, strafe?: string | null): void {
+    this._clipsets = { move: name, strafe: strafe === undefined ? this._clipsets.strafe : strafe };
+  }
+
+  public attachTo(parent: IPlayer, _bone: number, _offset: IVector3D, _rotation: IVector3D): boolean {
+    if (parent.id === this.id) return false;
+    this._attachedTo = parent;
+    return true;
+  }
+
+  public detach(): boolean {
+    if (!this._attachedTo) return false;
+    this._attachedTo = null;
+    return true;
+  }
+
+  public get attachedTo(): IPlayer | null {
+    return this._attachedTo;
   }
 
   public get alpha(): number {

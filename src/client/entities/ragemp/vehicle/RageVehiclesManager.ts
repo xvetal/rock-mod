@@ -1,6 +1,8 @@
 import { RageEntitiesManager } from "../entity/RageEntitiesManager";
 import { RageVehicle } from "./RageVehicle";
 import { RageVehicleStateSync } from "./RageVehicleStateSync";
+import { RageVehicleEngineSync } from "./RageVehicleEngineSync";
+import { RageTrailerHitchSync } from "./RageTrailerHitchSync";
 import { type IVehicleCreateOptions, type IVehiclesManager } from "../../common/vehicle/IVehiclesManager";
 
 export interface IRageVehicleCreateOptions extends IVehicleCreateOptions {}
@@ -11,7 +13,11 @@ export class RageVehiclesManager extends RageEntitiesManager<RageVehicle> implem
       baseObjectsType: "vehicle",
     });
     // Registers RAGE stream-in and data handlers for state RAGE does not sync.
-    new RageVehicleStateSync((mpVehicle) => this.findByID(mpVehicle.id) ?? this.registerById(mpVehicle.id));
+    const resolve = (mpVehicle: VehicleMp): RageVehicle =>
+      this.findByID(mpVehicle.id) ?? this.registerById(mpVehicle.id);
+    new RageVehicleStateSync(resolve);
+    new RageVehicleEngineSync(resolve);
+    new RageTrailerHitchSync(resolve);
   }
 
   public create(options: IRageVehicleCreateOptions): RageVehicle {

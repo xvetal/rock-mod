@@ -384,6 +384,30 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
     return rockSandboxNotImplemented("server", "RockSandboxPlayer.stopAnimation");
   }
 
+  public get movementClipset(): string | null {
+    return null;
+  }
+
+  public get strafeClipset(): string | null {
+    return null;
+  }
+
+  public setMovementClipset(_name: string | null, _strafe?: string | null): void {
+    return rockSandboxNotImplemented("server", "RockSandboxPlayer.setMovementClipset");
+  }
+
+  public attachTo(_parent: IPlayer, _bone: number, _offset: IVector3D, _rotation: IVector3D): boolean {
+    return false;
+  }
+
+  public detach(): boolean {
+    return false;
+  }
+
+  public get attachedTo(): IPlayer | null {
+    return null;
+  }
+
   public get alpha(): number {
     return rockSandboxNotImplemented("server", "RockSandboxPlayer.alpha");
   }

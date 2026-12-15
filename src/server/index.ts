@@ -28,7 +28,14 @@ export { type ClientEmitResult as RockModClientEmitResult } from "./net/common/e
 export {
   type PlayerAnimationEndReason as RockModPlayerAnimationEndReason,
   type PlayerAnimationKind as RockModPlayerAnimationKind,
+  type PlayerDetachReason as RockModPlayerDetachReason,
 } from "./net/common/events/types";
+export {
+  type VehicleHitchKind as RockModVehicleHitchKind,
+  type VehicleTrailerDetachReason as RockModVehicleTrailerDetachReason,
+} from "../shared/internal/vehicleTrailerMeta";
+export { type IVehicleHitch as IRockModVehicleHitch } from "./entities/common/vehicle/IVehicle";
+export { type IPlayerAttachOptions as IRockModPlayerAttachOptions } from "./entities/common/player/IPlayer";
 
 export { type IPlayerDamageContext as IRockModPlayerDamageContext } from "./net/common/events/types";
 export { type IWeaponDamageProfile as IRockModWeaponDamageProfile } from "./entities/common/player/IPlayer";

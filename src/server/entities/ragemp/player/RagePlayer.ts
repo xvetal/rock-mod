@@ -3,6 +3,7 @@ import {
   type IWeaponState,
   type ICustomization,
   type IPlayer,
+  type IPlayerAttachOptions,
   type IPlayerSnapshot,
   readPlayerSnapshot,
 } from "../../common/player/IPlayer";
@@ -11,10 +12,18 @@ import { RockMod } from "../../../RockMod";
 import { type RageVehicle } from "../vehicle/RageVehicle";
 import { MathClamp } from "../../../../shared/common/utils/math/Math";
 import { type IServerToClientEvents, type Vector3D } from "../../../../shared";
+import { type IVector3D } from "../../../../shared/common/utils/math/Vectors";
 import { type IClientRPCList } from "../../../../shared/net/common/rpc/types";
 import { type ClientEmitResult, ServerInternalEventName } from "../../../net/common/events/types";
 import { PLAYER_CONTROL_META } from "../../../../shared/internal/playerControlMeta";
-import { PLAYER_SCENARIO_META, toEntityAlpha } from "../../../../shared/internal/entityPresentationMeta";
+import {
+  PLAYER_CLIPSET_META,
+  PLAYER_SCENARIO_META,
+  isClipsetName,
+  readPlayerClipset,
+  toEntityAlpha,
+} from "../../../../shared/internal/entityPresentationMeta";
+import { ragePlayerAttachments } from "./RagePlayerAttachments";
 
 interface IRagePlayerOptions extends IRageEntityOptions<PlayerMp> {}
 
@@ -36,6 +45,7 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
     super.setDimension(value);
     const current = this.dimension;
     if (current !== previous) {
+      ragePlayerAttachments.onDimensionChange(this);
       RockMod.instance.net.events.emitInternal(ServerInternalEventName.PlayerDimensionChange, this, previous, current);
     }
   }
@@ -107,6 +117,44 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
 
   public setAlpha(alpha: number): void {
     this.mpEntity.alpha = toEntityAlpha(alpha);
+  }
+
+  // RAGE has no server clip sets: streamed clients load and apply the synced ones, also after stream-in.
+  public get movementClipset(): string | null {
+    return readPlayerClipset(this.mpEntity.getVariable(PLAYER_CLIPSET_META)).move;
+  }
+
+  public get strafeClipset(): string | null {
+    return readPlayerClipset(this.mpEntity.getVariable(PLAYER_CLIPSET_META)).strafe;
+  }
+
+  public setMovementClipset(name: string | null, strafe?: string | null): void {
+    if ((name !== null && !isClipsetName(name)) || (strafe && !isClipsetName(strafe))) {
+      console.warn(`[rock-mod] Clip set "${String(name)}"/"${String(strafe)}" refused for player ${this.id}: bad name`);
+      return;
+    }
+    const current = readPlayerClipset(this.mpEntity.getVariable(PLAYER_CLIPSET_META));
+    const next = { move: name, strafe: strafe === undefined ? current.strafe : strafe };
+    if (next.move === current.move && next.strafe === current.strafe) return;
+    this.mpEntity.setVariable(PLAYER_CLIPSET_META, next.move === null && next.strafe === null ? null : next);
+  }
+
+  public attachTo(
+    parent: IPlayer,
+    bone: number,
+    offset: IVector3D,
+    rotation: IVector3D,
+    options?: IPlayerAttachOptions,
+  ): boolean {
+    return ragePlayerAttachments.attach(this, parent, bone, offset, rotation, options);
+  }
+
+  public detach(): boolean {
+    return ragePlayerAttachments.detach(this, "script");
+  }
+
+  public get attachedTo(): IPlayer | null {
+    return ragePlayerAttachments.parentOf(this);
   }
 
   // RAGE has no server scenarios: clients start the synced one, including for players streaming in later.

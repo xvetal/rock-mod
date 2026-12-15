@@ -213,6 +213,14 @@ export class VIMPPlayersManager extends VIMPEntitiesManager<VIMPPlayer> implemen
         if (!player) return;
         net.events.emitInternal(ServerInternalEventName.PlayerAnimationEnd, player, kind, reason);
       },
+      entityDetached: (child, parent, reason) => {
+        // Attached objects are handled by the attachments sync; only players hung by `attachTo` are reported.
+        if (vimp.players.getById(child.id) !== child) return;
+        const player = this.findByID(child.id);
+        if (!player) return;
+        const parentPlayer = parent && vimp.players.getById(parent.id) === parent ? this.findByID(parent.id) : null;
+        net.events.emitInternal(ServerInternalEventName.PlayerDetached, player, parentPlayer, reason);
+      },
       playerDimensionChange: (vimpPlayer, oldDim, newDim) => {
         const player = this.findByID(vimpPlayer.id);
         if (!player) return;

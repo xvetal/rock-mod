@@ -1,5 +1,5 @@
 import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../../shared/common/vehicle-lights";
-import { type IVehicle } from "../../common/vehicle/IVehicle";
+import { type IVehicle, type IVehicleHitch } from "../../common/vehicle/IVehicle";
 import { type IRGBA } from "../../../../shared/common/utils";
 import { type IPlayer } from "../../common/player";
 import { RockSandboxEntity } from "../entity/RockSandboxEntity";
@@ -10,6 +10,7 @@ import { type RockSandboxVehicle as NativeVehicle } from "@rock-sandbox/types/se
 import { BaseObjectType } from "../../../../shared";
 import { Vector3D, type IVector3D } from "../../../../shared/common/utils/math/Vectors";
 import { wrapPlayer } from "../player/RockSandboxPlayer";
+import { type VehicleHitchKind } from "../../../../shared/internal/vehicleTrailerMeta";
 export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
   public get indicatorMode(): VehicleIndicatorMode {
     return this._nativeVehicle.indicatorMode;
@@ -287,6 +288,14 @@ export class RockSandboxVehicle extends RockSandboxEntity implements IVehicle {
   public repair(): boolean {
     this._nativeVehicle.repair();
     return true;
+  }
+
+  public get hitch(): IVehicleHitch | null {
+    return null;
+  }
+
+  public setTrailer(_cab: IVehicle | null, _kind?: VehicleHitchKind, _forced?: boolean): boolean {
+    return false;
   }
 
   public get alpha(): number {

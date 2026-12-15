@@ -2,9 +2,24 @@ import { type IObjectCreateOptions, type IObjectsManager } from "../../common/ob
 import type { ObjectCreateOptions } from "@vimp-mp/types/server";
 import { VIMPEntitiesManager } from "../entity/VIMPEntitiesManager";
 import { VIMPObject, type IVIMPObjectNative } from "./VIMPObject";
-import { setObjectPhysicsMeta } from "../../common/object/objectPhysicsMeta";
 
 export interface IVIMPObjectCreateOptions extends IObjectCreateOptions {}
+
+let noPhysicsWarned = false;
+
+/** Create flags `frozen` and `collidable` through the server object; older servers drop them with a warning. */
+function applyPhysics(vimpObject: IVIMPObjectNative, options: IObjectCreateOptions): void {
+  if (options.frozen !== true && options.collidable !== true) return;
+  if (vimp.supportsEntityPhysics !== true || !vimpObject.setCollision) {
+    if (!noPhysicsWarned) {
+      noPhysicsWarned = true;
+      console.warn("[rock-mod] VIMP: no vimp.supportsEntityPhysics; object frozen/collidable flags are dropped");
+    }
+    return;
+  }
+  if (options.frozen === true) vimpObject.frozen = true;
+  if (options.collidable === true) vimpObject.setCollision(true, true);
+}
 
 export class VIMPObjectsManager extends VIMPEntitiesManager<VIMPObject> implements IObjectsManager {
   public constructor() {
@@ -42,7 +57,7 @@ export class VIMPObjectsManager extends VIMPEntitiesManager<VIMPObject> implemen
       alpha,
       onDestroy: (o): void => this.releaseBaseObject(o),
     });
-    setObjectPhysicsMeta(object, options);
+    applyPhysics(vimpObject, options);
     this.registerNewBaseObject(object);
 
     return object;

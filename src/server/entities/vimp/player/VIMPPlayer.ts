@@ -3,6 +3,7 @@ import {
   type IWeaponState,
   type ICustomization,
   type IPlayer,
+  type IPlayerAttachOptions,
   type IPlayerSnapshot,
   readPlayerSnapshot,
 } from "../../common/player/IPlayer";
@@ -15,8 +16,8 @@ import { type IClientRPCList } from "../../../../shared/net/common/rpc/types";
 import { type IVector3D, Vector3D } from "../../../../shared/common/utils/math/Vectors";
 import { MathClamp } from "../../../../shared/common/utils/math/Math";
 import { RockMod } from "../../../RockMod";
-import { PLAYER_CONTROL_META } from "../../../../shared/internal/playerControlMeta";
-import { ENTITY_ALPHA_META, toEntityAlpha } from "../../../../shared/internal/entityPresentationMeta";
+import { isClipsetName, toEntityAlpha } from "../../../../shared/internal/entityPresentationMeta";
+import { vimpFeature } from "../vimpFeature";
 import type { Player as VimpPlayer, PlayerAppearanceChange } from "@vimp-mp/types/server";
 
 let noScenariosWarned = false;
@@ -125,21 +126,22 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     throw new Error("Not implemented: VIMPPlayer.setClientTransformEnabled");
   }
 
-  // VIMP has no server API for these; the client adapter applies the player meta with natives.
   public get collisionEnabled(): boolean {
-    return !this._vimpPlayer.hasStreamSyncedMeta(PLAYER_CONTROL_META.collisionDisabled);
+    return vimp.supportsEntityPhysics === true ? this._vimpPlayer.collision : true;
   }
 
   public setCollision(enabled: boolean, keepPhysics: boolean): void {
-    this._setControlMeta(PLAYER_CONTROL_META.collisionDisabled, enabled ? null : { keepPhysics: keepPhysics === true });
+    if (vimpFeature("supportsEntityPhysics", "VIMPPlayer.setCollision")) {
+      this._vimpPlayer.setCollision(enabled, keepPhysics === true);
+    }
   }
 
   public get frozen(): boolean {
-    return this._vimpPlayer.hasStreamSyncedMeta(PLAYER_CONTROL_META.frozen);
+    return vimp.supportsEntityPhysics === true ? this._vimpPlayer.frozen : false;
   }
 
   public freezePosition(frozen: boolean): void {
-    this._setControlMeta(PLAYER_CONTROL_META.frozen, frozen ? true : null);
+    if (vimpFeature("supportsEntityPhysics", "VIMPPlayer.freezePosition")) this._vimpPlayer.frozen = frozen;
   }
 
   public get invincible(): boolean {
@@ -168,11 +170,62 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
   }
 
   public get collisionWithPlayers(): boolean {
-    return !this._vimpPlayer.hasStreamSyncedMeta(PLAYER_CONTROL_META.noPlayerCollision);
+    return vimp.supportsEntityPhysics === true ? this._vimpPlayer.collisionWithPlayers : true;
   }
 
   public setCollisionWithPlayers(enabled: boolean): void {
-    this._setControlMeta(PLAYER_CONTROL_META.noPlayerCollision, enabled ? null : true);
+    if (vimpFeature("supportsEntityPhysics", "VIMPPlayer.setCollisionWithPlayers")) {
+      this._vimpPlayer.collisionWithPlayers = enabled;
+    }
+  }
+
+  public get movementClipset(): string | null {
+    return vimp.supportsPlayerClipsets === true ? this._vimpPlayer.movementClipset : null;
+  }
+
+  public get strafeClipset(): string | null {
+    return vimp.supportsPlayerClipsets === true ? this._vimpPlayer.strafeClipset : null;
+  }
+
+  public setMovementClipset(name: string | null, strafe?: string | null): void {
+    if (!vimpFeature("supportsPlayerClipsets", "VIMPPlayer.setMovementClipset")) return;
+    if ((name !== null && !isClipsetName(name)) || (strafe && !isClipsetName(strafe))) {
+      console.warn(`[rock-mod] Clip set "${String(name)}"/"${String(strafe)}" refused for player ${this.id}: bad name`);
+      return;
+    }
+    this._vimpPlayer.movementClipset = name;
+    if (strafe !== undefined) this._vimpPlayer.strafeClipset = strafe;
+  }
+
+  public attachTo(
+    parent: IPlayer,
+    bone: number,
+    offset: IVector3D,
+    rotation: IVector3D,
+    options?: IPlayerAttachOptions,
+  ): boolean {
+    if (!vimpFeature("supportsPlayerAttach", "VIMPPlayer.attachTo")) return false;
+    const target = vimp.players.getById(parent.id);
+    if (!target) return false;
+    return this._vimpPlayer.attachTo(
+      target,
+      bone,
+      { x: offset.x, y: offset.y, z: offset.z },
+      { x: rotation.x, y: rotation.y, z: rotation.z },
+      { collision: options?.collision === true, fixedRotation: options?.fixedRotation !== false },
+    );
+  }
+
+  public detach(): boolean {
+    if (vimp.supportsPlayerAttach !== true) return false;
+    return this._vimpPlayer.detach();
+  }
+
+  public get attachedTo(): IPlayer | null {
+    if (vimp.supportsPlayerAttach !== true) return null;
+    const parent = this._vimpPlayer.attachedTo;
+    if (!parent || vimp.players.getById(parent.id) !== parent) return null;
+    return RockMod.instance.players.findByID(parent.id);
   }
 
   public get isDead(): boolean {
@@ -525,17 +578,12 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     if (this.scenario !== null) this._vimpPlayer.stopAnimation();
   }
 
-  // Until VIMP has a player alpha the client adapter applies the stream meta.
   public get alpha(): number {
-    return toEntityAlpha(this._vimpPlayer.getStreamSyncedMeta(ENTITY_ALPHA_META));
+    return vimp.supportsEntityVisibility === true ? toEntityAlpha(this._vimpPlayer.alpha) : 255;
   }
 
   public setAlpha(alpha: number): void {
-    const value = toEntityAlpha(alpha);
-    if (value < 255) this._vimpPlayer.setStreamSyncedMeta(ENTITY_ALPHA_META, value);
-    else if (this._vimpPlayer.hasStreamSyncedMeta(ENTITY_ALPHA_META)) {
-      this._vimpPlayer.deleteStreamSyncedMeta(ENTITY_ALPHA_META);
-    }
+    if (vimpFeature("supportsEntityVisibility", "VIMPPlayer.setAlpha")) this._vimpPlayer.alpha = toEntityAlpha(alpha);
   }
 
   public removeFromVehicle(): void {
@@ -545,14 +593,5 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
   private _warnRefused(method: string, applied: boolean): void {
     if (!applied)
       console.warn(`[rock-mod] VIMPPlayer.${method} refused for player ${this.id}; reason in the VIMP server log`);
-  }
-
-  // The default state carries no key, so a player without overrides sends no meta at all.
-  private _setControlMeta(key: string, value: unknown): void {
-    if (value !== null) {
-      this._vimpPlayer.setStreamSyncedMeta(key, value);
-    } else if (this._vimpPlayer.hasStreamSyncedMeta(key)) {
-      this._vimpPlayer.deleteStreamSyncedMeta(key);
-    }
   }
 }

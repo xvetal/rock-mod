@@ -1,12 +1,13 @@
 import type { Player as VimpClientPlayer, StreamSyncedMetaChangePayload } from "@vimp-mp/types/client";
-import { PLAYER_CONTROL_META_KEYS } from "@shared/internal/playerControlMeta";
+import { PLAYER_CONTROL_META } from "@shared/internal/playerControlMeta";
 import {
   PlayerControlSync,
   type IPlayerControlPlatform,
   type IPlayerControlView,
 } from "../../common/player/PlayerControlSync";
 
-const CONTROL_META_KEYS = new Set<string>(PLAYER_CONTROL_META_KEYS);
+// Freeze and collision are VIMP player properties; only the client-held protection still comes as meta.
+const CONTROL_META_KEYS = new Set<string>([PLAYER_CONTROL_META.invincible]);
 
 function toView(player: VimpClientPlayer | null | undefined): IPlayerControlView | null {
   if (!player || !player.isStreamed) return null;
@@ -38,7 +39,7 @@ const platform: IPlayerControlPlatform = {
   setInvincible: (handle, invincible) => vimp.natives.entity.setEntityInvincible(handle, invincible, false),
 };
 
-/** Feeds VIMP stream-synced player meta into the shared player control sync. */
+/** Feeds the VIMP stream-synced protection meta into the shared player control sync. */
 export class VIMPPlayerControlSync {
   private readonly _sync = new PlayerControlSync(platform);
 

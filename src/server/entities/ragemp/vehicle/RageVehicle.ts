@@ -1,7 +1,9 @@
 import { toEntityAlpha } from "../../../../shared/internal/entityPresentationMeta";
 import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../../shared/common/vehicle-lights";
 import { type IRageEntityOptions, RageEntity } from "../entity/RageEntity";
-import { type IVehicle } from "../../common/vehicle/IVehicle";
+import { type IVehicle, type IVehicleHitch } from "../../common/vehicle/IVehicle";
+import { type VehicleHitchKind } from "../../../../shared/internal/vehicleTrailerMeta";
+import { rageTrailerHitches } from "./RageTrailerHitches";
 import { RGBA } from "../../../../shared/common/utils";
 import { type RagePlayer } from "../player/RagePlayer";
 import { RockMod } from "../../../RockMod";
@@ -86,6 +88,20 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
   public get traileredBy(): RageVehicle | null {
     const tractor = this.mpEntity.traileredBy;
     return tractor ? (RockMod.instance.vehicles.findByID(tractor.id) as RageVehicle | null) : null;
+  }
+
+  public get hitch(): IVehicleHitch | null {
+    return rageTrailerHitches.get(this);
+  }
+
+  // RAGE has no server hitch: clients hitch the pair from a vehicle variable.
+  public setTrailer(cab: IVehicle | null, kind: VehicleHitchKind = "trailer", forced = false): boolean {
+    return rageTrailerHitches.set(this, cab, kind, forced);
+  }
+
+  public override setDimension(value: number): void {
+    super.setDimension(value);
+    rageTrailerHitches.onDimensionChange(this);
   }
 
   public get isEngineOn(): boolean {
@@ -321,6 +337,7 @@ export class RageVehicle extends RageEntity<VehicleMp> implements IVehicle {
 
   public override destroy(): void {
     this._stopEngineHealthWatch();
+    rageTrailerHitches.forgetVehicle(this);
     super.destroy();
   }
 

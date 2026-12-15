@@ -1,9 +1,10 @@
 import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../../shared/common/vehicle-lights";
-import { type IVehicle } from "../../common/vehicle/IVehicle";
+import { type IVehicle, type IVehicleHitch } from "../../common/vehicle/IVehicle";
 import { MockEntity, type IMockEntityOptions } from "../entity/MockEntity";
 import { type IRGBA, RGBA } from "../../../../shared/common/utils";
 import { type MockPlayer } from "../player/MockPlayer";
 import { MathClamp } from "../../../../shared/common/utils/math/Math";
+import { type VehicleHitchKind } from "../../../../shared/internal/vehicleTrailerMeta";
 
 export interface IMockVehicleOptions extends IMockEntityOptions {
   engine?: boolean;
@@ -349,6 +350,14 @@ export class MockVehicle extends MockEntity implements IVehicle {
     this.setEngineHealth(1000);
     this._petrolTankHealth = 1000;
     return true;
+  }
+
+  public get hitch(): IVehicleHitch | null {
+    return null;
+  }
+
+  public setTrailer(_cab: IVehicle | null, _kind?: VehicleHitchKind, _forced?: boolean): boolean {
+    return false;
   }
 
   public get alpha(): number {

@@ -1,5 +1,6 @@
 import { RageEntitiesManager } from "../entity/RageEntitiesManager";
 import { RagePlayer } from "./RagePlayer";
+import { ragePlayerAttachments } from "./RagePlayerAttachments";
 import {
   type IPedPlayerCreateOptions,
   type IPlayersManager,
@@ -306,6 +307,7 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
 
         this._sessions.set(mpPlayer, player);
         this._zeroHealth.delete(player);
+        ragePlayerAttachments.onQuit(player);
         if (this._leaving.has(player)) return;
         this._leaving.add(player);
         try {

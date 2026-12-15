@@ -13,6 +13,9 @@ export interface IVIMPObjectNative extends StreamSyncedMeta {
   model: number;
   dimension: number;
   alpha: number;
+  /** Present with `vimp.supportsEntityPhysics`. */
+  frozen?: boolean;
+  setCollision?(enabled: boolean, keepPhysics?: boolean): boolean;
   destroy(): boolean;
 }
 

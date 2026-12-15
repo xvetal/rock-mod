@@ -19,6 +19,18 @@ export class VIMPVehiclesManager extends VIMPEntitiesManager<VIMPVehicle> implem
       if (!vehicle) return;
       RockMod.instance.net.events.emitInternal(ServerInternalEventName.VehicleDeath, vehicle);
     });
+    vimp.on("vehicleTrailerAttached", (vimpVehicle, tractor, kind) => {
+      const vehicle = this.findByID(vimpVehicle.id);
+      if (!vehicle) return;
+      const cab = tractor ? this.findByID(tractor.id) : null;
+      RockMod.instance.net.events.emitInternal(ServerInternalEventName.VehicleTrailerAttached, vehicle, cab, kind);
+    });
+    vimp.on("vehicleTrailerDetached", (vimpVehicle, tractor, reason) => {
+      const vehicle = this.findByID(vimpVehicle.id);
+      if (!vehicle) return;
+      const cab = tractor ? this.findByID(tractor.id) : null;
+      RockMod.instance.net.events.emitInternal(ServerInternalEventName.VehicleTrailerDetached, vehicle, cab, reason);
+    });
   }
 
   public create(options: IVIMPVehicleCreateOptions): VIMPVehicle {

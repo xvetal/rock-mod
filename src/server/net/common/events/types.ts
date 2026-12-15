@@ -1,5 +1,6 @@
 import { type IBaseObject, type IColshape, type IPed, type IPlayer, type IVehicle } from "../../../entities";
 import { type IVector3D } from "../../../../shared/common/utils/math/Vectors";
+import { type VehicleHitchKind, type VehicleTrailerDetachReason } from "../../../../shared/internal/vehicleTrailerMeta";
 
 /** Frozen final values in SDK coordinates, supplied by platforms with historical exit state. */
 export interface IPlayerQuitSnapshot {
@@ -120,6 +121,9 @@ export enum ServerInternalEventName {
   EntityDestroyed = "rm::entityDestroyed",
   PedControllerChange = "rm::pedControllerChange",
   PlayerAnimationEnd = "rm::playerAnimationEnd",
+  PlayerDetached = "rm::playerDetached",
+  VehicleTrailerAttached = "rm::vehicleTrailerAttached",
+  VehicleTrailerDetached = "rm::vehicleTrailerDetached",
 }
 
 export interface IServerInternalEvents {
@@ -190,7 +194,33 @@ export interface IServerInternalEvents {
     kind: PlayerAnimationKind,
     reason: PlayerAnimationEndReason,
   ) => void;
+  /**
+   * A player hung by `attachTo` dropped off: `detach()` (`script`), the parent left (`parentDestroyed`),
+   * or one of them changed dimension (`dimension`).
+   */
+  [ServerInternalEventName.PlayerDetached]: (
+    player: IPlayer,
+    parent: IPlayer | null,
+    reason: PlayerDetachReason,
+  ) => void;
+  /**
+   * The driver's game hitched `trailer` to `cab` on its own (backing onto a trailer, a tow hook); it is now
+   * a server hitch. `setTrailer` does not fire it. Fires where the platform reports it (VIMP), otherwise never.
+   */
+  [ServerInternalEventName.VehicleTrailerAttached]: (
+    trailer: IVehicle,
+    cab: IVehicle | null,
+    kind: VehicleHitchKind,
+  ) => void;
+  /** A hitch ended; `physics` and `failed` mean the game lost the pair, never for a forced hitch. */
+  [ServerInternalEventName.VehicleTrailerDetached]: (
+    trailer: IVehicle,
+    cab: IVehicle | null,
+    reason: VehicleTrailerDetachReason,
+  ) => void;
 }
+
+export type PlayerDetachReason = "script" | "parentDestroyed" | "dimension";
 
 export type PlayerAnimationKind = "animation" | "scenario";
 

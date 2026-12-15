@@ -1,12 +1,13 @@
 import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../../shared/common/vehicle-lights";
 import { AltVEntity, type IAltVEntityOptions } from "../entity/AltVEntity";
-import { type IVehicle } from "../../common/vehicle/IVehicle";
+import { type IVehicle, type IVehicleHitch } from "../../common/vehicle/IVehicle";
 import Vehicle = AltVServer.Vehicle;
 import VehicleLockState = AltVShared.VehicleLockState;
 import { RGBA } from "../../../../shared/common/utils";
 import { type AltVPlayer } from "../player/AltVPlayer";
 import { RockMod } from "../../../RockMod";
 import { MathClamp } from "../../../../shared/common/utils/math/Math";
+import { type VehicleHitchKind } from "../../../../shared/internal/vehicleTrailerMeta";
 
 export interface IAltVVehicleOptions extends IAltVEntityOptions<Vehicle> {}
 
@@ -268,6 +269,14 @@ export class AltVVehicle extends AltVEntity<Vehicle> implements IVehicle {
 
   private static _clampColorId(value: number): number {
     return MathClamp(value, AltVVehicle._minColorId, AltVVehicle._maxColorId);
+  }
+
+  public get hitch(): IVehicleHitch | null {
+    return null;
+  }
+
+  public setTrailer(_cab: IVehicle | null, _kind?: VehicleHitchKind, _forced?: boolean): boolean {
+    return false;
   }
 
   public get alpha(): number {

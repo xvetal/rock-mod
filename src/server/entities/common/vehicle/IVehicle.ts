@@ -2,6 +2,7 @@ import { type IEntity, type IEntityOptions } from "../entity/IEntity";
 import { type IRGBA } from "../../../../shared/common/utils";
 import { type IPlayer } from "../player";
 import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../../shared/common/vehicle-lights";
+import { type VehicleHitchKind } from "../../../../shared/internal/vehicleTrailerMeta";
 
 export enum VehicleSeat {
   NONE = 255,
@@ -26,6 +27,14 @@ export enum VehicleSeat {
 
 export interface IVehicleOptions extends IEntityOptions {}
 
+/** Server hitch of a towed vehicle. */
+export interface IVehicleHitch {
+  readonly tractor: IVehicle | null;
+  readonly kind: VehicleHitchKind;
+  /** The pair is hitched again when the game separates it; it never ends with `physics`. */
+  readonly forced: boolean;
+}
+
 export interface IVehicle extends IEntity {
   /** Synced to every client and applied on stream-in. */
   get indicatorMode(): VehicleIndicatorMode;
@@ -45,6 +54,14 @@ export interface IVehicle extends IEntity {
   get trailer(): IVehicle | null;
   /** Vehicle towing this one; null when none or the platform does not report it. */
   get traileredBy(): IVehicle | null;
+  /** Hitch of this vehicle as the towed one, set by `setTrailer` or by the driver's game; null when none. */
+  get hitch(): IVehicleHitch | null;
+  /**
+   * Hitches this vehicle to `cab` (trailer hitch or tow hook); `null` ends the hitch with reason `script`.
+   * Every client shows the pair, also after stream-in. `false` for the same vehicle, another dimension,
+   * or a cab that already tows another vehicle or is towed itself. A physical break fires `rm::vehicleTrailerDetached`.
+   */
+  setTrailer(cab: IVehicle | null, kind?: VehicleHitchKind, forced?: boolean): boolean;
   /** Engine state decided by the server; clients read it as `syncedEngineOn`. */
   get isEngineOn(): boolean;
   /** RockSandbox uses -1 when the model retains its authored base paint. */

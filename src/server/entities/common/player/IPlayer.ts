@@ -22,6 +22,14 @@ export interface ICustomization {
   faceFeatures: number[];
 }
 
+/** How an attached player sits on its parent. */
+export interface IPlayerAttachOptions {
+  /** Collide with the world while attached; default `false`. */
+  collision?: boolean;
+  /** Keep the given rotation instead of following the bone's turns; default `true`. */
+  fixedRotation?: boolean;
+}
+
 export interface IPlayerOptions extends IEntityOptions {}
 
 export interface IWeaponDamageProfile {
@@ -161,6 +169,30 @@ export interface IPlayer extends IEntity {
   get scenario(): string | null;
   /** Held by the player's own client on VIMP and RAGE, so not for arrests or anti-cheat; resets on reconnect. */
   freezePosition(frozen: boolean): void;
+  /** Movement clip set (walk style, crouch) every client shows, also after stream-in and respawn; `null` = game default. */
+  get movementClipset(): string | null;
+  /** Strafe clip set (aiming movement), or `null` for the game default. */
+  get strafeClipset(): string | null;
+  /**
+   * Sets the movement clip set and, when given, the strafe one; `null` gives them back to the game.
+   * `strafe` left out keeps the current strafe clip set. Clients load the clip sets themselves.
+   */
+  setMovementClipset(name: string | null, strafe?: string | null): void;
+  /**
+   * Hangs this player on `parent`'s ped bone: every client shows it there, also after stream-in.
+   * `false` for itself, a parent in another dimension, or a chain (either side already carries or hangs).
+   */
+  attachTo(
+    parent: IPlayer,
+    bone: number,
+    offset: IVector3D,
+    rotation: IVector3D,
+    options?: IPlayerAttachOptions,
+  ): boolean;
+  /** Drops the player off its parent where it stands; `false` when not attached. */
+  detach(): boolean;
+  /** Player this one hangs on, or `null`. */
+  get attachedTo(): IPlayer | null;
   setArmour(value: number): void;
   /** Sets the exact total ammunition of the weapon (clip included); it does not add to the current amount. */
   setWeaponAmmo(weapon: string, ammo: number): void;

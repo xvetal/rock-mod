@@ -122,16 +122,13 @@ export class VIMPNativeAttachments implements INativeAttachments {
     }
   }
 
-  /** Only objects are attached children on VIMP, so the child id is an object id. */
+  /** Players and peds detach through the same event; only our own objects are matched, by reference. */
   private _onDetached(child: AttachTarget, reason: EntityDetachReason): void {
     const key = this._owners.get(child.id);
     if (key === undefined) return;
     const shown = this._shown.get(key);
-    const item = shown ? [...shown.items.values()].find((candidate) => candidate.object.id === child.id) : undefined;
-    if (!shown || !item) {
-      this._owners.delete(child.id);
-      return;
-    }
+    const item = shown ? [...shown.items.values()].find((candidate) => candidate.object === child) : undefined;
+    if (!shown || !item) return;
     if (reason !== "parentDestroyed") {
       console.warn(`[rock-mod:server] attachment ${item.data.key} of ${key} dropped off (${reason}); destroyed`);
     }

@@ -1,7 +1,9 @@
-import { ENTITY_ALPHA_META, toEntityAlpha } from "../../../../shared/internal/entityPresentationMeta";
+import { toEntityAlpha } from "../../../../shared/internal/entityPresentationMeta";
+import { type VehicleHitchKind } from "../../../../shared/internal/vehicleTrailerMeta";
+import { vimpFeature } from "../vimpFeature";
 import { type VehicleIndicatorMode, type VehicleHeadlightMode } from "../../../../shared/common/vehicle-lights";
 import { VIMPEntity } from "../entity/VIMPEntity";
-import { type IVehicle } from "../../common/vehicle/IVehicle";
+import { type IVehicle, type IVehicleHitch } from "../../common/vehicle/IVehicle";
 import { type IRGBA, RGBA } from "../../../../shared/common/utils";
 import { type IVector3D, Vector3D } from "../../../../shared/common/utils/math/Vectors";
 import { BaseObjectType } from "../../../../shared";
@@ -168,6 +170,21 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
 
   public get traileredBy(): VIMPVehicle | null {
     return VIMPVehicle._wrap(this._vimpVehicle.traileredBy);
+  }
+
+  public get hitch(): IVehicleHitch | null {
+    if (vimp.supportsVehicleTrailer !== true) return null;
+    const hitch = this._vimpVehicle.hitch;
+    if (!hitch) return null;
+    return { tractor: VIMPVehicle._wrap(hitch.tractor), kind: hitch.kind, forced: hitch.locked };
+  }
+
+  public setTrailer(cab: IVehicle | null, kind: VehicleHitchKind = "trailer", forced = false): boolean {
+    if (!vimpFeature("supportsVehicleTrailer", "VIMPVehicle.setTrailer")) return false;
+    if (cab === null) return this._vimpVehicle.unhitch();
+    const tractor = vimp.vehicles.getById(cab.id);
+    if (!tractor) return false;
+    return this._vimpVehicle.hitchTo(tractor, { kind, locked: forced });
   }
 
   private static _wrap(vehicle: { id: number } | null | undefined): VIMPVehicle | null {
@@ -463,16 +480,12 @@ export class VIMPVehicle extends VIMPEntity implements IVehicle {
     return value ? new RGBA(value.r, value.g, value.b) : new RGBA(0, 0, 0);
   }
 
-  // Until VIMP has a vehicle alpha the client adapter applies the stream meta.
+  // Platform alpha; older VIMP servers without visibility report opaque.
   public get alpha(): number {
-    return toEntityAlpha(this._vimpVehicle.getStreamSyncedMeta(ENTITY_ALPHA_META));
+    return vimp.supportsEntityVisibility === true ? toEntityAlpha(this._vimpVehicle.alpha) : 255;
   }
 
   public setAlpha(alpha: number): void {
-    const value = toEntityAlpha(alpha);
-    if (value < 255) this._vimpVehicle.setStreamSyncedMeta(ENTITY_ALPHA_META, value);
-    else if (this._vimpVehicle.hasStreamSyncedMeta(ENTITY_ALPHA_META)) {
-      this._vimpVehicle.deleteStreamSyncedMeta(ENTITY_ALPHA_META);
-    }
+    if (vimpFeature("supportsEntityVisibility", "VIMPVehicle.setAlpha")) this._vimpVehicle.alpha = toEntityAlpha(alpha);
   }
 }
