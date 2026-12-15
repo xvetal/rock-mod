@@ -18,6 +18,7 @@ import { type Vector3D } from "../../../../shared/common/utils/math/Vectors";
 import { type IAltVClientRPC } from "../../../net/altv/rpc/AltVRPCManager";
 import { MathClamp } from "../../../../shared/common/utils/math/Math";
 import { type IServerToClientEvents } from "../../../../shared";
+import { type ClientEmitResult } from "../../../net/common/events/types";
 
 interface AltVPlayerOptions extends IAltVEntityOptions<Player> {}
 
@@ -156,7 +157,7 @@ export class AltVPlayer extends AltVEntity<Player> implements IPlayer {
   public emitEvent<K extends keyof IServerToClientEvents>(
     eventName: K,
     ...args: Parameters<IServerToClientEvents[K]>
-  ): void {
+  ): ClientEmitResult | void {
     return RockMod.instance.net.events.emitClient(this, eventName, ...args);
   }
 
