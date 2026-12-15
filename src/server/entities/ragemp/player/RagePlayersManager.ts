@@ -71,6 +71,8 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
         });
 
         sessions.set(mpPlayer, player);
+        const existing = this.findByID(player.id);
+        if (existing && !existing.isExists) this.unregisterBaseObject(existing);
         this.registerBaseObject(player);
         net.events.emitInternal(ServerInternalEventName.PlayerConnected, player);
       },
@@ -88,7 +90,13 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
         try {
           net.events.emitInternal(ServerInternalEventName.PlayerQuit, player, exitType, reason);
         } finally {
-          this.unregisterBaseObject(player);
+          if (this.findByID(player.id) === player) {
+            try {
+              this.unregisterBaseObject(player);
+            } catch (error) {
+              console.error(`[rock-mod] Failed to unregister quitting player ${player.id}:`, error);
+            }
+          }
           net.events.emitInternal(ServerInternalEventName.PlayerDisconnected, player);
         }
       },
