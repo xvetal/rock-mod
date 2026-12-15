@@ -15,4 +15,6 @@ export interface IBlip extends IWorldObject {
   setAlpha(value: number): void;
   setShowHeadingIndicator(value: boolean): void;
   setRotation(value: number): void;
+  /** Shows or hides the GPS route to this blip; colour is a blip palette id. On foot the game draws it only with forced GPS. */
+  setRoute(enabled: boolean, colour?: number): void;
 }
