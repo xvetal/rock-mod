@@ -1,6 +1,7 @@
 import {
   type ICustomization,
   type IPlayer,
+  type IPlayerAppearanceChange,
   type IPlayerAttachOptions,
   type IPlayerSnapshot,
   readPlayerSnapshot,
@@ -286,8 +287,12 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     this._vimpPlayer.dimension = value;
   }
 
-  public override setModel(value: string): void {
-    this._vimpPlayer.model = value;
+  public override setModel(value: string, appearance?: IPlayerAppearanceChange): void {
+    if (appearance === undefined || !hasAppearance()) {
+      this._vimpPlayer.model = value;
+      return;
+    }
+    this._warnRefused("setModel", this._vimpPlayer.setModel(value, appearance));
   }
 
   public override setRotation(value: IVector3D): void {
@@ -445,6 +450,34 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
 
   public ejectFromVehicle(): void {
     this._vimpPlayer.removeFromVehicle();
+  }
+
+  public setAppearance(change: IPlayerAppearanceChange): boolean {
+    if (!hasAppearance()) return false;
+    const applied = this._vimpPlayer.setAppearance(change);
+    this._warnRefused("setAppearance", applied);
+    return applied;
+  }
+
+  public setDecoration(collection: number | string, overlay: number | string): boolean {
+    if (!hasAppearance()) return false;
+    const applied = this._vimpPlayer.setDecoration(collection, overlay);
+    this._warnRefused("setDecoration", applied);
+    return applied;
+  }
+
+  public removeDecoration(collection: number | string, overlay: number | string): boolean {
+    if (!hasAppearance()) return false;
+    const applied = this._vimpPlayer.removeDecoration(collection, overlay);
+    this._warnRefused("removeDecoration", applied);
+    return applied;
+  }
+
+  public clearDecorations(): boolean {
+    if (!hasAppearance()) return false;
+    const applied = this._vimpPlayer.clearDecorations();
+    this._warnRefused("clearDecorations", applied);
+    return applied;
   }
 
   /** As on RAGE: switches to the freemode model of `gender` (true = male) unless already on it. */

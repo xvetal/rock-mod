@@ -307,6 +307,23 @@ export class MockPlayer extends MockEntity implements IPlayer {
     throw new Error("Not implemented: ejectFromVehicle");
   }
 
+  /** No client to show it; accepted like a platform that keeps it. */
+  public setAppearance(): boolean {
+    return true;
+  }
+
+  public setDecoration(): boolean {
+    return true;
+  }
+
+  public removeDecoration(): boolean {
+    return true;
+  }
+
+  public clearDecorations(): boolean {
+    return true;
+  }
+
   public setCustomization(): void {
     throw new Error("Not implemented: setCustomization");
   }

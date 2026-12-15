@@ -37,6 +37,7 @@ export {
 } from "../shared/internal/vehicleTrailerMeta";
 export { type IVehicleHitch as IRockModVehicleHitch } from "./entities/common/vehicle/IVehicle";
 export { type IPlayerAttachOptions as IRockModPlayerAttachOptions } from "./entities/common/player/IPlayer";
+export { type IPlayerAppearanceChange as IRockModPlayerAppearanceChange } from "./entities/common/player/IPlayer";
 
 export { type IPlayerDamageContext as IRockModPlayerDamageContext } from "./net/common/events/types";
 export { type IWeaponDamageProfile as IRockModWeaponDamageProfile } from "./entities/common/player/IPlayer";

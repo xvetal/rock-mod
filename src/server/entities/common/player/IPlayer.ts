@@ -22,6 +22,63 @@ export interface ICustomization {
   faceFeatures: number[];
 }
 
+/** Clothes in a component slot 0-11; palette 0-3. */
+export interface IPlayerClothes {
+  drawable: number;
+  texture?: number;
+  palette?: number;
+}
+
+/** Prop at an anchor 0-12; drawable -1 takes it off. */
+export interface IPlayerProp {
+  drawable: number;
+  texture?: number;
+}
+
+/** Freemode head blend: heads and skins 0-45, mixes 0-1. */
+export interface IPlayerHeadBlend {
+  shapeFirst: number;
+  shapeSecond: number;
+  shapeThird: number;
+  skinFirst: number;
+  skinSecond: number;
+  skinThird: number;
+  shapeMix: number;
+  skinMix: number;
+  thirdMix: number;
+}
+
+/** Head overlay variant (255 shows none), opacity 0-1 and palette colours 0-63. */
+export interface IPlayerHeadOverlay {
+  index: number;
+  opacity?: number;
+  firstColor?: number;
+  secondColor?: number;
+}
+
+/** Tattoo or other decoration; names are hashed like `GET_HASH_KEY`. */
+export interface IPlayerDecoration {
+  collection: number | string;
+  overlay: number | string;
+}
+
+/**
+ * Appearance change: a missing key stays as it is, `null` gives the slot back to the model's look,
+ * `decorations` replaces the whole list. Omitted numbers in an entry are 0, opacity 1.
+ */
+export interface IPlayerAppearanceChange {
+  clothes?: Record<number, IPlayerClothes | null>;
+  props?: Record<number, IPlayerProp | null>;
+  headBlend?: Partial<IPlayerHeadBlend> | null;
+  /** Face feature 0-19 to scale -1..1. */
+  faceFeatures?: Record<number, number | null>;
+  headOverlays?: Record<number, IPlayerHeadOverlay | null>;
+  /** Eye colour 0-31. */
+  eyeColor?: number | null;
+  hairColor?: { color: number; highlight: number } | null;
+  decorations?: IPlayerDecoration[];
+}
+
 /** How an attached player sits on its parent. */
 export interface IPlayerAttachOptions {
   /** Collide with the world while attached; default `false`. */
@@ -225,6 +282,17 @@ export interface IPlayer extends IEntity {
   /** Seats the player; `seat` uses the server-side numbering of `seat`, driver by default. */
   putIntoVehicle(vehicle: IVehicle, seat?: number): void;
   ejectFromVehicle(): void;
+  /**
+   * Applies the change at once where the platform can, so other players never see it half done;
+   * the server keeps it for players who stream in later. `false` when refused.
+   */
+  setAppearance(change: IPlayerAppearanceChange): boolean;
+  /** A model change drops clothes, head and decorations; `appearance` goes on the new model in the same step. */
+  setModel(model: string, appearance?: IPlayerAppearanceChange): void;
+  /** `false` when refused. */
+  setDecoration(collection: number | string, overlay: number | string): boolean;
+  removeDecoration(collection: number | string, overlay: number | string): boolean;
+  clearDecorations(): boolean;
   setCustomization(data: ICustomization): void;
   setHeadOverlay(overlayID: number, index: number, opacity: number, firstColor: number, secondColor: number): void;
   setEyeColor(colorID: number): void;

@@ -1,6 +1,7 @@
 import {
   type ICustomization,
   type IPlayer,
+  type IPlayerAppearanceChange,
   type IPlayerAttachOptions,
   type IPlayerSnapshot,
   readPlayerSnapshot,
@@ -40,6 +41,9 @@ type RageOwnedWeapons = readonly number[] | Readonly<Record<string, number>>;
 const toHash = (value: string | number): number => (typeof value === "number" ? value : mp.joaat(value)) >>> 0;
 
 export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
+  /** RAGE cannot take one decoration off: the rest goes back on after a clear. */
+  private _decorations: { collection: number; overlay: number }[] = [];
+
   public get name(): string {
     return this.mpEntity.name;
   }
@@ -521,6 +525,102 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
 
   public ejectFromVehicle(): void {
     return this.mpEntity.removeFromVehicle();
+  }
+
+  /**
+   * RAGE drops clothes, head and decorations with the model; the appearance follows in the same tick.
+   * Weapons and their ammunition are given back, as VIMP does on a model change.
+   */
+  public override setModel(value: string, appearance?: IPlayerAppearanceChange): void {
+    const weapons = this._ownedWeaponAmmo();
+    super.setModel(value);
+    this._decorations = [];
+    for (const [hash, ammo] of weapons) {
+      this.mpEntity.giveWeapon(hash, 0);
+      this.mpEntity.setWeaponAmmo(hash, ammo);
+    }
+    if (appearance !== undefined) this.setAppearance(appearance);
+  }
+
+  private _ownedWeaponAmmo(): [number, number][] {
+    const owned: RageOwnedWeapons | undefined = this.mpEntity.allWeapons;
+    if (!owned) return [];
+    if (!Array.isArray(owned)) {
+      return Object.entries(owned).map(([hash, ammo]) => [Number(hash) >>> 0, Number(ammo)]);
+    }
+    return owned.map((hash) => [hash >>> 0, this.mpEntity.getWeaponAmmo(hash)]);
+  }
+
+  /**
+   * One setter per value: RAGE has no batch, the calls go out in the same tick. RAGE cannot drop a
+   * value, so `null` puts the neutral one: no prop (-1), no overlay (255), zero blend, eye and hair colour.
+   */
+  public setAppearance(change: IPlayerAppearanceChange): boolean {
+    const player = this.mpEntity;
+    if (change.headBlend !== undefined) {
+      const blend = change.headBlend ?? {};
+      player.setHeadBlend(
+        blend.shapeFirst ?? 0,
+        blend.shapeSecond ?? 0,
+        blend.shapeThird ?? 0,
+        blend.skinFirst ?? 0,
+        blend.skinSecond ?? 0,
+        blend.skinThird ?? 0,
+        blend.shapeMix ?? 0,
+        blend.skinMix ?? 0,
+        blend.thirdMix ?? 0,
+      );
+    }
+    for (const [index, scale] of Object.entries(change.faceFeatures ?? {})) {
+      player.setFaceFeature(Number(index), scale ?? 0);
+    }
+    for (const [slot, clothes] of Object.entries(change.clothes ?? {})) {
+      player.setClothes(Number(slot), clothes?.drawable ?? 0, clothes?.texture ?? 0, clothes?.palette ?? 0);
+    }
+    for (const [anchor, prop] of Object.entries(change.props ?? {})) {
+      player.setProp(Number(anchor), prop?.drawable ?? -1, prop?.texture ?? 0);
+    }
+    for (const [overlay, value] of Object.entries(change.headOverlays ?? {})) {
+      player.setHeadOverlay(Number(overlay), [
+        value?.index ?? 255,
+        value ? (value.opacity ?? 1) : 0,
+        value?.firstColor ?? 0,
+        value?.secondColor ?? 0,
+      ]);
+    }
+    if (change.eyeColor !== undefined) player.eyeColor = change.eyeColor ?? 0;
+    if (change.hairColor !== undefined) {
+      player.setHairColor(change.hairColor?.color ?? 0, change.hairColor?.highlight ?? 0);
+    }
+    if (change.decorations !== undefined) {
+      this.clearDecorations();
+      for (const { collection, overlay } of change.decorations) this.setDecoration(collection, overlay);
+    }
+    return true;
+  }
+
+  public setDecoration(collection: number | string, overlay: number | string): boolean {
+    const decoration = { collection: toHash(collection), overlay: toHash(overlay) };
+    this.mpEntity.setDecoration(decoration.collection, decoration.overlay);
+    this._decorations.push(decoration);
+    return true;
+  }
+
+  public removeDecoration(collection: number | string, overlay: number | string): boolean {
+    const collectionHash = toHash(collection);
+    const overlayHash = toHash(overlay);
+    const index = this._decorations.findIndex((d) => d.collection === collectionHash && d.overlay === overlayHash);
+    if (index === -1) return false;
+    const rest = this._decorations.filter((_, i) => i !== index);
+    this.clearDecorations();
+    for (const decoration of rest) this.setDecoration(decoration.collection, decoration.overlay);
+    return true;
+  }
+
+  public clearDecorations(): boolean {
+    this.mpEntity.clearDecorations();
+    this._decorations = [];
+    return true;
   }
 
   public setCustomization(data: ICustomization): void {

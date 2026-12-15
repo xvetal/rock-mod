@@ -342,6 +342,22 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
     return rockSandboxNotImplemented("server", "RockSandboxPlayer.ejectFromVehicle");
   }
 
+  public setAppearance(): boolean {
+    return rockSandboxNotImplemented("server", "RockSandboxPlayer.setAppearance");
+  }
+
+  public setDecoration(): boolean {
+    return rockSandboxNotImplemented("server", "RockSandboxPlayer.setDecoration");
+  }
+
+  public removeDecoration(): boolean {
+    return rockSandboxNotImplemented("server", "RockSandboxPlayer.removeDecoration");
+  }
+
+  public clearDecorations(): boolean {
+    return rockSandboxNotImplemented("server", "RockSandboxPlayer.clearDecorations");
+  }
+
   public setCustomization(_data: ICustomization): void {
     return rockSandboxNotImplemented("server", "RockSandboxPlayer.setCustomization");
   }
