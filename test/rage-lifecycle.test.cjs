@@ -171,3 +171,14 @@ test("duplicate object destruction cannot unregister a new object with the same 
     [[events.EntityDestroyed, first]],
   );
 });
+
+test("RAGE reports the old and new dimension only when the player moves", (t) => {
+  const { handlers, players, emitted } = setup(t);
+  handlers.playerJoin({ id: 9, type: "player", dimension: 2 });
+  const player = players.getByID(9);
+  emitted.length = 0;
+  player.setDimension(2);
+  player.setDimension(6);
+  player.setDimension(6);
+  assert.deepEqual(emitted, [[events.PlayerDimensionChange, player, 2, 6]]);
+});
