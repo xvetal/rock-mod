@@ -34,12 +34,13 @@ export class AltVEventsManager implements IEventsManager {
   public onClient(events: Partial<IClientToServerEvents>): void {
     for (const [eventName, listener] of Object.entries(events)) {
       if (!listener) continue;
-      const callback = AltVEventsManager._wrapClientListener(eventName, listener as ClientListener);
       let handlers = this._clientHandlers.get(eventName);
       if (!handlers) {
         handlers = new Map();
         this._clientHandlers.set(eventName, handlers);
       }
+      if (handlers.has(listener)) continue;
+      const callback = AltVEventsManager._wrapClientListener(eventName, listener as ClientListener);
       handlers.set(listener, callback);
       AltVServer.onClient(eventName, callback);
     }
@@ -50,6 +51,7 @@ export class AltVEventsManager implements IEventsManager {
     const callback = handlers?.get(listener);
     if (!handlers || !callback) return;
     handlers.delete(listener);
+    if (!handlers.size) this._clientHandlers.delete(eventName);
     AltVServer.offClient(eventName, callback);
   }
 

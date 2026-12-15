@@ -48,6 +48,10 @@ export class VIMPRPCManager implements IRPCManager {
     this._handlers.delete(rpcName);
   }
 
+  public getHandler(name: string): ClientHandler | undefined {
+    return this._handlers.get(name);
+  }
+
   public emitServer<K extends keyof IServerRPCList>(
     rpcName: K,
     ...args: Parameters<IServerRPCList[K]>
@@ -59,7 +63,13 @@ export class VIMPRPCManager implements IRPCManager {
         reject(new Error(`RPC ${rpcName} to the server timed out after ${VIMP_RPC_TIMEOUT_MS} ms`));
       }, VIMP_RPC_TIMEOUT_MS);
       this._pending.set(callId, { rpcName, resolve: resolve as (value: unknown) => void, reject, timer });
-      vimp.emitServer(VIMP_RPC_EVENT.call, callId, rpcName, args);
+      try {
+        vimp.emitServer(VIMP_RPC_EVENT.call, callId, rpcName, args);
+      } catch (error) {
+        this._pending.delete(callId);
+        clearTimeout(timer);
+        reject(error);
+      }
     });
   }
 

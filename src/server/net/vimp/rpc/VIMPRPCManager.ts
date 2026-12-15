@@ -77,8 +77,14 @@ export class VIMPRPCManager implements IRPCManager {
         reject,
         timer,
       });
-      if (vimpPlayer.emit(VIMP_RPC_EVENT.call, callId, rpcName, args) === false) {
-        this._settle(player.id, callId, false, `RPC ${rpcName} was not delivered to player ${player.id}`);
+      try {
+        if (vimpPlayer.emit(VIMP_RPC_EVENT.call, callId, rpcName, args) === false) {
+          this._settle(player.id, callId, false, `RPC ${rpcName} was not delivered to player ${player.id}`);
+        }
+      } catch (error) {
+        this._pending.delete(callId);
+        clearTimeout(timer);
+        reject(error);
       }
     });
   }
