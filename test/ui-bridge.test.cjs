@@ -301,11 +301,13 @@ test("RockSandbox: pagehide rejects pending calls, retires once and refuses furt
   assert.equal(sent.length, before + 1);
 });
 
+const pageHosts = [
+  [ui.RageUiBridge, "mp", "trigger"],
+  [ui.VimpUiBridge, "vimp", "emitClient"],
+];
+
 test("RAGE:MP and VIMP: same protocol over mp.trigger and vimp.emitClient", async () => {
-  for (const [Bridge, host, key] of [
-    [ui.RageUiBridge, "mp", "trigger"],
-    [ui.VimpUiBridge, "vimp", "emitClient"],
-  ]) {
+  for (const [Bridge, host, key] of pageHosts) {
     resetWindow();
     const calls = [];
     globalThis[host] = { [key]: (...args) => calls.push(args) };
@@ -352,11 +354,32 @@ test("client and page halves agree on channels and page globals", () => {
   resetWindow();
 });
 
+for (const [Bridge, host, key] of pageHosts) {
+  test(`${host}.${key}: page RPC forwards every argument in order to client and server handlers`, async (t) => {
+    resetWindow();
+    t.after(resetWindow);
+    const handlers = {};
+    globalThis[host] = { [key]: (channel, payload) => handlers[channel](payload) };
+    const page = new Bridge({ rpcTimeoutMs: 100 });
+    const client = new clientPage.UiPageBridge(
+      { execute: (code) => vm.runInThisContext(code) },
+      { onInternal: (map) => Object.assign(handlers, map) },
+    );
+    client.onRpcCall((target, id, method, ...params) => client.settleRpc(id, [target, method, ...params], undefined));
+
+    const replies = await Promise.all([
+      page.callClientRPC("mix", 12, "two", { a: 3 }, false),
+      page.callServerRPC("size", 0, true, ["a", "b"], ""),
+    ]);
+    assert.deepEqual(replies, [
+      ["client", "mix", 12, "two", '{"a":3}', false],
+      ["server", "size", 0, true, '["a","b"]', ""],
+    ]);
+  });
+}
+
 test("RAGE:MP and VIMP: game client UiPageBridge against the page bridge", async () => {
-  for (const [Bridge, host, key] of [
-    [ui.RageUiBridge, "mp", "trigger"],
-    [ui.VimpUiBridge, "vimp", "emitClient"],
-  ]) {
+  for (const [Bridge, host, key] of pageHosts) {
     resetWindow();
     const clientHandlers = {};
     const events = { onInternal: (map) => Object.assign(clientHandlers, map) };
