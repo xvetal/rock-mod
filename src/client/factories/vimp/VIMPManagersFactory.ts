@@ -258,6 +258,7 @@ export class VIMPManagersFactory implements IManagersFactory {
       weaponShot: false,
       damageEvents: false,
     });
+    const net = Object.freeze({ rpcToServer: true, sharedDataScope: "stream" as const });
     // Without the client's silhouette pass every overlay is a one-pixel box hidden behind geometry.
     const overlay = getVimpEntityOverlay()?.features;
     const graphics = Object.freeze({
@@ -275,6 +276,6 @@ export class VIMPManagersFactory implements IManagersFactory {
         occludedPattern: overlay?.occludedPattern === true,
       }),
     });
-    return Object.freeze({ combat, graphics });
+    return Object.freeze({ combat, net, graphics });
   }
 }
