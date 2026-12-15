@@ -1,4 +1,4 @@
-import { type Object as VimpObject } from "@vimp-mp/types/client";
+import { type Object as VimpObject, type StreamSyncedMetaChangePayload } from "@vimp-mp/types/client";
 import { type VIMPEventsManager } from "@RockMod/client/net/vimp/events/VIMPEventsManager";
 import { ClientInternalEventName } from "@RockMod/client/net/common/events/types";
 import { type Vector2D, type Vector3D } from "@shared/common/utils";
@@ -7,6 +7,7 @@ import { type IWorldObjectsIterator } from "../../common/worldObject/IWorldObjec
 import { VIMPObject } from "./VIMPObject";
 import { VIMPLocalObject } from "./VIMPLocalObject";
 import { applyObjectPhysicsMeta } from "../../common/object/applyObjectPhysicsMeta";
+import { OBJECT_PHYSICS_META } from "@shared/internal/objectPhysicsMeta";
 import { isSeenInDimension } from "../dimension/VIMPLocalDimension";
 
 type ManagedObject = VIMPObject | VIMPLocalObject;
@@ -224,6 +225,29 @@ export class VIMPObjectsManager implements IObjectsManager {
       const object = this._findRegistered(vimpObject) ?? this._register(vimpObject);
       this._events.emitInternal(ClientInternalEventName.EntityStreamOut, object);
     });
+
+    // Physics meta may arrive after the object streamed in; apply it when it changes too.
+    vimp.on("streamSyncedMetaChange", (payload: StreamSyncedMetaChangePayload): void => {
+      if (payload?.entityType !== vimp.entities.ENTITY_TYPE.Object) return;
+      if (payload.key !== OBJECT_PHYSICS_META.frozen && payload.key !== OBJECT_PHYSICS_META.collidable) return;
+      this._applyPhysicsChange(payload);
+    });
+  }
+
+  private _applyPhysicsChange(payload: StreamSyncedMetaChangePayload): void {
+    const vimpObject = vimp.objects.getByRemoteId(payload.entityId);
+    if (!vimpObject?.isRemote || !vimpObject.handle) return;
+    const object = this._register(vimpObject);
+    try {
+      if (payload.key === OBJECT_PHYSICS_META.frozen) {
+        if (payload.newValue === true) object.freezePosition(true);
+        else if (payload.oldValue === true) object.freezePosition(false);
+      } else if (payload.newValue === true) {
+        object.setCollision(true, true);
+      }
+    } catch (error) {
+      console.warn(`[VIMPObjectsManager] failed to apply ${payload.key} to object ${payload.entityId}:`, error);
+    }
   }
 
   private _localPlayerState(): { x: number; y: number; z: number; dimension: number } | null {
