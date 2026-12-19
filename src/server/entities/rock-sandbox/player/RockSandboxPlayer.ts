@@ -164,7 +164,9 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
   }
 
   public get ip(): string {
-    return rockSandboxNotImplemented("server", "RockSandboxPlayer.ip");
+    // Older hosts and their published declarations predate server ABI 52.
+    const ip = "ip" in this._nativePlayer ? this._nativePlayer.ip : undefined;
+    return typeof ip === "string" ? ip : "";
   }
 
   public get serial(): string {

@@ -150,6 +150,11 @@ identical names), and `iterator.all()`. Lookups and iteration return the same
 wrapper for each connected native player. `find*` returns `null` when absent;
 `get*` throws. Iterator membership is captured when `all()` is called.
 
+`player.ip` returns the server-observed IPv4 or IPv6 address without a port
+on RockSandbox server ABI 52 and later, including on retained disconnected
+handles. Older hosts return `""` (address unavailable). A shared address is
+not proof of identity.
+
 `player.socialClub` directly returns native `player.profileId`, formatted as
 `rock-sandbox:profile:<UUID v4>`. This temporary **unverified local profile ID**
 survives reconnects/restarts while the native client's `profile-id` file is kept.
