@@ -112,9 +112,15 @@ Inside `rm::playerConnected`, `isExists` is true and `name` and `position`
 are readable even if delivery was delayed. Check `isExists` after an `await`
 before acting on the player. With ABI 50, `rm::playerQuit` and
 `rm::playerDisconnected` receive the original wrapper with readable final
-values. Lookup returns null and `isExists` is false. Host-event handler exceptions
-stop the server with a diagnostic; local `emitInternal` exceptions propagate
-synchronously to the caller.
+values. Lookup returns null and `isExists` is false.
+
+On server ABI 54 the host treats each SDK bridge as one listener. A synchronous
+exception escaping a gameplay bridge follows the server's `script_errors`
+policy (`stop` by default, or `log`). The SDK forwards through local `emit`,
+so this does not isolate individual SDK callbacks: a throw interrupts that
+local dispatch and a rejected promise is not returned to the host. Catch
+asynchronous failures inside SDK handlers. Direct `emitInternal` calls still
+propagate the original exception synchronously.
 
 `rm::playerDeath(player, reason, killer)` now forwards native deaths from
 `setHealth(0)` and combat. Reasons are RockSandbox native codes: **0** for scripted
@@ -129,8 +135,8 @@ Player getters read the event's publication, which may include a subsequent
 respawn or removal. The native FIFO delivers a published player's deaths before
 its disconnect, including multiple deaths between publications. Repeated assignments
 to dead players, protected/nonlethal damage, spawns, moves and policy changes add
-no deaths. Late subscriptions do not replay delivered history. Host-handler errors
-stop the server, while local custom emit errors still propagate to the caller.
+no deaths. Late subscriptions do not replay delivered history. Host listeners
+follow the [native error policy](../rock-sandbox/docs/nodejs-server.md#script-errors).
 There is no polling, filtering, extra handler registry or SDK game state.
 
 Entity lifecycle events and full gamemod gameplay persistence remain a later
@@ -458,8 +464,8 @@ array entries and nonfinite numbers become null, undefined object fields are
 omitted, `toJSON` runs, and cycles/BigInt throw. Native limits are 128 UTF-8 bytes
 for names, 32 arguments, 64 KiB JSON and nesting 64. Emit success means queued,
 not delivery-confirmed; broadcasts capture current recipients. Synchronous
-incoming-handler failures log event/player, stop that event and allow later
-messages. Lifecycle errors remain fatal; local emit keeps exception identity.
+incoming-handler failures interrupt the SDK's local emit. The native host logs
+the message name and player ID and continues with subsequent messages.
 
 Rebuild the native server/addon for **ABI 24** and Rust clients for **protocol
 21**. Gamemod's existing event-based RPC adapters use this transport; SDK native
