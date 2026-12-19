@@ -109,9 +109,10 @@ existing players.
 
 Synchronous handlers read the player publication queued with their event.
 Inside `rm::playerConnected`, `isExists` is true and `name` and `position`
-are readable even if delivery was delayed. After an `await`, or on older
-servers, check `isExists` before reading. In `rm::playerDisconnected` lookup
-returns null while ID and type remain readable. Host-event handler exceptions
+are readable even if delivery was delayed. Check `isExists` after an `await`
+before acting on the player. With ABI 50, `rm::playerQuit` and
+`rm::playerDisconnected` receive the original wrapper with readable final
+values. Lookup returns null and `isExists` is false. Host-event handler exceptions
 stop the server with a diagnostic; local `emitInternal` exceptions propagate
 synchronously to the caller.
 
@@ -159,8 +160,9 @@ the SDK only forwards the getter and its errors. Social Club search remains a
 stub. Rebuild the server/addon with **ABI 24** and clients with **game protocol 24**.
 
 Players expose `id`, `type`, `isExists`, `name`, and `position`. After disconnect,
-`id` and `type` remain available, `isExists` is `false`, and `name`/`position`
-throw the native disconnected-player error. Position is a fresh `Vector3D` in
+server ABI 50 keeps `name`, `socialClub`, `position` and other native values
+readable until the host closes, even across a reconnect. Older servers may
+throw on state reads after disconnect. Position is a fresh `Vector3D` in
 **Z-up** coordinates: engine `(x, y, z)` becomes `(x, -z, y)`. This is a rotation,
 not a reflection. Positions already returned remain unchanged. Unsupported mutations, Social Club lookup, dimension/range iterator filters and other managers still
 throw their existing stub errors.
@@ -200,8 +202,8 @@ their existing `setPosition()` stubs. Other unsupported mutations remain stubs.
 
 `player.health` and `player.isDead` directly read the native state, which shows
 the script's own queued writes at once (see the RockSandbox types).
-There is no SDK calculation or cached life state. Both throw after removal or
-runtime shutdown, like native position.
+There is no SDK calculation or cached life state. Both retain their final
+values until runtime shutdown on ABI 50, like native position.
 
 `player.spawn(position)` rotates SDK `(x, y, z)` into engine `(x, z, -y)` and
 calls native spawn. It copies coordinates into the same bounded FIFO and uses
@@ -253,8 +255,7 @@ state. Native accepts only primitive booleans, defaults each connection to **tru
 and validates even for absent players. Invalid/missing arguments, a full queue or
 a closed runtime throw synchronously; valid absent-player calls do nothing. The
 command returns `undefined` and uses the shared 1024-command FIFO without merging
-repeated changes. Reads retain the previous mode until successful publication,
-including zero-tick passes, and throw after removal or runtime shutdown.
+repeated changes. The final mode remains readable until runtime shutdown on ABI 50.
 
 Turning automatic respawn off leaves dead players waiting for manual `spawn()` or
 re-enabling. Enabling preserves the original death anchor and three-second
@@ -618,7 +619,7 @@ bytes, trim outer whitespace and restore `Player <id>` for empty names. Rebuild
 server/addon for **ABI 24**; protocol remains **24**. See
 [the native contract](../rock-sandbox/docs/player-name.md).
 
-## RockSandbox disconnect snapshots (ABI 24 / protocol 24)
+## RockSandbox disconnect snapshots
 
 The native `playerDisconnected(player, context)` bridge first emits
 `rm::playerQuit(player, exitType, reason, snapshot)`, then
@@ -628,8 +629,9 @@ contains readonly `id`, `health`, `weaponAmmo`, `position`, `heading` and
 snapshot and nested position are frozen. No player state is cached in the SDK.
 
 Values were captured natively immediately before removal, including preceding
-queued commands without a physical tick. Live handles remain absent and their
-state getters still throw. The historical quit snapshot retains the selected
+queued commands without a physical tick. Retained wrappers read final native
+values without rejoining the roster. Valid commands sent to them do nothing.
+The historical quit snapshot retains the selected
 weapon's magazine even when holstered. The live `weaponAmmo` getter now includes
 finite reserves; the quit snapshot's persistence contract is unchanged.
 
@@ -638,7 +640,7 @@ Original listener identity, duplicates, `off()` and exceptions are preserved.
 Three-argument quit handlers remain compatible. Other platforms keep their
 existing event path and omit the new optional snapshot argument.
 
-Rebuild the native server/addon together for **ABI 24**; protocol **24** is
+Rebuild the native server/addon together for **ABI 50**; protocol **57** is
 unchanged. See the [native disconnect contract](../rock-sandbox/docs/player-disconnect.md).
 
 ## RockSandbox player metadata (ABI 24 / protocol 24)
