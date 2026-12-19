@@ -101,16 +101,19 @@ applies the existing player wrapper and emits the corresponding SDK event in
 the native registry. User handlers keep their original identity for `offInternal`;
 there is no polling or additional handler registry.
 
-The host records admission and removal in processing order, including both
-transitions between snapshot publications. Queries, native events, and SDK events
-share the same player identity through the wrapper. Late subscriptions receive
-future transitions; use `players.iterator.all()` for existing players.
+With RockSandbox server ABI 49, players enter the script roster on their first
+publication. A connection removed before that produces neither join nor leave.
+Queries, native events, and SDK events share player identity through the wrapper.
+Late subscriptions receive future transitions; use `players.iterator.all()` for
+existing players.
 
-Event properties read the latest published state. Even `rm::playerConnected`
-may receive an already absent player: `isExists` is false and `name`/`position`
-throw. In `rm::playerDisconnected` lookup returns null while ID and type remain
-readable. Host-event handler exceptions stop the server with a diagnostic; local
-`emitInternal` exceptions propagate synchronously to the caller.
+Synchronous handlers read the player publication queued with their event.
+Inside `rm::playerConnected`, `isExists` is true and `name` and `position`
+are readable even if delivery was delayed. After an `await`, or on older
+servers, check `isExists` before reading. In `rm::playerDisconnected` lookup
+returns null while ID and type remain readable. Host-event handler exceptions
+stop the server with a diagnostic; local `emitInternal` exceptions propagate
+synchronously to the caller.
 
 `rm::playerDeath(player, reason, killer)` now forwards native deaths from
 `setHealth(0)` and combat. Reasons are RockSandbox native codes: **0** for scripted
@@ -121,9 +124,9 @@ identity; the bridge never looks them up again or computes gameplay data.
 
 Native `playerDeath` additionally supplies a fresh frozen historical context with
 exact bigint `life` and `tick`. SDK keeps its existing three-argument signature.
-Getters read the latest published state: an old death may arrive after respawn or
-removal. Native FIFO preserves every actual death and its order before subsequent
-disconnects, including multiple deaths between publications. Repeated assignments
+Player getters read the event's publication, which may include a subsequent
+respawn or removal. The native FIFO delivers a published player's deaths before
+its disconnect, including multiple deaths between publications. Repeated assignments
 to dead players, protected/nonlethal damage, spawns, moves and policy changes add
 no deaths. Late subscriptions do not replay delivered history. Host-handler errors
 stop the server, while local custom emit errors still propagate to the caller.
