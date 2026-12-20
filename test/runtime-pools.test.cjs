@@ -2,6 +2,19 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const loadClientModule = require("../test-support/load-client-module.cjs");
 const { MockPlayersManager } = require("../dist/server/entities/mock/player/MockPlayersManager");
+const { RockMod } = require("../dist/server/RockMod");
+
+test("count tracks registered players, not capacity or the largest ID", async () => {
+  const { players } = await RockMod.create({ multiplayer: "Mock" });
+  players.setMaxPlayers(64);
+  assert.equal(players.count, 0);
+  const first = players.simulateConnect({ id: 40 });
+  players.simulateConnect({ id: 7 });
+  assert.equal(players.count, 2);
+  players.simulateDisconnect(first);
+  assert.equal(players.count, 1);
+  assert.equal(players.maxPlayers, 64);
+});
 
 test("the player limit is a positive integer or null", () => {
   const players = new MockPlayersManager();

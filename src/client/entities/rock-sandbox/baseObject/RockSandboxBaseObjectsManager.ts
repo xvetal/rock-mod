@@ -7,6 +7,10 @@ import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandb
 export class RockSandboxBaseObjectsManager<T extends IBaseObject> implements IBaseObjectsManager<T> {
   private readonly _iterator = new RockSandboxBaseObjectsIterator<T>();
 
+  public get count(): number {
+    return rockSandboxNotImplemented("client", "RockSandboxBaseObjectsManager.count");
+  }
+
   public get iterator(): IBaseObjectsIterator<T> {
     return this._iterator;
   }

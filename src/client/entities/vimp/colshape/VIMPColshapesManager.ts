@@ -153,6 +153,11 @@ export class VIMPColshapesManager implements IColshapesManager {
     return colshape;
   }
 
+  public get count(): number {
+    this._pruneDestroyed();
+    return this._colshapes.size;
+  }
+
   public get iterator(): IWorldObjectsIterator<VIMPColshape> {
     return this._iterator;
   }

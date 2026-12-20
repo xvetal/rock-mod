@@ -10,6 +10,10 @@ export class VIMPCameraManager implements ICameraManager {
     all: (): IterableIterator<VIMPCamera> => this._cameras.values(),
   };
 
+  public get count(): number {
+    return this._cameras.size;
+  }
+
   public get iterator(): IBaseObjectsIterator<VIMPCamera> {
     return this._iterator;
   }

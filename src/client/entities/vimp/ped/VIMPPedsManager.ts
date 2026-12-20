@@ -120,6 +120,11 @@ export class VIMPPedsManager implements IPedsManager {
     return ped;
   }
 
+  public get count(): number {
+    this._pruneDestroyed();
+    return this._peds.size;
+  }
+
   public get iterator(): IWorldObjectsIterator<VIMPPed> {
     return this._iterator;
   }

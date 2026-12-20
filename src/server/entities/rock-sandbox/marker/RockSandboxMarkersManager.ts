@@ -2,11 +2,16 @@ import { type IMarkersManager, type IMarkerCreateOptions } from "../../common/ma
 import { type IMarker } from "../../common/marker/IMarker";
 import { RockSandboxWorldObjectsManager } from "../worldObject/RockSandboxWorldObjectsManager";
 import { getRockSandbox } from "../../../internal/getRockSandbox";
+import { rockSandboxCount } from "../../../../shared/internal/rockSandboxCount";
 import { wrapMarker } from "./RockSandboxMarker";
 import { RockSandboxMarkersIterator } from "./RockSandboxMarkersIterator";
 import { nativeMarkerType } from "./mapping";
 export class RockSandboxMarkersManager extends RockSandboxWorldObjectsManager<IMarker> implements IMarkersManager {
   private readonly _markersIterator = new RockSandboxMarkersIterator();
+
+  public override get count(): number {
+    return rockSandboxCount(getRockSandbox().markers);
+  }
 
   public override get iterator(): RockSandboxMarkersIterator {
     return this._markersIterator;

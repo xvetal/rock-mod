@@ -5,6 +5,34 @@ const { RagePlayersManager } = require("../dist/server/entities/ragemp/player/Ra
 const { RageBaseObject } = require("../dist/server/entities/ragemp/baseObject/RageBaseObject");
 const { RageBaseObjectsManager } = require("../dist/server/entities/ragemp/baseObject/RageBaseObjectsManager");
 const { ServerInternalEventName: events } = require("../dist/server/net/common/events/types");
+const loadClientModule = require("../test-support/load-client-module.cjs");
+
+test("the RAGE client retires membership before quit listeners and never reattaches old references", async (t) => {
+  const { RockMod: Client } = await loadClientModule(require.resolve("rock-mod/client"));
+  const handlers = {};
+  const native = { id: 8, type: "player" };
+  global.mp = {
+    events: {
+      add: (name, fn) => Object.assign(handlers, typeof name === "string" ? { [name]: fn } : name),
+      call: (name, ...args) => handlers[name]?.(...args),
+    },
+    players: { at: () => native, exists: () => true },
+  };
+  t.after(() => delete global.mp);
+  const { players, net } = await Client.create({ multiplayer: "RageMP" });
+  handlers.playerJoin(native);
+  const old = players.getByID(8);
+  handlers.entityStreamOut(native);
+  assert.equal(old.isConnected, true);
+  assert.equal(players.count, 1);
+  const quit = t.mock.fn((player) => [player.isConnected, players.count]);
+  net.events.onInternal({ "rm::playerDisconnected": quit });
+  handlers.playerQuit(native);
+  assert.deepEqual(quit.mock.calls[0].result, [false, 0]);
+  handlers.playerJoin(native);
+  assert.equal(players.getByID(8).isConnected, true);
+  assert.equal(old.isConnected, false);
+});
 
 function setup(t) {
   const handlers = {};

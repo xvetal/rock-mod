@@ -125,6 +125,11 @@ export class VIMPMarkersManager implements IMarkersManager {
     return marker;
   }
 
+  public get count(): number {
+    this._pruneDestroyed();
+    return this._markers.size;
+  }
+
   public get iterator(): IWorldObjectsIterator<VIMPMarker> {
     return this._iterator;
   }

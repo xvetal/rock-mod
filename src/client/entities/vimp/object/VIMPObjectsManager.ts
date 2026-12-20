@@ -122,6 +122,11 @@ export class VIMPObjectsManager implements IObjectsManager {
     return object;
   }
 
+  public get count(): number {
+    this._pruneDestroyed();
+    return this._objects.size;
+  }
+
   public get iterator(): IWorldObjectsIterator<VIMPObject> {
     return this._iterator;
   }

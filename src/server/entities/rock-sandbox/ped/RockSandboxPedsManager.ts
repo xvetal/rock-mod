@@ -2,11 +2,16 @@ import { type IPedsManager, type IPedCreateOptions } from "../../common/ped/IPed
 import { type IPed } from "../../common/ped/IPed";
 import { RockSandboxEntitiesManager } from "../entity/RockSandboxEntitiesManager";
 import { getRockSandbox } from "../../../internal/getRockSandbox";
+import { rockSandboxCount } from "../../../../shared/internal/rockSandboxCount";
 import { RockSandboxPedsIterator } from "./RockSandboxPedsIterator";
 import { wrapPed } from "./RockSandboxPed";
 
 export class RockSandboxPedsManager extends RockSandboxEntitiesManager<IPed> implements IPedsManager {
   private readonly _pedsIterator = new RockSandboxPedsIterator();
+
+  public override get count(): number {
+    return rockSandboxCount(getRockSandbox().peds);
+  }
 
   public override get iterator(): RockSandboxPedsIterator {
     return this._pedsIterator;

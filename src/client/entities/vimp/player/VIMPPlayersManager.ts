@@ -221,6 +221,10 @@ export class VIMPPlayersManager implements IPlayersManager {
     return player;
   }
 
+  public get count(): number {
+    return this._players.size;
+  }
+
   public get iterator(): IWorldObjectsIterator<VIMPPlayer> {
     return this._iterator;
   }
@@ -380,11 +384,10 @@ export class VIMPPlayersManager implements IPlayersManager {
     if (this._readNativeLocalPlayer()) {
       return;
     }
-    if (this._localPlayer) {
-      this._localPlayer.markRemoved();
-      this._players.delete(this._localPlayer.id);
-      this._localPlayer = null;
-    }
+    // The local connection can close without individual remote quit events.
+    for (const player of this._players.values()) player.markRemoved();
+    this._players.clear();
+    this._localPlayer = null;
     this._clearLocalPlayerEvents();
   }
 

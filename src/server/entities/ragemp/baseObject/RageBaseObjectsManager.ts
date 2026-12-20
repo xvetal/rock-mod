@@ -23,6 +23,10 @@ export abstract class RageBaseObjectsManager<T extends RageBaseObject<EntityMp>>
     return this._baseObjects;
   }
 
+  public get count(): number {
+    return this._baseObjects.size;
+  }
+
   public get iterator(): RageBaseObjectsIterator<T> {
     return this._iterator;
   }

@@ -19,6 +19,10 @@ export abstract class AltVBaseObjectsManager<T extends AltVBaseObject<BaseObject
     return this._baseObjects;
   }
 
+  public get count(): number {
+    return this._baseObjects.size;
+  }
+
   public get iterator(): AltVBaseObjectsIterator<T> {
     return this._iterator;
   }

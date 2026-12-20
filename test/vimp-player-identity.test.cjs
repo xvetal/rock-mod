@@ -1,6 +1,35 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const { VIMPPlayer } = require("../dist/server/entities/vimp/player/VIMPPlayer");
+const { EventEmitter } = require("node:events");
+const loadClientModule = require("../test-support/load-client-module.cjs");
+
+test("VIMP client membership survives stream-out and ends on remote or local disconnect", async (t) => {
+  const { RockMod } = await loadClientModule(require.resolve("rock-mod/client"));
+  const remote = { id: 8 };
+  const host = new EventEmitter();
+  host.players = { all: [remote], local: { id: 7 } };
+  for (const pool of ["objects", "vehicles", "peds", "colshapes", "markers", "blips"]) host[pool] = { all: [] };
+  global.vimp = host;
+  t.after(() => delete global.vimp);
+  const { players, net } = await RockMod.create({ multiplayer: "VIMP" });
+  const old = players.getByID(8);
+  host.emit("playerStreamOut", remote);
+  assert.equal(old.isConnected, true);
+  assert.equal(players.count, 2);
+  const quit = t.mock.fn((player) => [player.isConnected, players.count]);
+  net.events.onInternal({ "rm::playerDisconnected": quit });
+  host.emit("playerDisconnected", remote);
+  assert.deepEqual(quit.mock.calls[0].result, [false, 1]);
+  host.emit("playerConnected", remote);
+  const current = players.getByID(8);
+  assert.equal(current.isConnected, true);
+  assert.equal(old.isConnected, false);
+  host.players.local = null;
+  host.emit("connectionStateChanged", { connected: false });
+  assert.equal(current.isConnected, false);
+  assert.equal(players.count, 0);
+});
 
 test("VIMP exposes the session address and verified hardware ID", () => {
   const player = new VIMPPlayer({ vimpPlayer: { ip: "2001:db8::7", identity: { hwid: "device-7" } } });

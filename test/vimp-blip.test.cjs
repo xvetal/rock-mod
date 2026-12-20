@@ -59,8 +59,17 @@ function setup(t, remote) {
     else global.vimp = previous;
   });
   const manager = new BlipsManager({ emitInternal() {} });
-  return { raw, blip: manager.getByID(1), calls, handlers };
+  return { raw, blip: manager.getByID(1), manager, calls, handlers };
 }
+
+test("count retains unstreamed blips but prunes destroyed wrappers just like all()", (t) => {
+  const { raw, manager } = setup(t, true);
+  raw.handle = 0;
+  assert.equal(manager.count, 1);
+  raw.isExists = false;
+  assert.equal(manager.count, 0);
+  assert.deepEqual([...manager.iterator.all()], []);
+});
 
 test("local setters use VIMP state and respect a failed update", (t) => {
   const { raw, blip, calls } = setup(t, false);

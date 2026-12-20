@@ -5,6 +5,8 @@ import { type IVector3D } from "@shared/common/utils";
 export interface IPlayerOptions extends IEntityOptions {}
 
 export interface IPlayer extends IEntity {
+  /** Membership in the connection roster, independent of stream range. */
+  get isConnected(): boolean;
   get name(): string;
   get health(): number;
   get armour(): number;

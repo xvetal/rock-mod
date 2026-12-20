@@ -3,11 +3,16 @@ import { type IVehicle } from "../../common/vehicle/IVehicle";
 import { RockSandboxEntitiesManager } from "../entity/RockSandboxEntitiesManager";
 
 import { getRockSandbox } from "../../../internal/getRockSandbox";
+import { rockSandboxCount } from "../../../../shared/internal/rockSandboxCount";
 import { nativeVehicleRotation } from "../../../../shared/internal/rockSandboxVehicleAxes";
 import { wrapVehicle, type RockSandboxVehicle } from "./RockSandboxVehicle";
 import { RockSandboxVehiclesIterator } from "./RockSandboxVehiclesIterator";
 export class RockSandboxVehiclesManager extends RockSandboxEntitiesManager<IVehicle> implements IVehiclesManager {
   private readonly _vehiclesIterator = new RockSandboxVehiclesIterator();
+
+  public override get count(): number {
+    return rockSandboxCount(getRockSandbox().vehicles);
+  }
 
   public override get iterator(): RockSandboxVehiclesIterator {
     return this._vehiclesIterator;

@@ -17,6 +17,7 @@ import { RockSandboxWorldObjectsManager } from "../worldObject/RockSandboxWorldO
 import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
 
 import { getRockSandbox } from "../../../internal/getRockSandbox";
+import { rockSandboxCount } from "../../../../shared/internal/rockSandboxCount";
 import { wrapColshape } from "./RockSandboxCylinderColshape";
 import { wrapPlayer } from "../player/RockSandboxPlayer";
 import { RockSandboxColshapesIterator } from "./RockSandboxColshapesIterator";
@@ -26,6 +27,10 @@ export class RockSandboxColshapesManager
   implements IColshapesManager
 {
   private readonly _colshapesIterator = new RockSandboxColshapesIterator();
+
+  public override get count(): number {
+    return rockSandboxCount(getRockSandbox().colshapes);
+  }
 
   public override get iterator(): RockSandboxColshapesIterator {
     return this._colshapesIterator;

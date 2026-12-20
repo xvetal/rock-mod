@@ -89,6 +89,11 @@ export class VIMPPlayer implements IPlayer {
     return this._isExists;
   }
 
+  public get isConnected(): boolean {
+    // VIMP retires this wrapper on disconnect; stream-out only releases the handle.
+    return this._isExists;
+  }
+
   public get handle(): number {
     return this._getNativePlayer()?.handle ?? 0;
   }

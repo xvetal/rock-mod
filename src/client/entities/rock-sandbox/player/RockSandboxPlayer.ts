@@ -33,6 +33,10 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
     return this._nativePlayer.isExists;
   }
 
+  public get isConnected(): boolean {
+    return this._nativePlayer.isConnected;
+  }
+
   public override get position(): IVector3D {
     const { x, y, z } = this._nativePlayer.position;
     return new Vector3D(x, -z, y);

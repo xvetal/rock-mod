@@ -142,6 +142,11 @@ export class VIMPBlipsManager implements IBlipsManager {
     return blip;
   }
 
+  public get count(): number {
+    this._pruneDestroyed();
+    return this._blips.size;
+  }
+
   public get iterator(): IWorldObjectsIterator<VIMPBlip> {
     return this._iterator;
   }

@@ -4,9 +4,14 @@ import { RockSandboxEntitiesManager } from "../entity/RockSandboxEntitiesManager
 import { RockSandboxPedsIterator } from "./RockSandboxPedsIterator";
 import { type RockSandboxPed, wrapPed } from "./RockSandboxPed";
 import { getRockSandbox } from "../../../internal/getRockSandbox";
+import { rockSandboxCount } from "../../../../shared/internal/rockSandboxCount";
 
 export class RockSandboxPedsManager extends RockSandboxEntitiesManager<IPed> implements IPedsManager {
   private readonly _pedsIterator = new RockSandboxPedsIterator();
+
+  public override get count(): number {
+    return rockSandboxCount(getRockSandbox().peds);
+  }
 
   public override get iterator(): RockSandboxPedsIterator {
     return this._pedsIterator;

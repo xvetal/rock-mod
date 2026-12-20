@@ -1,6 +1,6 @@
 # Rock-Mod
 
-Current source RockSandbox compatibility: **server ABI 54 / protocol 57 / CEF IPC 2**.
+Current source RockSandbox compatibility: **server ABI 55 / protocol 57 / CEF IPC 2**.
 
 Server `peds` now delegate physical NPC creation, native readers/commands,
 metadata and destruction. Iterators query native membership and convert RP
@@ -53,6 +53,18 @@ const rockMod = await RockMod.create({
   multiplayer: "VIMP", // recommended; also supports "RageMP", "AltV", and "Mock"
 });
 ```
+
+Entity managers expose a read-only `count` for the members of `iterator.all()`.
+For example, `rockMod.players.count` is the current player count, not the
+server's `maxPlayers` limit. RockSandbox reads native counts without creating
+handles; on older hosts it uses the corresponding native list.
+
+On the RockSandbox client, `players.count` includes the local player and
+players outside stream range. Use `player.isConnected` for roster membership
+and `player.isExists` for visibility. A retained player reports `isConnected`
+as `false` by the time `rm::playerDisconnected` runs. Other client counts
+follow their own pools: vehicles, objects, local and streamed peds, and script
+cameras. Unsupported pools throw rather than reporting a misleading zero.
 
 ### Multiplayer Types
 

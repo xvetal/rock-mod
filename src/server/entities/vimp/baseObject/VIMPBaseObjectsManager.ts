@@ -22,6 +22,10 @@ export abstract class VIMPBaseObjectsManager<T extends VIMPBaseObject> implement
     return this._baseObjectsType;
   }
 
+  public get count(): number {
+    return this._baseObjects.size;
+  }
+
   public get iterator(): VIMPBaseObjectsIterator<T> {
     return this._iterator;
   }

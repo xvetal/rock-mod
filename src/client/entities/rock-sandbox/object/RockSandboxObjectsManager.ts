@@ -3,11 +3,16 @@ import { type IObject } from "../../common/object/IObject";
 import { RockSandboxEntitiesManager } from "../entity/RockSandboxEntitiesManager";
 import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
 import { getRockSandbox } from "../../../internal/getRockSandbox";
+import { rockSandboxCount } from "../../../../shared/internal/rockSandboxCount";
 import { type RockSandboxObject, wrapObject } from "./RockSandboxObject";
 import { RockSandboxObjectsIterator } from "./RockSandboxObjectsIterator";
 
 export class RockSandboxObjectsManager extends RockSandboxEntitiesManager<IObject> implements IObjectsManager {
   private readonly _objectsIterator = new RockSandboxObjectsIterator();
+
+  public override get count(): number {
+    return rockSandboxCount(getRockSandbox().objects);
+  }
 
   public override get iterator(): RockSandboxObjectsIterator {
     return this._objectsIterator;

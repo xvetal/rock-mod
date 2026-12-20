@@ -18,6 +18,10 @@ export abstract class MockBaseObjectsManager<T extends MockBaseObject> implement
     return this._baseObjects;
   }
 
+  public get count(): number {
+    return this._baseObjects.size;
+  }
+
   public get iterator(): MockBaseObjectsIterator<T> {
     return this._iterator;
   }

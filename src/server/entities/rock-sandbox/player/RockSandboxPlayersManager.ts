@@ -5,12 +5,17 @@ import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandb
 import { type RockSandboxPlayer, wrapPlayer } from "./RockSandboxPlayer";
 import { RockSandboxPlayersIterator } from "./RockSandboxPlayersIterator";
 import { getRockSandbox } from "../../../internal/getRockSandbox";
+import { rockSandboxCount } from "../../../../shared/internal/rockSandboxCount";
 
 export class RockSandboxPlayersManager
   extends RockSandboxEntitiesManager<RockSandboxPlayer>
   implements IPlayersManager
 {
   private readonly _playersIterator = new RockSandboxPlayersIterator();
+
+  public override get count(): number {
+    return rockSandboxCount(getRockSandbox().players);
+  }
 
   public override get iterator(): RockSandboxPlayersIterator {
     return this._playersIterator;

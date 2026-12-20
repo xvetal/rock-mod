@@ -2,11 +2,16 @@ import { type ICameraManager, type ICameraCreateOptions } from "../../common/cam
 import { type ICamera } from "../../common/camera/ICamera";
 import { RockSandboxBaseObjectsManager } from "../baseObject/RockSandboxBaseObjectsManager";
 import { getRockSandbox } from "../../../internal/getRockSandbox";
+import { rockSandboxCount } from "../../../../shared/internal/rockSandboxCount";
 import { type RockSandboxCamera, wrapCamera } from "./RockSandboxCamera";
 import { RockSandboxCamerasIterator } from "./RockSandboxCamerasIterator";
 
 export class RockSandboxCameraManager extends RockSandboxBaseObjectsManager<ICamera> implements ICameraManager {
   private readonly _camerasIterator = new RockSandboxCamerasIterator();
+
+  public override get count(): number {
+    return rockSandboxCount(getRockSandbox().cameras);
+  }
 
   public override get iterator(): RockSandboxCamerasIterator {
     return this._camerasIterator;

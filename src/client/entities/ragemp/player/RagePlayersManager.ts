@@ -77,6 +77,8 @@ export class RagePlayersManager extends RageEntitiesManager<RagePlayer> implemen
     mpPlayer.isExists = (): boolean => mp.players.exists(mpPlayer);
     const player = new RagePlayer({
       mpEntity: mpPlayer,
+      // Quit unregisters the wrapper before callbacks, even if the native handle still exists.
+      isConnected: (): boolean => this.baseObjects.get(id) === player,
     });
     this.registerBaseObject(player);
 

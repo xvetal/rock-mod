@@ -2,11 +2,16 @@ import { type IBlipsManager, type IBlipCreateOptions } from "../../common/blip/I
 import { type IBlip } from "../../common/blip/IBlip";
 import { RockSandboxWorldObjectsManager } from "../worldObject/RockSandboxWorldObjectsManager";
 import { getRockSandbox } from "../../../internal/getRockSandbox";
+import { rockSandboxCount } from "../../../../shared/internal/rockSandboxCount";
 import { wrapBlip } from "./RockSandboxBlip";
 import { RockSandboxBlipsIterator } from "./RockSandboxBlipsIterator";
 import { nativeColor, nativeIcon } from "./mapping";
 export class RockSandboxBlipsManager extends RockSandboxWorldObjectsManager<IBlip> implements IBlipsManager {
   private readonly _blipsIterator = new RockSandboxBlipsIterator();
+
+  public override get count(): number {
+    return rockSandboxCount(getRockSandbox().blips);
+  }
 
   public override get iterator(): RockSandboxBlipsIterator {
     return this._blipsIterator;

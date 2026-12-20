@@ -162,6 +162,11 @@ export class VIMPVehiclesManager implements IVehiclesManager {
     return vehicle;
   }
 
+  public get count(): number {
+    this._pruneDestroyed();
+    return this._vehicles.size;
+  }
+
   public get iterator(): IWorldObjectsIterator<IVehicle> {
     return this._iterator;
   }

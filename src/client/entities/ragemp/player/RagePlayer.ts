@@ -4,9 +4,17 @@ import { type RageVehicle } from "@RockMod/client/entities/ragemp/vehicle/RageVe
 import { RockMod } from "@RockMod/client/RockMod";
 import { type IVector3D, Vector3D } from "@shared/common/utils";
 
-interface IRagePlayerOptions extends IRageEntityOptions<PlayerMp> {}
+interface IRagePlayerOptions extends IRageEntityOptions<PlayerMp> {
+  isConnected: () => boolean;
+}
 
 export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
+  private readonly _isConnected: () => boolean;
+
+  public get isConnected(): boolean {
+    return this._isConnected();
+  }
+
   public get name(): string {
     return this.mpEntity.name;
   }
@@ -25,6 +33,7 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
 
   public constructor(options: IRagePlayerOptions) {
     super(options);
+    this._isConnected = options.isConnected;
   }
 
   public get vehicle(): RageVehicle | null {
