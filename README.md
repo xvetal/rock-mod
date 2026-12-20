@@ -40,7 +40,7 @@ npm ci
 npm run build
 ```
 
-`rock-mod@2.6.0` depends on `@rock-sandbox/types@0.6.0`. The SDK imports its named types
+`rock-mod@2.7.0` depends on `@rock-sandbox/types@0.6.0`. The SDK imports its named types
 from `/server` without installing global RockSandbox declarations. The package
 is a dependency because the SDK's generated declarations refer to its types.
 
