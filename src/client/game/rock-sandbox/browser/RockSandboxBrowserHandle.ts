@@ -12,6 +12,10 @@ export class RockSandboxBrowserHandle implements IBrowserHandle {
     this._nativeBrowser.executeJavaScript(code);
   }
 
+  public emit(eventName: string, ...args: unknown[]): void {
+    this._nativeBrowser.emit(eventName, ...args);
+  }
+
   public destroy(): void {
     this._nativeBrowser.destroy();
   }

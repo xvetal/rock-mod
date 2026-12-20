@@ -23,6 +23,10 @@ export class RockSandboxBrowserManager implements IBrowserManager {
     this._browser?.execute(code);
   }
 
+  public emit(eventName: string, ...args: unknown[]): void {
+    this._browser?.emit(eventName, ...args);
+  }
+
   public executeAll(code: string): number {
     const browsers = getRockSandbox()
       .browsers.all()
