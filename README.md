@@ -1,6 +1,6 @@
 # Rock-Mod
 
-Current source RockSandbox compatibility: **ABI 42 / protocol 44 / CEF IPC 2**.
+Current source RockSandbox compatibility: **server ABI 54 / protocol 57 / CEF IPC 2**.
 
 Server `peds` now delegate physical NPC creation, native readers/commands,
 metadata and destruction. Iterators query native membership and convert RP
@@ -40,7 +40,7 @@ npm ci
 npm run build
 ```
 
-`@rock-sandbox/types` is installed from npm. The SDK imports its named types
+`rock-mod@2.6.0` depends on `@rock-sandbox/types@0.6.0`. The SDK imports its named types
 from `/server` without installing global RockSandbox declarations. The package
 is a dependency because the SDK's generated declarations refer to its types.
 

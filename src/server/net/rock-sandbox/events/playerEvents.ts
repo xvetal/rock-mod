@@ -1,7 +1,8 @@
 import {
+  type RockSandboxConnection,
   type RockSandboxPlayerDisconnectContext,
   type RockSandboxServer,
-  type RockSandboxServerBuiltinEvents,
+  type RockSandboxServerBuiltinEvents as HostEvents,
 } from "@rock-sandbox/types/server";
 import {
   ServerInternalEventName as Event,
@@ -13,12 +14,9 @@ import { wrapColshape } from "../../../entities/rock-sandbox/colshape/RockSandbo
 import { nativePlayerPosition, wrapPlayer } from "../../../entities/rock-sandbox/player/RockSandboxPlayer";
 import { wrapVehicle } from "../../../entities/rock-sandbox/vehicle/RockSandboxVehicle";
 
-// The pinned native declarations predate ABI 53. The connection has the same
-// shape in the host and the SDK, but the host takes Y-up coordinates.
-type HostEvents = RockSandboxServerBuiltinEvents & { playerConnecting: [connection: IPlayerConnection] };
-const connections = new WeakMap<IPlayerConnection, IPlayerConnection>();
+const connections = new WeakMap<RockSandboxConnection, IPlayerConnection>();
 
-function wrapConnection(connection: IPlayerConnection): IPlayerConnection {
+function wrapConnection(connection: RockSandboxConnection): IPlayerConnection {
   const cached = connections.get(connection);
   if (cached) return cached;
   const wrapped = Object.freeze<IPlayerConnection>({
