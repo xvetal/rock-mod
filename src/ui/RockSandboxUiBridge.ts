@@ -1,21 +1,16 @@
-import { type IUiBridgeOptions } from "./types";
+import { getRockSandboxUiHost } from "./rockSandboxUiHost";
+import { type IUiBridgeOptions, type IUiTransport } from "./types";
 import { UiBridge, UiBridgeChannel } from "./UiBridge";
-
-/** Native RockSandbox UI host: delivers string/JSON messages only. */
-interface IRockSandboxUiHost {
-  emitClient(name: string, ...args: unknown[]): void;
-}
 
 type DispatchTarget = "client" | "server" | "rpc" | "hotkey";
 
 interface IRockSandboxGlobals {
-  rockSandboxUI?: IRockSandboxUiHost;
   __rockSandboxUiDispatch?: (document: string, target: DispatchTarget, ...args: unknown[]) => void;
 }
 
 /** RockSandbox: `{ eventName, args }` envelope plus a document id; the game drops messages of stale documents. */
 export class RockSandboxUiBridge extends UiBridge {
-  private readonly _host: IRockSandboxUiHost;
+  private readonly _host: Pick<IUiTransport, "emitClient">;
 
   private readonly _document = Array.from(globalThis.crypto.getRandomValues(new Uint32Array(4))).join("-");
 
@@ -25,10 +20,11 @@ export class RockSandboxUiBridge extends UiBridge {
 
   public constructor(options?: IUiBridgeOptions) {
     super(options);
-    const page = globalThis as IRockSandboxGlobals;
-    if (!page.rockSandboxUI) throw new Error("RockSandbox UI requires the native rockSandboxUI host");
-    this._host = page.rockSandboxUI;
+    const host = getRockSandboxUiHost();
+    if (!host) throw new Error("RockSandbox UI requires the native rockSandboxUI host");
+    this._host = host;
 
+    const page = globalThis as IRockSandboxGlobals;
     page.__rockSandboxUiDispatch = (document, target, ...args): void => {
       if (document !== this._document || this._disposed) return;
 

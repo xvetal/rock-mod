@@ -726,18 +726,34 @@ the VIMP manager; independent pages survive primary replacement. Handles preserv
 identity through a WeakMap and delegate execution, liveness, order and destruction.
 SDK queues, property caches and readiness logic are absent.
 
-Use `emit` to send data to `rockSandboxUI.on` without generating JavaScript:
+Use `emit` and `getUiTransport()` for direct client ↔ page events without
+generating JavaScript:
 
 ```ts
 // Client script, after RockMod.create({ multiplayer: "RockSandbox" })
 const page = rm.game.browser.createInstance("package://ui/index.html");
-page.emit("inventory:opened", { slots: [] });
+rm.net.events.onRaw({
+  "ui:ready": () => page.emit("inventory:opened", { slots: [] }),
+});
 ```
 
 ```ts
-// Inside the page
-rockSandboxUI.on("inventory:opened", (data) => console.log(data));
+// Inside the page, bundled separately from the client script
+import { getUiTransport } from "rock-mod/ui";
+
+const transport = getUiTransport();
+const showInventory = (data: unknown) => console.log(data);
+transport?.on("inventory:opened", showInventory);
+transport?.emitClient("ui:ready", null);
+// On teardown: transport?.off("inventory:opened", showInventory);
 ```
+
+`getUiTransport()` returns the current page's `IUiTransport`, or `null` in a
+standalone browser or on platforms without native page events. The lookup
+does not install listeners, announce the document or wrap arguments in JSON
+envelopes. The page chooses when to send `ui:ready` (an application event).
+Use `RockSandboxUiBridge` instead if the client expects the `UiBridge` RPC
+and channel protocol. Page code needs no engine type imports or global declarations.
 
 On RockSandbox, `page.emit(name, ...args)` targets only that page.
 `rm.game.browser.emit` targets only the primary browser and does nothing if
