@@ -2,7 +2,13 @@ import { type IBrowserHandle, type IBrowserManager } from "@RockMod/client/game/
 
 type RageBrowserWithOrder = BrowserMp & { orderId?: number };
 
+const unsupportedEmit: IBrowserHandle["emit"] = (): never => {
+  throw new Error("[RAGE:MP] browser.emit is not supported");
+};
+
 class RageBrowserHandle implements IBrowserHandle {
+  public readonly emit = unsupportedEmit;
+
   private _browser: RageBrowserWithOrder | null = null;
 
   public constructor(url: string) {
@@ -34,6 +40,8 @@ class RageBrowserHandle implements IBrowserHandle {
 }
 
 export class RageBrowserManager implements IBrowserManager {
+  public readonly emit = unsupportedEmit;
+
   private _browser: IBrowserHandle | null = null;
 
   public create(url: string): void {

@@ -714,6 +714,27 @@ the VIMP manager; independent pages survive primary replacement. Handles preserv
 identity through a WeakMap and delegate execution, liveness, order and destruction.
 SDK queues, property caches and readiness logic are absent.
 
+Use `emit` to send data to `rockSandboxUI.on` without generating JavaScript:
+
+```ts
+// Client script, after RockMod.create({ multiplayer: "RockSandbox" })
+const page = rm.game.browser.createInstance("package://ui/index.html");
+page.emit("inventory:opened", { slots: [] });
+```
+
+```ts
+// Inside the page
+rockSandboxUI.on("inventory:opened", (data) => console.log(data));
+```
+
+On RockSandbox, `page.emit(name, ...args)` targets only that page.
+`rm.game.browser.emit` targets only the primary browser and does nothing if
+none exists. On RAGE:MP and VIMP, both methods throw a platform-specific error
+instead of falling back to `execute`.
+RockSandbox handles JSON serialization, delivery order, reloads and errors.
+If the page registers listeners after mounting, wait for an application-ready
+signal before sending initial state.
+
 The first SDK subscription to `rm::browserDomReady` (or render) installs one bridge
 per native host; SDK readiness keeps its existing zero-argument signature.
 Native `browserDomReady(browser)` and `browserError(browser,error)` are available

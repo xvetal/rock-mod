@@ -61,7 +61,13 @@ function executeInBrowser(browser: VimpBrowser, code: string): void {
   console.warn(`[VIMPBrowserManager] executeJavaScript: ${size} bytes over the IPC limit, sent in ${chunks} chunks.`);
 }
 
+const unsupportedEmit: IBrowserHandle["emit"] = (): never => {
+  throw new Error("[VIMP] browser.emit is not supported");
+};
+
 class VIMPBrowserHandle implements IBrowserHandle {
+  public readonly emit = unsupportedEmit;
+
   private _browser: VimpBrowser | null;
 
   public constructor(url: string) {
@@ -113,6 +119,8 @@ class VIMPBrowserHandle implements IBrowserHandle {
  * на единственный созданный браузер.
  */
 export class VIMPBrowserManager implements IBrowserManager {
+  public readonly emit = unsupportedEmit;
+
   private _browser: IBrowserHandle | null = null;
 
   public create(url: string): void {
