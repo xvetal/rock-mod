@@ -79,27 +79,58 @@ Initialization requires no game runtime and creates explicit platform managers.
 Structural components such as `net.events`, `net.rpc`, `net.dataHandler` (client only)
 and entity manager iterators are accessible.
 
-On the server, `net.events.onInternal`, `offInternal` and `emitInternal` delegate
-to the native `rockSandbox.on`, `off` and `emit` API. Rock-mod has no separate
-event registry or fallback implementation. These methods require the embedded
-Rock Sandbox runtime; creation of RockMod itself still works without a host.
+On the server, `net.events.onInternal`, `offInternal` and `emitInternal` use
+the embedded RockSandbox runtime. Creating RockMod itself still works without a host.
 After updating the native API, rebuild the server bundle in rock-sandbox:
 
 ```sh
 python3 scripts/nodejs.py build
 ```
 
-Delivery is synchronous, preserves argument references and registration order,
-and propagates synchronous handler exceptions. Duplicate subscriptions are
-independent; removal affects the last matching registration. Handler changes
-during dispatch take effect on the next dispatch, including a nested one.
-An event without listeners is valid.
+Every SDK player subscription registers its own native callback. On server ABI 54,
+throws and rejected promises from gameplay handlers follow `script_errors`
+(`stop` by default, or `log`) without skipping other handlers of that event.
+The host does not wait for gameplay promises. Explicit `emitInternal` is local:
+it passes SDK arguments unchanged, stops at the first synchronous exception and
+propagates that same exception to the caller. It does not await promises.
 
-The first SDK subscription to `rm::playerConnected`, `rm::playerQuit`, `rm::playerDisconnected` or
-`rm::playerDeath` installs all three native bridges once for that host API object. Each bridge only
-applies the existing player wrapper and emits the corresponding SDK event in
-the native registry. User handlers keep their original identity for `offInternal`;
-there is no polling or additional handler registry.
+Duplicate subscriptions are independent. Pass the same event name and original
+function to `offInternal` to remove the last matching subscription. Changes during
+dispatch take effect on the next dispatch, including a nested one.
+
+### RockSandbox player admission
+
+Use a server and addon built for **ABI 54** for all the guarantees below. Older
+hosts without admission support do not fire this event. Register
+`rm::playerConnecting` before calling `markReady()`. The frozen
+`IRockModPlayerConnection` is not a player and has no player ID. The host starts
+checks in registration order and waits for **all** returned promises to fulfill
+before spawning the player. A rejection, throw or timeout denies only that attempt.
+
+```typescript
+rockMod.net.events.onInternal({
+  "rm::playerConnecting": async (connection) => {
+    if (await isBanned(connection.ip)) return connection.reject("Access denied");
+    connection.setPosition({ x: 12.5, y: 6, z: 40 });
+    connection.setHeading(90);
+    connection.setDimension(7);
+    connection.setHealth(80);
+    connection.setArmour(25);
+  },
+});
+```
+
+`name` is the requested name and may be empty. Neither the peer `ip` (`""`
+when unavailable) nor the client-supplied `profileId` authenticates an account.
+`reject(reason)` takes
+1–1024 UTF-8 bytes and denies entry immediately. The first rejection wins.
+Initial settings use SDK Z-up coordinates, degrees, an unsigned 32-bit dimension,
+health 1–100 and armour 0–100. The last valid setting per field wins. Calls after
+the decision cannot change a player. Only RockSandbox provides this event
+(ABI 51, IP from 52, initial settings from 53). With no admission listeners
+the host uses its normal synchronous join path.
+
+### RockSandbox player events
 
 With RockSandbox server ABI 49, players enter the script roster on their first
 publication. A connection removed before that produces neither join nor leave.
@@ -113,14 +144,6 @@ are readable even if delivery was delayed. Check `isExists` after an `await`
 before acting on the player. With ABI 50, `rm::playerQuit` and
 `rm::playerDisconnected` receive the original wrapper with readable final
 values. Lookup returns null and `isExists` is false.
-
-On server ABI 54 the host treats each SDK bridge as one listener. A synchronous
-exception escaping a gameplay bridge follows the server's `script_errors`
-policy (`stop` by default, or `log`). The SDK forwards through local `emit`,
-so this does not isolate individual SDK callbacks: a throw interrupts that
-local dispatch and a rejected promise is not returned to the host. Catch
-asynchronous failures inside SDK handlers. Direct `emitInternal` calls still
-propagate the original exception synchronously.
 
 `rm::playerDeath(player, reason, killer)` now forwards native deaths from
 `setHealth(0)` and combat. Reasons are RockSandbox native codes: **0** for scripted
@@ -137,7 +160,7 @@ its disconnect, including multiple deaths between publications. Repeated assignm
 to dead players, protected/nonlethal damage, spawns, moves and policy changes add
 no deaths. Late subscriptions do not replay delivered history. Host listeners
 follow the [native error policy](../rock-sandbox/docs/nodejs-server.md#script-errors).
-There is no polling, filtering, extra handler registry or SDK game state.
+There is no polling, filtering or SDK game state.
 
 Entity lifecycle events and full gamemod gameplay persistence remain a later
 stage. Offline `--ticks` produces no player events, and shutdown synthesizes no
@@ -452,20 +475,19 @@ entities or native/SDK handles. Safe Node termination from ABI 11 is retained.
 ## RockSandbox client events
 
 `net.events.onClient/offClient`, `emitClient/emitAllClients` and
-`player.emitEvent` now delegate to RockSandbox's native JSON transport. The SDK
-installs one lazy `clientEvent` bridge per host, wraps the sender, then emits
-`rm::client:<name>` in the native local registry. User callbacks keep their
-original identity, including duplicates and `off`. The SDK adds no serializers,
-queues, handler registry, validation, polling or game state.
+`player.emitEvent` delegate to RockSandbox's native JSON transport. Each incoming
+listener uses the host's named `onClient` registry with a wrapped sender. Local
+events cannot impersonate clients. `offClient` removes the last matching
+subscription by original listener identity.
 
 Messages are connection-scoped and independent of cell streaming/dimensions.
 Arguments use standard JSON array serialization: undefined/function/symbol
 array entries and nonfinite numbers become null, undefined object fields are
 omitted, `toJSON` runs, and cycles/BigInt throw. Native limits are 128 UTF-8 bytes
 for names, 32 arguments, 64 KiB JSON and nesting 64. Emit success means queued,
-not delivery-confirmed; broadcasts capture current recipients. Synchronous
-incoming-handler failures interrupt the SDK's local emit. The native host logs
-the message name and player ID and continues with subsequent messages.
+not delivery-confirmed; broadcasts capture current recipients. On ABI 54 the
+host logs incoming throws and rejected promises with the message name and player
+ID and continues with other listeners and messages, even in `stop` mode.
 
 Rebuild the native server/addon for **ABI 24** and Rust clients for **protocol
 21**. Gamemod's existing event-based RPC adapters use this transport; SDK native
@@ -518,10 +540,8 @@ test the player's point (including dead/seated players) in the exact dimension,
 and create no physics bodies. A native dimension-scoped multilevel cell index
 selects candidates before exact geometry checks.
 
-On the first subscription to any player/colshape lifecycle event, all five native
-bridges are installed once for that host API. `playerEnteredColshape` and
-`playerLeftColshape` only wrap native handles and emit the matching `rm::` event;
-original SDK handlers remain registered in the native registry. Destruction emits
+`playerEnteredColshape` and `playerLeftColshape` wrap native handles for each
+matching `rm::` subscription. Destruction emits
 exits before retirement; getters read the latest state and can already report
 absence. Native events retain intermediate transitions and object identity.
 
@@ -646,8 +666,9 @@ The historical quit snapshot retains the selected
 weapon's magazine even when holstered. The live `weaponAmmo` getter now includes
 finite reserves; the quit snapshot's persistence contract is unchanged.
 
-The bridge is installed lazily once per host, including quit-only subscriptions.
-Original listener identity, duplicates, `off()` and exceptions are preserved.
+Subscribe to `rm::playerQuit` alone when you need the reason and snapshot.
+`rm::playerDisconnected` is a compatibility notification for the same departure.
+On ABI 54 a failed quit handler does not skip the remaining callbacks.
 Three-argument quit handlers remain compatible. Other platforms keep their
 existing event path and omit the new optional snapshot argument.
 
@@ -1134,8 +1155,8 @@ state, so delayed handles can already be absent. Prediction and streaming do not
 create events; late subscriptions do not replay history.
 
 rock-mod directly bridges server `rm::playerEnterVehicle/playerExitVehicle` and
-client `rm::playerEnterVehicle/playerLeaveVehicle` once per host, preserving native
-handles and original handlers. Native/server seats are 0..3, SDK client seats
+client `rm::playerEnterVehicle/playerLeaveVehicle`, preserving native
+handles and listener identity. Native/server seats are 0..3, SDK client seats
 -1..2. Queues, validation and authoritative transitions belong to RockSandbox.
 [Delivery, lifetime and tests](../rock-sandbox/docs/vehicle-seat-events.md).
 

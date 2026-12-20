@@ -11,7 +11,7 @@ import { type IClientRPCList } from "../../../../shared/net/common/rpc/types";
 import { wrapVehicle } from "../vehicle/RockSandboxVehicle";
 import { RockSandboxEntity } from "../entity/RockSandboxEntity";
 import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
-import { type RockSandboxPlayer as NativePlayer } from "@rock-sandbox/types/server";
+import { type RockSandboxPlayer as NativePlayer, type RockSandboxVector3 } from "@rock-sandbox/types/server";
 import { BaseObjectType } from "../../../../shared";
 import { Vector3D } from "../../../../shared/common/utils/math/Vectors";
 
@@ -24,6 +24,13 @@ const SANDBOX_WEAPONS: readonly string[] = [
   "mp5",
   "shotgun",
 ];
+
+export function nativePlayerPosition(position: RockSandboxVector3): RockSandboxVector3 {
+  // Leave invalid values to native validation, including a non-number that unary minus would coerce.
+  if (!position) return position;
+  const { x, y, z } = position;
+  return { x, y: z, z: typeof y === "number" ? -y : y };
+}
 
 export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
   public override get model(): number {
@@ -68,7 +75,7 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
   }
 
   public override setPosition(value: IVector3D): void {
-    this._nativePlayer.setPosition({ x: value.x, y: value.z, z: -value.y });
+    this._nativePlayer.setPosition(nativePlayerPosition(value));
   }
 
   public override get dimension(): number {

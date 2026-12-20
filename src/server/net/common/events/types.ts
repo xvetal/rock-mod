@@ -1,6 +1,26 @@
 import { type IBaseObject, type IColshape, type IPlayer, type IVehicle } from "../../../entities";
 import { type IVector3D } from "../../../../shared/common/utils/math/Vectors";
 
+/** A pending connection, not a player. Only the host can admit it. */
+export interface IPlayerConnection {
+  /** Requested name, possibly empty until the host assigns a name. */
+  readonly name: string;
+  /** Peer address without a port. */
+  readonly ip: string;
+  /** Client-owned profile identifier, not proof of account ownership. */
+  readonly profileId: string;
+  /** Deny entry immediately. The first decision wins. */
+  readonly reject: (reason: string) => void;
+  /** Initial position in SDK Z-up coordinates. */
+  readonly setPosition: (position: Pick<IVector3D, "x" | "y" | "z">) => void;
+  readonly setHeading: (heading: number) => void;
+  readonly setDimension: (dimension: number) => void;
+  /** Initial health must be an integer from 1 to 100. */
+  readonly setHealth: (health: number) => void;
+  /** Initial armour must be an integer from 0 to 100. */
+  readonly setArmour: (armour: number) => void;
+}
+
 /** Frozen final values in SDK coordinates, supplied by platforms with historical exit state. */
 export interface IPlayerQuitSnapshot {
   readonly id: number;
@@ -99,23 +119,25 @@ export interface IPlayerDamageRequest {
   setDamage(health: number, armour?: number): void;
 }
 
-export enum ServerInternalEventName {
-  PlayerWeaponShot = "rm::playerWeaponShot",
-  PlayerWeaponShotCheck = "rm::playerWeaponShotCheck",
-  PlayerConnected = "rm::playerConnected",
-  PlayerDisconnected = "rm::playerDisconnected",
-  PlayerQuit = "rm::playerQuit",
-  PlayerDeath = "rm::playerDeath",
-  PlayerDamage = "rm::playerDamage",
-  PlayerDamageRequest = "rm::playerDamageRequest",
-  PlayerEnterVehicle = "rm::playerEnterVehicle",
-  PlayerExitVehicle = "rm::playerExitVehicle",
-  PlayerEnteredColshape = "rm::playerEnteredColshape",
-  PlayerLeftColshape = "rm::playerLeftColshape",
-  PlayerDimensionChange = "rm::playerDimensionChange",
-  EntityCreated = "rm::entityCreated",
-  EntityDestroyed = "rm::entityDestroyed",
-}
+// Keep the event map keyed by string literals so on/off/emit accept the same names.
+export const ServerInternalEventName = {
+  PlayerWeaponShot: "rm::playerWeaponShot",
+  PlayerWeaponShotCheck: "rm::playerWeaponShotCheck",
+  PlayerConnecting: "rm::playerConnecting",
+  PlayerConnected: "rm::playerConnected",
+  PlayerDisconnected: "rm::playerDisconnected",
+  PlayerQuit: "rm::playerQuit",
+  PlayerDeath: "rm::playerDeath",
+  PlayerDamage: "rm::playerDamage",
+  PlayerDamageRequest: "rm::playerDamageRequest",
+  PlayerEnterVehicle: "rm::playerEnterVehicle",
+  PlayerExitVehicle: "rm::playerExitVehicle",
+  PlayerEnteredColshape: "rm::playerEnteredColshape",
+  PlayerLeftColshape: "rm::playerLeftColshape",
+  PlayerDimensionChange: "rm::playerDimensionChange",
+  EntityCreated: "rm::entityCreated",
+  EntityDestroyed: "rm::entityDestroyed",
+} as const;
 
 export interface IServerInternalEvents {
   /** Fires only on platforms with `capabilities.combat.weaponShot`. */
@@ -125,6 +147,8 @@ export interface IServerInternalEvents {
    * On VIMP only for weapons the server gave, and only for shots of the current life.
    */
   [ServerInternalEventName.PlayerWeaponShotCheck]: (player: IPlayer, shot: IPlayerWeaponShotCheck) => void;
+  /** RockSandbox waits for all checks before spawning. A throw or rejection denies this attempt. */
+  [ServerInternalEventName.PlayerConnecting]: (connection: IPlayerConnection) => void | Promise<void>;
   [ServerInternalEventName.PlayerConnected]: (player: IPlayer) => void;
   [ServerInternalEventName.PlayerDisconnected]: (player: IPlayer) => void;
   [ServerInternalEventName.PlayerQuit]: (
