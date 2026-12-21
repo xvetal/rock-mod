@@ -40,7 +40,7 @@ npm ci
 npm run build
 ```
 
-`rock-mod@2.10.0` depends on `@rock-sandbox/types@0.8.0`. The SDK imports its named types
+`rock-mod@2.11.0` depends on `@rock-sandbox/types@0.9.0`. The SDK imports its named types
 without installing global RockSandbox declarations. The package
 is a dependency because the SDK's generated declarations refer to its types.
 
@@ -149,8 +149,9 @@ the host uses its normal synchronous join path.
 ABI 58 applies the movement lock, passive mode and loadout before the first
 snapshot, without queuing live player commands. Both flags require primitive
 booleans and default to `false`. Neither disarms the player. Use `"empty"` for
-no weapons or ammunition, or `"default"` to use the server's starting loadout
-(also used if omitted). Passive mode blocks weapon damage in both directions.
+no weapons or ammunition, or `"default"` to use the server's `default_loadout`
+(also used if omitted). The server starts players unarmed unless configured
+otherwise. Passive mode blocks weapon damage in both directions.
 
 ### Server connection security
 
@@ -297,9 +298,9 @@ velocity and other occupants, and stops former driver commands.
 
 IDs and handle/wrapper identities remain stable. Old inputs/actions are excluded
 by life/generation; there are no additional lifecycle events. Clients correct on
-the next regular simulation snapshot. Automatic respawn stays at three seconds
-with its existing default loadout/ammunition reset when enabled; delay
-configuration is future work.
+the next regular simulation snapshot. Automatic respawn defaults to three seconds
+and refills only slots with unlimited reloads. Excluded slots stay empty and
+host-managed ammunition is preserved.
 Gamemod lifecycle integration remains a separate stage. Other entities and
 existing platforms keep their behavior. Protocol is **20**.
 
@@ -1180,7 +1181,7 @@ RockSandbox now supports `giveWeapon`, `setWeaponAmmo`, `removeWeapon`,
 Ammo assignments are absolute finite totals (magazine + reserve); 1000 means
 1000 rounds. The three supported weapon aliases retain the existing SDK names.
 Removed weapons cannot fire or reload; host-managed inventory survives respawn.
-The existing standalone arsenal remains until explicitly changed. Other GTA
+The offline arsenal is independent of the server's `default_loadout`. Other GTA
 weapons, components and client ammo setters remain separate; native RP inventory
 reload is described below.
 Compatibility is ABI 31 / protocol 31 / CEF IPC 2. GPU/Android device checks

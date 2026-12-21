@@ -20,8 +20,6 @@ const connections = new WeakMap<RockSandboxConnection, IPlayerConnection>();
 function wrapConnection(connection: RockSandboxConnection): IPlayerConnection {
   const cached = connections.get(connection);
   if (cached) return cached;
-  // ABI 58 adds these native setters after @rock-sandbox/types 0.8.0.
-  const { freezePosition, setPassiveMode, setLoadout } = connection as IPlayerConnection;
   const wrapped = Object.freeze<IPlayerConnection>({
     name: connection.name,
     ip: connection.ip ?? "",
@@ -34,9 +32,9 @@ function wrapConnection(connection: RockSandboxConnection): IPlayerConnection {
     setDimension: connection.setDimension,
     setHealth: connection.setHealth,
     setArmour: connection.setArmour,
-    freezePosition,
-    setPassiveMode,
-    setLoadout,
+    freezePosition: connection.freezePosition,
+    setPassiveMode: connection.setPassiveMode,
+    setLoadout: connection.setLoadout,
   });
   connections.set(connection, wrapped);
   return wrapped;
