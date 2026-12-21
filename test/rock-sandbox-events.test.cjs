@@ -46,6 +46,9 @@ test("only active admission checks enable the host gate and each returns its own
     setDimension: (n) => writes.push(n),
     setHealth: (n) => writes.push(n),
     setArmour: (n) => writes.push(n),
+    freezePosition: (enabled) => writes.push(["freeze", enabled]),
+    setPassiveMode: (enabled) => writes.push(["passive", enabled]),
+    setLoadout: (loadout) => writes.push(["loadout", loadout]),
     reject: (message) => writes.push(message),
   });
   let connection;
@@ -57,6 +60,7 @@ test("only active admission checks enable the host gate and each returns its own
     assert.equal(value.id, undefined);
     assert.equal(value.accept, undefined);
     value.setPosition({ x: 1, y: 2, z: 3 });
+    value.setLoadout("default");
   };
   const second = async (value) => {
     assert.equal(value, connection);
@@ -65,6 +69,9 @@ test("only active admission checks enable the host gate and each returns its own
     value.setDimension(42);
     value.setHealth(1);
     value.setArmour(100);
+    value.freezePosition(true);
+    value.setPassiveMode(false);
+    value.setLoadout("empty");
     value.reject("Denied");
   };
   events.onInternal({ "rm::playerConnecting": first });
@@ -77,7 +84,18 @@ test("only active admission checks enable the host gate and each returns its own
   assert.equal(results[0], undefined);
   assert.ok(results[1] instanceof Promise);
   await results[1];
-  assert.deepEqual(writes, [{ x: 1, y: 3, z: -2 }, -90, 42, 1, 100, "Denied"]);
+  assert.deepEqual(writes, [
+    { x: 1, y: 3, z: -2 },
+    ["loadout", "default"],
+    -90,
+    42,
+    1,
+    100,
+    ["freeze", true],
+    ["passive", false],
+    ["loadout", "empty"],
+    "Denied",
+  ]);
   events.offInternal("rm::playerConnecting", first);
   events.offInternal("rm::playerConnecting", second);
   assert.equal(host.listenerCount("playerConnecting"), 0);

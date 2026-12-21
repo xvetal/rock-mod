@@ -12,6 +12,9 @@ const check = async (connection: IRockModPlayerConnection) => {
   if (!connection.name) return connection.reject("Name required");
   await Promise.resolve();
   connection.setPosition({ x: 12, y: 6, z: 40 });
+  connection.freezePosition(true);
+  connection.setPassiveMode(true);
+  connection.setLoadout("empty");
 };
 events.onInternal({ "rm::playerConnecting": check });
 events.offInternal("rm::playerConnecting", check);
@@ -27,6 +30,13 @@ events.onInternal({
     connection.id;
     // @ts-expect-error a handler cannot override other admission checks
     connection.accept();
+    // @ts-expect-error a boolean is required
+    connection.freezePosition(1);
+    // @ts-expect-error no string coercion
+    connection.setPassiveMode("true");
+    // @ts-expect-error no individual weapons in an initial loadout
+    connection.setLoadout("pistol");
+    connection.setLoadout("default");
   },
 });
 

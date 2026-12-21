@@ -1,6 +1,6 @@
 # Rock-Mod
 
-Current source RockSandbox compatibility: **server ABI 57 / protocol 57 / CEF IPC 2**.
+Current source RockSandbox compatibility: **server ABI 58 / protocol 57 / CEF IPC 2**.
 
 Server `peds` now delegate physical NPC creation, native readers/commands,
 metadata and destruction. Iterators query native membership and convert RP
@@ -112,7 +112,7 @@ dispatch take effect on the next dispatch, including a nested one.
 
 ### RockSandbox player admission
 
-Use a server and addon built for **ABI 57** for all the guarantees below. Older
+Use a server and addon built for **ABI 58** for all the guarantees below. Older
 hosts without admission support do not fire this event. Register
 `rm::playerConnecting` before calling `markReady()`. The frozen
 `IRockModPlayerConnection` is not a player and has no player ID. The host starts
@@ -129,6 +129,9 @@ rockMod.net.events.onInternal({
     connection.setDimension(7);
     connection.setHealth(80);
     connection.setArmour(25);
+    connection.freezePosition(true);
+    connection.setPassiveMode(true);
+    connection.setLoadout("empty");
   },
 });
 ```
@@ -142,6 +145,12 @@ health 1–100 and armour 0–100. The last valid setting per field wins. Calls 
 the decision cannot change a player. Only RockSandbox provides this event
 (ABI 51, IP from 52, initial settings from 53). With no admission listeners
 the host uses its normal synchronous join path.
+
+ABI 58 applies the movement lock, passive mode and loadout before the first
+snapshot, without queuing live player commands. Both flags require primitive
+booleans and default to `false`. Neither disarms the player. Use `"empty"` for
+no weapons or ammunition, or `"default"` to use the server's starting loadout
+(also used if omitted). Passive mode blocks weapon damage in both directions.
 
 ### Server connection security
 
@@ -474,7 +483,7 @@ and a shared static ladder. The car and its other occupants keep their state.
 Setting the current dimension is a complete no-op. Death remains death, with the
 same respawn deadline and a new anchor at the current position; automatic respawn
 checks free space in the current dimension. Manual/automatic respawns and moves
-preserve the dimension; a new connection starts in `0`.
+preserve the dimension; a new connection defaults to `0` unless set during admission.
 
 Snapshots are filtered per recipient. A separate monotonically increasing view
 revision advances on every real change, even an away-and-back FIFO sequence

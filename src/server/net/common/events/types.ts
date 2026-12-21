@@ -25,6 +25,12 @@ export interface IPlayerConnection extends IConnectionSecurity {
   readonly setHealth: (health: number) => void;
   /** Initial armour must be an integer from 0 to 100. */
   readonly setArmour: (armour: number) => void;
+  /** Initial movement lock; does not disarm the player. Defaults to false. */
+  readonly freezePosition: (frozen: boolean) => void;
+  /** Prevent outgoing and incoming weapon damage. Defaults to false. */
+  readonly setPassiveMode: (enabled: boolean) => void;
+  /** Use the server's starting loadout or spawn without any weapons or ammunition. */
+  readonly setLoadout: (loadout: "default" | "empty") => void;
 }
 
 /** Frozen final values in SDK coordinates, supplied by platforms with historical exit state. */
