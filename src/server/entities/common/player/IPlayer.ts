@@ -41,7 +41,14 @@ export interface IWeaponState {
   readonly revision: bigint;
 }
 
-export interface IPlayer extends IEntity {
+export interface IConnectionSecurity {
+  /** True only when the host confirms encrypted transport. This does not imply a signed-in user. */
+  readonly isSecure: boolean;
+  /** Issuer-scoped subject as a string, or null for anonymous or unverified connections. */
+  readonly verifiedId: string | null;
+}
+
+export interface IPlayer extends IEntity, IConnectionSecurity {
   /** Native authoritative inventory operations. Unsupported backends throw. */
   equipWeapon(weapon: string, ammo: number, damage?: IWeaponDamageProfile): bigint;
   addWeaponAmmo(weapon: string, ammo: number, revision: bigint): void;

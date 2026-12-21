@@ -40,6 +40,14 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
     return this.mpEntity.socialClub;
   }
 
+  public get isSecure(): boolean {
+    return false;
+  }
+
+  public get verifiedId(): string | null {
+    return null;
+  }
+
   public get heading(): number {
     return this.mpEntity.heading;
   }

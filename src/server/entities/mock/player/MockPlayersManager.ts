@@ -1,4 +1,5 @@
 import { type IPlayersManager } from "../../common/player/IPlayersManager";
+import { type IConnectionSecurity } from "../../common/player/IPlayer";
 import { MockPlayer } from "./MockPlayer";
 import { MockEntitiesManager } from "../entity/MockEntitiesManager";
 import { RockMod } from "../../../RockMod";
@@ -7,7 +8,7 @@ import { BaseObjectType } from "../../../../shared";
 import { ServerInternalEventName } from "../../../net/common/events/types";
 import { toSlotLimit } from "../../common/player/toSlotLimit";
 
-export interface IMockPlayerConnectOptions {
+export interface IMockPlayerConnectOptions extends Partial<IConnectionSecurity> {
   id?: number;
   name?: string;
   socialClub?: string;
@@ -84,6 +85,8 @@ export class MockPlayersManager extends MockEntitiesManager<MockPlayer> implemen
       id = this._nextId++,
       name = `Player${id}`,
       socialClub = `Player${id}`,
+      isSecure = false,
+      verifiedId = null,
       position = new Vector3D(0, 0, 0),
       dimension = 0,
       health = 100,
@@ -97,6 +100,8 @@ export class MockPlayersManager extends MockEntitiesManager<MockPlayer> implemen
       type: BaseObjectType.Player,
       name,
       socialClub,
+      isSecure,
+      verifiedId,
       position,
       dimension,
       health,

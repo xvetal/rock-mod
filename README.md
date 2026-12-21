@@ -1,6 +1,6 @@
 # Rock-Mod
 
-Current source RockSandbox compatibility: **server ABI 55 / protocol 57 / CEF IPC 2**.
+Current source RockSandbox compatibility: **server ABI 57 / protocol 57 / CEF IPC 2**.
 
 Server `peds` now delegate physical NPC creation, native readers/commands,
 metadata and destruction. Iterators query native membership and convert RP
@@ -112,7 +112,7 @@ dispatch take effect on the next dispatch, including a nested one.
 
 ### RockSandbox player admission
 
-Use a server and addon built for **ABI 54** for all the guarantees below. Older
+Use a server and addon built for **ABI 57** for all the guarantees below. Older
 hosts without admission support do not fire this event. Register
 `rm::playerConnecting` before calling `markReady()`. The frozen
 `IRockModPlayerConnection` is not a player and has no player ID. The host starts
@@ -122,6 +122,7 @@ before spawning the player. A rejection, throw or timeout denies only that attem
 ```typescript
 rockMod.net.events.onInternal({
   "rm::playerConnecting": async (connection) => {
+    if (!connection.isSecure) return connection.reject("Encrypted connection required");
     if (await isBanned(connection.ip)) return connection.reject("Access denied");
     connection.setPosition({ x: 12.5, y: 6, z: 40 });
     connection.setHeading(90);
@@ -141,6 +142,28 @@ health 1–100 and armour 0–100. The last valid setting per field wins. Calls 
 the decision cannot change a player. Only RockSandbox provides this event
 (ABI 51, IP from 52, initial settings from 53). With no admission listeners
 the host uses its normal synchronous join path.
+
+### Server connection security
+
+`IRockModPlayerConnection` and `IRockModPlayer` expose two read-only properties:
+
+| RockSandbox transport                      | `isSecure` | `verifiedId`            |
+| ------------------------------------------ | ---------- | ----------------------- |
+| Development (unencrypted)                  | `false`    | `null`                  |
+| Encrypted with an anonymous HTTPS ticket   | `true`     | `null`                  |
+| Encrypted with an external identity issuer | `true`     | Issuer's decimal string |
+
+`isSecure` confirms the transport, **not** a signed-in account. For modes that
+handle credentials, [require HTTPS on the client](../rock-sandbox/docs/secure-connections.md)
+as well as checking `isSecure` before admission. Keep `verifiedId` as a string:
+it can exceed the JS safe integer range and is scoped to the issuer. Never
+substitute `profileId`, `socialClub` or an IP for a missing verified identity.
+On disconnect read the properties from the original player, not the quit snapshot.
+
+Older hosts without these fields and the RAGE:MP, alt:V and VIMP adapters report
+`false` and `null` (no security guarantee). Mock defaults to the same values.
+Use `RockModTesting.simulatePlayerConnect({ isSecure: true })` for anonymous
+encrypted tests, or include `verifiedId: "42"` for a verified session.
 
 ### RockSandbox player events
 

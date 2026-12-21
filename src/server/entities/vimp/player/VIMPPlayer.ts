@@ -69,6 +69,14 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     return this._vimpPlayer.socialClub;
   }
 
+  public get isSecure(): boolean {
+    return false;
+  }
+
+  public get verifiedId(): string | null {
+    return null;
+  }
+
   public get heading(): number {
     return this._vimpPlayer.heading;
   }

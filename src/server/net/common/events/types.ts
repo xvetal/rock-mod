@@ -1,8 +1,14 @@
-import { type IBaseObject, type IColshape, type IPlayer, type IVehicle } from "../../../entities";
+import {
+  type IBaseObject,
+  type IColshape,
+  type IConnectionSecurity,
+  type IPlayer,
+  type IVehicle,
+} from "../../../entities";
 import { type IVector3D } from "../../../../shared/common/utils/math/Vectors";
 
 /** A pending connection, not a player. Only the host can admit it. */
-export interface IPlayerConnection {
+export interface IPlayerConnection extends IConnectionSecurity {
   /** Requested name, possibly empty until the host assigns a name. */
   readonly name: string;
   /** Peer address without a port. */
