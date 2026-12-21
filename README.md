@@ -40,7 +40,7 @@ npm ci
 npm run build
 ```
 
-`rock-mod@2.9.0` depends on `@rock-sandbox/types@0.7.0`. The SDK imports its named types
+`rock-mod@2.10.0` depends on `@rock-sandbox/types@0.7.0`. The SDK imports its named types
 without installing global RockSandbox declarations. The package
 is a dependency because the SDK's generated declarations refer to its types.
 
@@ -145,7 +145,8 @@ the host uses its normal synchronous join path.
 
 ### Server connection security
 
-`IRockModPlayerConnection` and `IRockModPlayer` expose two read-only properties:
+RockMod 2.10.0 adds two read-only properties to `IRockModPlayerConnection` and
+`IRockModPlayer`. The SDK reads them from RockSandbox server ABI 57:
 
 | RockSandbox transport                      | `isSecure` | `verifiedId`            |
 | ------------------------------------------ | ---------- | ----------------------- |
