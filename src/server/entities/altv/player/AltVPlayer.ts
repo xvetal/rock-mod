@@ -29,6 +29,14 @@ export class AltVPlayer extends AltVEntity<Player> implements IPlayer {
     return this.mpEntity.socialClubName;
   }
 
+  public get isSecure(): boolean {
+    return false;
+  }
+
+  public get verifiedId(): string | null {
+    return null;
+  }
+
   public get heading(): number {
     return this.mpEntity.headRot.z;
   }

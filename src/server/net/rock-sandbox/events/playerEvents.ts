@@ -13,6 +13,7 @@ import {
 import { wrapColshape } from "../../../entities/rock-sandbox/colshape/RockSandboxCylinderColshape";
 import { nativePlayerPosition, wrapPlayer } from "../../../entities/rock-sandbox/player/RockSandboxPlayer";
 import { wrapVehicle } from "../../../entities/rock-sandbox/vehicle/RockSandboxVehicle";
+import { isSecureTransport, verifiedSubject } from "../../../internal/rockSandboxSecurity";
 
 const connections = new WeakMap<RockSandboxConnection, IPlayerConnection>();
 
@@ -23,6 +24,8 @@ function wrapConnection(connection: RockSandboxConnection): IPlayerConnection {
     name: connection.name,
     ip: connection.ip ?? "",
     profileId: connection.profileId,
+    isSecure: isSecureTransport(connection),
+    verifiedId: verifiedSubject(connection),
     reject: connection.reject,
     setPosition: (position) => connection.setPosition(nativePlayerPosition(position)),
     setHeading: connection.setHeading,

@@ -1,4 +1,9 @@
-import { type IWeaponDamageProfile, type IWeaponState, type IPlayer } from "../../common/player/IPlayer";
+import {
+  type IConnectionSecurity,
+  type IWeaponDamageProfile,
+  type IWeaponState,
+  type IPlayer,
+} from "../../common/player/IPlayer";
 import { MockEntity, type IMockEntityOptions } from "../entity/MockEntity";
 import { type Vector3D } from "../../../../shared/common/utils/math/Vectors";
 import { RockMod } from "../../../RockMod";
@@ -8,7 +13,7 @@ import { MathClamp } from "../../../../shared/common/utils/math/Math";
 import { type IServerToClientEvents } from "../../../../shared";
 import { type ClientEmitResult } from "../../../net/common/events/types";
 
-export interface IMockPlayerOptions extends IMockEntityOptions {
+export interface IMockPlayerOptions extends IMockEntityOptions, Partial<IConnectionSecurity> {
   name?: string;
   socialClub?: string;
   health?: number;
@@ -20,7 +25,7 @@ export interface IMockPlayerOptions extends IMockEntityOptions {
   serial?: string;
 }
 
-interface IMockPlayerData {
+interface IMockPlayerData extends IConnectionSecurity {
   name: string;
   socialClub: string;
   heading: number;
@@ -41,6 +46,14 @@ export class MockPlayer extends MockEntity implements IPlayer {
 
   public get socialClub(): string {
     return this._playerData.socialClub;
+  }
+
+  public get isSecure(): boolean {
+    return this._playerData.isSecure;
+  }
+
+  public get verifiedId(): string | null {
+    return this._playerData.verifiedId;
   }
 
   public get heading(): number {
@@ -149,6 +162,8 @@ export class MockPlayer extends MockEntity implements IPlayer {
     const {
       name = "Mock Player",
       socialClub = "mock_club",
+      isSecure = false,
+      verifiedId = null,
       health = 100,
       heading = 0,
       armour = 0,
@@ -161,6 +176,8 @@ export class MockPlayer extends MockEntity implements IPlayer {
     this._playerData = {
       name,
       socialClub,
+      isSecure,
+      verifiedId: isSecure ? verifiedId : null,
       health,
       heading,
       armour,

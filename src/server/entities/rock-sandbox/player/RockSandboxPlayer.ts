@@ -10,6 +10,7 @@ import { type IServerToClientEvents } from "../../../../shared";
 import { type IClientRPCList } from "../../../../shared/net/common/rpc/types";
 import { wrapVehicle } from "../vehicle/RockSandboxVehicle";
 import { RockSandboxEntity } from "../entity/RockSandboxEntity";
+import { isSecureTransport, verifiedSubject } from "../../../internal/rockSandboxSecurity";
 import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
 import { type RockSandboxPlayer as NativePlayer, type RockSandboxVector3 } from "@rock-sandbox/types/server";
 import { BaseObjectType } from "../../../../shared";
@@ -92,6 +93,14 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
 
   public get socialClub(): string {
     return this._nativePlayer.profileId;
+  }
+
+  public get isSecure(): boolean {
+    return isSecureTransport(this._nativePlayer);
+  }
+
+  public get verifiedId(): string | null {
+    return verifiedSubject(this._nativePlayer);
   }
 
   public get heading(): number {

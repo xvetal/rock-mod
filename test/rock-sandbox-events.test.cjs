@@ -83,6 +83,60 @@ test("only active admission checks enable the host gate and each returns its own
   assert.equal(host.listenerCount("playerConnecting"), 0);
 });
 
+test("admission and player handles distinguish transport security from an issuer identity", (t) => {
+  const { host, events } = setup(t);
+  let connection;
+  let player;
+  let quit;
+  events.onInternal({
+    "rm::playerConnecting": (value) => {
+      connection = value;
+    },
+    "rm::playerConnected": (value) => {
+      player = value;
+    },
+    "rm::playerQuit": (value, _type, _reason, snapshot) => {
+      assert.equal(value, player);
+      assert.equal("isSecure" in snapshot, false);
+      assert.equal("verifiedId" in snapshot, false);
+      quit = value;
+    },
+  });
+
+  const maxId = "18446744073709551615";
+  for (const [fields, secure, subject] of [
+    [{}, false, null],
+    [{ isSecure: false, verifiedId: null }, false, null],
+    [{ isSecure: true, verifiedId: null }, true, null],
+    [{ isSecure: true, verifiedId: maxId }, true, maxId],
+    [{ isSecure: false, verifiedId: maxId }, false, null],
+    [{ isSecure: "true", verifiedId: maxId }, false, null],
+    [{ isSecure: true, verifiedId: 42 }, true, null],
+  ]) {
+    const native = { id: 7, name: "Ada", profileId: "local-profile", ...fields };
+    host.emit("playerConnecting", Object.freeze({ ...native }));
+    host.emit("playerConnected", native);
+    host.emit("playerDisconnected", native, {
+      exitType: "disconnect",
+      reason: "",
+      snapshot: { id: 7, position: { x: 0, y: 0, z: 0 } },
+    });
+    assert.equal(connection.profileId, "local-profile");
+    assert.equal(player.socialClub, "local-profile");
+    assert.equal(quit, player);
+    for (const value of [connection, player]) {
+      assert.equal(value.isSecure, secure);
+      assert.equal(value.verifiedId, subject);
+      assert.throws(() => {
+        value.isSecure = !secure;
+      }, TypeError);
+      assert.throws(() => {
+        value.verifiedId = "42";
+      }, TypeError);
+    }
+  }
+});
+
 test("gameplay callbacks reach the host separately, while local emit stops at the original exception", async (t) => {
   const { host, events } = setup(t);
   const error = new Error("failure");
