@@ -1,3 +1,4 @@
+export { type IRockSandboxAppearanceCatalog, type IRockSandboxDrawable } from "./common/appearance";
 export * from "./common/utils";
 export * from "./common/world";
 export * from "./common/vehicle-lights";

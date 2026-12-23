@@ -2,6 +2,11 @@ import { RockMod } from "./RockMod";
 
 export { RockMod };
 export {
+  RockSandboxAppearanceManager,
+  type RockSandboxAppearanceSnapshot,
+} from "./game/rock-sandbox/appearance/RockSandboxAppearanceManager";
+export { type IRockSandboxAppearanceCatalog, type IRockSandboxDrawable } from "../shared/common/appearance";
+export {
   RockSandboxPlayerPropsManager,
   type IRockSandboxPlayerProp,
 } from "./entities/rock-sandbox/player/RockSandboxPlayerPropsManager";

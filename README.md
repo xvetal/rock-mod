@@ -13,8 +13,8 @@ forbidden local mutation. Direct remote mutation still throws.
 
 Server player `model` delegates the published native model hash and
 `setModel(name)` delegates authoritative assignment without caching or
-rewriting arguments. Freemode aliases retain exact identity with the accepted
-temporary Streetwear geometry. See [native model ownership](../rock-sandbox/docs/server-player-model.md).
+rewriting arguments. Freemode rendering depends on the client's installed pack.
+See [native model ownership](../rock-sandbox/docs/server-player-model.md).
 Protocol 31 adds native weapon ownership and finite reserves. Rebuild server,
 addon and clients together. Later sections retain the
 compatibility values of their original validation runs.
@@ -1158,21 +1158,34 @@ Client `peds.create()`, `deleteById()`, ID/remote-ID lookup and `iterator.all()`
 now support native local visual previews. Local `remoteId` is null; remote lookup
 excludes them. Handles and alpha delegate directly, as do setters; position and
 rotation use `(x,y,z) → (x,z,-y)`. Model identity/aliases, ownership, the 64-object
-limit, rendering and lifecycle remain native. Both freemode aliases temporarily
-use Streetwear. See [the contract and actual gamemod service check](../rock-sandbox/docs/client-local-peds.md).
+limit, rendering and lifecycle remain native.
+See [the contract and actual gamemod service check](../rock-sandbox/docs/client-local-peds.md).
 ABI 29 / protocol 29 / CEF IPC 2 stay unchanged; rebuild SDK/client bundles.
 
-## Temporary client appearance
+## RockSandbox appearance catalog
 
-RockSandbox player and local preview-ped cosmetic methods now delegate to
-[visible native placeholders](../rock-sandbox/docs/client-appearance-placeholders.md).
-Face/hair, overlays, clothing, props and tattoos retain the base model, return
-`undefined` and produce a persistent native notice with one warning per
-class/method per runtime. Native code owns argument/lifecycle checks and cleanup;
-SDK wrappers add no state, validation or logging. Authored NPCs remain read-only;
-other unsupported APIs still throw. Freemode aliases still share Streetwear.
-This does not establish actual character customization or GPU/device behavior.
-Rebuild client binaries, SDK and bundles for ABI 29 / protocol 30 / CEF IPC 2.
+The Sandbox-only extension reads the native pack without creating a player
+or a preview ped. Use global drawable IDs, not indices into the returned lists.
+
+```ts
+import { RockSandboxAppearanceManager } from "rock-mod/client";
+
+const appearance = new RockSandboxAppearanceManager();
+const result = appearance.getCatalog();
+if (result.status === "ready") {
+  const model = result.catalog.models.mp_f_freemode_01;
+  const styles = model?.components[2]?.filter((style) => style.tintableTextures?.includes(0));
+}
+```
+
+Retry on a later frame only for `loading`. `unavailable` means there is no
+pack or catalog source; `error` means initialization failed. Older hosts
+without this API throw `not implemented`. The SDK returns the native frozen
+snapshot without caching or translating values.
+
+For server validation, import `IRockSandboxAppearanceCatalog` as a type from
+`rock-mod/shared` and load a trusted [offline catalog export](../rock-sandbox/docs/client-appearance-catalog.md).
+Compare `version`, not `packVersion`, across desktop and mobile.
 
 ## Native server weapon control
 
