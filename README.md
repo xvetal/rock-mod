@@ -1235,6 +1235,28 @@ props, but keeps tattoos; call `clearDecorations()` to remove them. Remote
 player overrides end on stream-out. See the [native appearance reference](https://github.com/runvane/rock-sandbox/blob/dev/docs/client-appearance.md)
 for ranges, resource setup and lifecycle.
 
+### Client appearance readiness
+
+On a streamed RockSandbox player or local preview ped, use the native
+[appearance readiness API](https://github.com/runvane/rock-sandbox/blob/dev/docs/client-appearance-readiness.md).
+Check for both methods on shared SDK handles: older hosts and other platforms
+do not expose them. Remote NPCs are not preview peds.
+
+```ts
+import type { IRockModPed } from "rock-mod/client";
+
+function watchPreview(ped: IRockModPed) {
+  if (!ped.getAppearanceState || !ped.observeAppearance) return;
+  ped.setVisible(ped.getAppearanceState().status === "ready");
+  return ped.observeAppearance(({ status }) => ped.setVisible(status === "ready"));
+}
+```
+
+`IRockModAppearanceState` from `rock-mod/client` is a frozen snapshot with an
+opaque string `revision` and a `RockModAppearanceStatus` (`loading`, `ready`,
+`missing` or `error`). The SDK forwards callbacks, disposers and errors without
+polling, caching or synthesizing state. Unsubscribe when leaving the editor.
+
 ## Native server weapon control
 
 RockSandbox now supports `giveWeapon`, `setWeaponAmmo`, `removeWeapon`,

@@ -1,4 +1,5 @@
 import { type IEntity, type IEntityOptions } from "../entity";
+import { type IAppearanceReadiness } from "../IAppearanceReadiness";
 import { type IVehicle } from "../vehicle";
 import { type IVector3D } from "@shared/common/utils";
 
@@ -10,7 +11,7 @@ export interface IPlayerOptions extends IEntityOptions {}
  * Remote overrides end on stream-out. A model change resets head settings,
  * colors, clothing and props, but retains tattoos. Textures load asynchronously.
  */
-export interface IPlayer extends IEntity {
+export interface IPlayer extends IEntity, Partial<IAppearanceReadiness> {
   /** Membership in the connection roster, independent of stream range. */
   get isConnected(): boolean;
   get name(): string;

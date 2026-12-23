@@ -1,4 +1,5 @@
 import { type IEntity, type IEntityOptions } from "../entity";
+import { type IAppearanceReadiness } from "../IAppearanceReadiness";
 import { type IVector3D } from "@shared/common/utils";
 
 export interface IPedOptions extends IEntityOptions {}
@@ -9,7 +10,7 @@ export interface IPedOptions extends IEntityOptions {}
  * resets the head, colors, clothing and props, but retains tattoos.
  * A live handle or a posed bone does not mean textures have finished loading.
  */
-export interface IPed extends IEntity {
+export interface IPed extends IEntity, Partial<IAppearanceReadiness> {
   /** On RockSandbox check this before mutating a ped: authored and server-created NPCs are read-only. */
   readonly isClientMutable?: boolean;
   setDecoration(collection: string, overlay: string): void;

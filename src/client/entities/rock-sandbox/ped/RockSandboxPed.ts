@@ -1,14 +1,14 @@
 import { type IPed } from "../../common/ped/IPed";
 import { type IVector3D } from "../../../../shared/common/utils";
-import { RockSandboxEntity } from "../entity/RockSandboxEntity";
+import { RockSandboxActor } from "../entity/RockSandboxActor";
 import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
 import { type RockSandboxPed as NativePed } from "@rock-sandbox/types/client";
 import { BaseObjectType } from "../../../../shared";
 import { Vector3D } from "../../../../shared/common/utils/math/Vectors";
 
-export class RockSandboxPed extends RockSandboxEntity implements IPed {
+export class RockSandboxPed extends RockSandboxActor implements IPed {
   public constructor(private readonly _nativePed: NativePed) {
-    super();
+    super(_nativePed);
   }
 
   public override get id(): number {

@@ -11,7 +11,7 @@ before(async () => {
   client = await Client.create({ multiplayer: "RockSandbox" });
 });
 
-test("public SDK types expose read-only counts and connection state", () => {
+test("public SDK types expose read-only counts, connection state and optional client appearance readiness", () => {
   execFileSync(
     process.execPath,
     [
@@ -25,6 +25,71 @@ test("public SDK types expose read-only counts and connection state", () => {
     ],
     { stdio: "inherit" },
   );
+});
+
+test("RockSandbox player and preview wrappers preserve native appearance snapshots and subscriptions", (t) => {
+  const listeners = new Set();
+  const failure = new Error("actor removed");
+  const original = (error) => error === failure;
+  function nativeActor(id) {
+    return {
+      id,
+      snapshot: Object.freeze({ revision: "9007199254740993", status: "loading" }),
+      getAppearanceState() {
+        if (!this.snapshot) throw failure;
+        return this.snapshot;
+      },
+      observeAppearance(callback) {
+        if (!this.snapshot) throw failure;
+        listeners.add(callback);
+        this.stop = () => listeners.delete(callback);
+        return this.stop;
+      },
+    };
+  }
+  const player = nativeActor(1);
+  const ped = nativeActor(2);
+  globalThis.rockSandbox = {
+    players: { local: player, getConnectedById: () => player },
+    peds: { create: () => ped, getById: () => ped },
+  };
+  t.after(() => delete globalThis.rockSandbox);
+  const zero = { x: 0, y: 0, z: 0 };
+  const preview = client.peds.create({ model: "mp_f_freemode_01", position: zero, rotation: zero, dimension: 0 });
+  assert.equal(preview, client.peds.getByID(2));
+  assert.equal(client.players.getLocalPlayer(), client.players.getByID(1));
+  for (const [actor, native] of [
+    [client.players.getLocalPlayer(), player],
+    [preview, ped],
+  ]) {
+    assert.equal(actor.getAppearanceState(), native.snapshot);
+    const received = [];
+    const callback = (snapshot) => received.push(snapshot);
+    const stop = actor.observeAppearance(callback);
+    assert.equal(stop, native.stop);
+    assert.ok(listeners.has(callback));
+    for (const status of ["ready", "loading", "missing", "error"]) {
+      native.snapshot = Object.freeze({ revision: "9007199254740994", status });
+      for (const listener of listeners) listener(native.snapshot);
+      assert.equal(received.at(-1), native.snapshot);
+      assert.equal(actor.getAppearanceState(), native.snapshot);
+    }
+    stop();
+    stop();
+    assert.equal(listeners.size, 0);
+    native.snapshot = null;
+    assert.throws(() => actor.getAppearanceState(), original);
+    assert.throws(() => actor.observeAppearance(callback), original);
+  }
+});
+
+test("older RockSandbox hosts do not advertise appearance readiness", (t) => {
+  globalThis.rockSandbox = { players: { local: {} }, peds: { getById: () => ({}) } };
+  t.after(() => delete globalThis.rockSandbox);
+  for (const actor of [client.players.getLocalPlayer(), client.peds.getByID(1)]) {
+    assert.equal(actor.getAppearanceState, undefined);
+    assert.equal(actor.observeAppearance, undefined);
+  }
 });
 
 test("RockSandbox reads live counts, including zero, without enumerating native handles", (t) => {

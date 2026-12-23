@@ -2,15 +2,15 @@ import { type IPlayer } from "../../common/player/IPlayer";
 import { type IVehicle } from "../../common/vehicle";
 import { type IVector3D } from "../../../../shared/common/utils";
 import { wrapVehicle } from "../vehicle/RockSandboxVehicle";
-import { RockSandboxEntity } from "../entity/RockSandboxEntity";
+import { RockSandboxActor } from "../entity/RockSandboxActor";
 import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
 import { type RockSandboxPlayer as NativePlayer } from "@rock-sandbox/types/client";
 import { BaseObjectType } from "../../../../shared";
 import { Vector3D } from "../../../../shared/common/utils/math/Vectors";
 
-export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
+export class RockSandboxPlayer extends RockSandboxActor implements IPlayer {
   public constructor(private readonly _nativePlayer: NativePlayer) {
-    super();
+    super(_nativePlayer);
   }
 
   public override get id(): number {

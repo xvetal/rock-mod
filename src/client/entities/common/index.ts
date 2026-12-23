@@ -1,3 +1,4 @@
+export * from "./IAppearanceReadiness";
 export * from "./baseObject";
 export * from "./blip";
 export * from "./colshape";

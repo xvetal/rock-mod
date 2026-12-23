@@ -11,6 +11,9 @@ export {
   type IRockSandboxPlayerProp,
 } from "./entities/rock-sandbox/player/RockSandboxPlayerPropsManager";
 export {
+  type AppearanceStatus as RockModAppearanceStatus,
+  type IAppearanceState as IRockModAppearanceState,
+  type IAppearanceReadiness as IRockModAppearanceReadiness,
   IBaseObject as IRockModBaseObject,
   IBlip as IRockModBlip,
   IColshape as IRockModColshape,
