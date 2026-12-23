@@ -4,6 +4,12 @@ import { type IVector3D } from "@shared/common/utils";
 
 export interface IPlayerOptions extends IEntityOptions {}
 
+/**
+ * RockSandbox: cosmetic setters affect this client's view of a streamed player,
+ * not the server or other clients. Freemode rendering requires freemode-clothing.
+ * Remote overrides end on stream-out. A model change resets head settings,
+ * colors, clothing and props, but retains tattoos. Textures load asynchronously.
+ */
 export interface IPlayer extends IEntity {
   /** Membership in the connection roster, independent of stream range. */
   get isConnected(): boolean;
@@ -30,6 +36,7 @@ export interface IPlayer extends IEntity {
   removeDecoration(collection: string, overlay: string): void;
   clearDecorations(): void;
 
+  /** On RockSandbox a blended head is required to show face features, eye color and face overlays. */
   setHeadBlendData(
     shapeFirstId: number,
     shapeSecondId: number,
@@ -43,9 +50,11 @@ export interface IPlayer extends IEntity {
     isParent: boolean,
   ): void;
   setFaceFeature(index: number, value: number): void;
+  /** Unlike a preview ped, a player requires both colors. On RockSandbox index 255 clears the slot. */
   setHeadOverlay(overlayId: number, index: number, opacity: number, firstColor: number, secondColor: number): void;
   setHeadOverlayColor(overlayId: number, colorTypeId: number, firstColor: number, secondColor: number): void;
   setEyeColor(eyeColor: number): void;
+  /** On RockSandbox both indices are 0..63. Only tintable hair texture variants change color. */
   setHairColor(colorId: number, highlightColorId: number): void;
   setComponentVariation(componentId: number, drawableId: number, textureId: number, paletteId: number): void;
   setPropertyVariation(componentId: number, drawableId: number, textureId: number, attach: boolean): void;

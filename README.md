@@ -11,10 +11,10 @@ metadata reads. `isClientMutable` is false for remote actors, allowing RP server
 notifications to accept native model/transform replication without issuing a
 forbidden local mutation. Direct remote mutation still throws.
 
-Server player `model` delegates the published native model hash and
-`setModel(name)` delegates authoritative assignment without caching or
-rewriting arguments. Freemode rendering depends on the client's installed pack.
-See [native model ownership](../rock-sandbox/docs/server-player-model.md).
+The server assigns a player's model with `setModel(name)`. Client scripts
+can customize the local presentation of streamed players and create preview
+peds. See [RockSandbox models and appearance](#rocksandbox-models-and-appearance).
+
 Protocol 31 adds native weapon ownership and finite reserves. Rebuild server,
 addon and clients together. Later sections retain the
 compatibility values of their original validation runs.
@@ -23,7 +23,7 @@ delegate directly to native code. Other server adapters throw for these APIs.
 See [the native contract](../rock-sandbox/docs/player-collisions.md). Earlier
 validation sections retain the versions of their original runs.
 
-**Rock-Mod** is a versatile and powerful framework designed for cross-platform mod development for Grand Theft Auto (GTA) servers. **VIMP** is the primary and recommended multiplayer platform; **RageMP**, **AltV**, and **Mock** are also supported. **RockSandbox** wraps native server events, player/world state, queued commands, cylinder colshapes, blips and ground markers; its other game APIs and client remain throwing stubs.
+**Rock-Mod** is a versatile and powerful framework designed for cross-platform mod development for Grand Theft Auto (GTA) servers. **VIMP** is the primary and recommended multiplayer platform; **RageMP**, **AltV**, **Mock** and **RockSandbox** are also supported.
 
 ### Installation
 
@@ -74,7 +74,7 @@ Rock-Mod recognizes five multiplayer types:
 2. **RageMP** - For developing mods for RageMP servers
 3. **AltV** - For developing mods for AltV servers
 4. **Mock** - For testing and development without multiplayer dependencies
-5. **RockSandbox** - Native server events, player/world state, cylinder colshapes, blips and ground markers; other game operations remain stubs
+5. **RockSandbox** - Native server and client scripting, including player models, local character previews and the browser bridge
 
 ### RockSandbox scaffold
 
@@ -90,6 +90,10 @@ On the client, import `RockMod` from `rock-mod/client` and use the same option.
 Initialization requires no game runtime and creates explicit platform managers.
 Structural components such as `net.events`, `net.rpc`, `net.dataHandler` (client only)
 and entity manager iterators are accessible.
+
+When bundling the client with Rollup, call `RockMod.create()` inside an async
+startup function rather than awaiting it at module scope. The platform factory
+loads via dynamic import and can depend on the entry module finishing first.
 
 On the server, `net.events.onInternal`, `offInternal` and `emitInternal` use
 the embedded RockSandbox runtime. Creating RockMod itself still works without a host.
@@ -444,10 +448,9 @@ RockModTesting.simulatePlayerDisconnect(player);
 
 ### Documentation
 
-Client-side implementations are available for RageMP and VIMP. RockSandbox has
-native server internal events, player state and queued player commands, with remaining
-client/server APIs implemented as throwing stubs; AltV
-and Mock remain server-only.
+Client-side implementations are available for RageMP, VIMP and RockSandbox.
+AltV and Mock remain server-only. Not all shared interface methods are
+available on every platform.
 
 Rock-Mod simplifies multiplayer mod development by providing unified tools for managing game entities, networking, and more across different platforms.
 
@@ -939,14 +942,12 @@ The real UDP probe retains the original diagnostics and completes disconnect,
 logout, repository and private DB/process cleanup. Neither announces readiness.
 ABI 24 / protocol 24 / CEF IPC 2 stay unchanged; GPU/device input is unverified.
 
-Client `peds.iterator.all()` and ID/remote-ID lookup now delegate to the native
-authored NPC and local visual preview pool. Wrappers preserve WeakMap identity and directly
-read IDs, existence, model hash, dimension and heading. Position/rotation use
-`(x,y,z) -> (x,-z,y)`. The SDK has no pool, checks or property state. Local creation, model/transform/
-presentation setters and destruction now delegate directly to native API.
-Authored mutations, physics, AI, appearance and metadata remain unsupported. The native pool reads
-real project entities selected by cells/dimension; an unavailable registry
-throws. See [authored NPC scope and checks](../rock-sandbox/docs/client-peds.md).
+Client `peds.iterator.all()` and ID lookup use the native pool of authored
+NPCs, server-created NPCs and [local previews](#rocksandbox-models-and-appearance).
+Remote-ID lookup excludes previews. Only local peds accept mutations.
+Wrappers preserve identity and convert native positions and rotations to SDK
+coordinates `(x, -z, y)`. Physics, AI and animation tasks remain unsupported
+on RockSandbox client peds.
 
 The preceding full-client report is
 `../gamemod/rock-sandbox-server/diagnostics/connections/20261023-215516-u_kfnucg/report.json`.
@@ -1070,12 +1071,9 @@ errors. Existing gamemod player/repository code consumes the getter unchanged.
 See [client names and verification](../rock-sandbox/docs/client-player-name.md).
 ABI 24 / protocol 24 / CEF IPC 2 remain unchanged.
 
-Client player `model` now directly delegates to RockSandbox's native
-`modelHash`, the unsigned JOAAT32 of the accepted character asset name. The SDK
-adds no model lookup, default or cache. The existing gamemod state adapter stays
-unchanged. See [native player models](../rock-sandbox/docs/client-player-model.md)
-for publication/stream-lease semantics and validation. Model mutation remains
-unsupported; ABI 24 / protocol 24 / CEF IPC 2 are unchanged.
+Client `player.model` reads the accepted roster hash even outside stream
+range. Applying [client cosmetics](#rocksandbox-models-and-appearance)
+requires current stream membership, not just a roster entry.
 
 Client player `getOffsetFromInWorldCoords(x,y,z)` now delegates to RockSandbox's
 native logical body transform. The SDK converts input/output axes and returns
@@ -1154,14 +1152,6 @@ See [native input contract](../rock-sandbox/docs/client-transforms.md), includin
 ignored ungranted input and one-shot server teleports. Compatibility is
 **ABI 29 / protocol 29 / CEF IPC 2**.
 
-Client `peds.create()`, `deleteById()`, ID/remote-ID lookup and `iterator.all()`
-now support native local visual previews. Local `remoteId` is null; remote lookup
-excludes them. Handles and alpha delegate directly, as do setters; position and
-rotation use `(x,y,z) → (x,z,-y)`. Model identity/aliases, ownership, the 64-object
-limit, rendering and lifecycle remain native.
-See [the contract and actual gamemod service check](../rock-sandbox/docs/client-local-peds.md).
-ABI 29 / protocol 29 / CEF IPC 2 stay unchanged; rebuild SDK/client bundles.
-
 ## RockSandbox appearance catalog
 
 The Sandbox-only extension reads the native pack without creating a player
@@ -1184,8 +1174,66 @@ without this API throw `not implemented`. The SDK returns the native frozen
 snapshot without caching or translating values.
 
 For server validation, import `IRockSandboxAppearanceCatalog` as a type from
-`rock-mod/shared` and load a trusted [offline catalog export](../rock-sandbox/docs/client-appearance-catalog.md).
+`rock-mod/shared` and load a trusted [offline catalog export](https://github.com/runvane/rock-sandbox/blob/dev/docs/client-appearance-catalog.md).
 Compare `version`, not `packVersion`, across desktop and mobile.
+
+## RockSandbox models and appearance
+
+On both sides, `player.model` and `ped.model` return the unsigned native
+`modelHash`. **Pass a name, not a hash**, to `setModel(name)`.
+
+- **Server:** `player.setModel(name)` assigns a [registered model](https://github.com/runvane/rock-sandbox/blob/dev/docs/server-player-model.md)
+  for the connection. The roster replicates that model, not an outfit or
+  face. The shared server interface also declares `eyeColor`, `setCustomization`,
+  `setHeadOverlay`, `setEyeColor`, `setHairColor`, `setClothes` and `setProp`.
+  These throw `not implemented` on the RockSandbox server adapter.
+- **Client:** cosmetic setters change only this client's view of streamed
+  players and local preview peds. `player.setModel()` throws on the client.
+  For a ped from the pool, check `ped.isClientMutable` before changing its
+  model or appearance. Authored and server-created NPCs are read-only.
+
+### Local preview
+
+With an initialized `rockMod` from `rock-mod/client`, use SDK **Z-up**
+coordinates and the local player's current dimension:
+
+```typescript
+import { Vector3D } from "rock-mod/shared";
+
+const player = rockMod.players.getLocalPlayer();
+const { x, y, z } = player.position;
+const ped = rockMod.peds.create({
+  model: "mp_f_freemode_01",
+  position: new Vector3D(x + 2, y, z),
+  rotation: new Vector3D(0, 0, 90),
+  dimension: player.dimension,
+});
+ped.setHeadBlendData(0, 21, 0, 0, 21, 0, 0.5, 0.5, 0, false);
+ped.setEyeColor(3);
+ped.setComponentVariation(2, 1, 0, 0);
+ped.setHairColor(12, 14);
+ped.setHeadOverlay(2, 5, 0.8);
+ped.setHeadOverlayColor(2, 1, 12, 12);
+// Call ped.destroy() when the preview closes.
+```
+
+`peds.create()` creates a [local visual actor](https://github.com/runvane/rock-sandbox/blob/dev/docs/client-local-peds.md)
+with `remoteId === null`, not a network entity. The limit is 64 per connection.
+`ped.setHeadOverlay` takes three arguments; `player.setHeadOverlay` also
+requires both color indices.
+
+`mp_m_freemode_01` and `mp_f_freemode_01` have distinct geometry and require
+the client's `freemode-clothing` pack. Other models retain cosmetic settings
+without drawing freemode customizations. Face features, eye color and face
+overlays require a blended head. Hair color needs a tintable texture variant.
+
+The SDK forwards calls and native errors directly. A ready [catalog](#rocksandbox-appearance-catalog)
+describes available choices, not a rendered actor. Setters do not wait for
+meshes or textures to load. Neither `isExists` nor a posed bone guarantees
+visual readiness. A model change resets head settings, colors, clothes and
+props, but keeps tattoos; call `clearDecorations()` to remove them. Remote
+player overrides end on stream-out. See the [native appearance reference](https://github.com/runvane/rock-sandbox/blob/dev/docs/client-appearance.md)
+for ranges, resource setup and lifecycle.
 
 ## Native server weapon control
 

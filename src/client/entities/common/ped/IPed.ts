@@ -3,13 +3,20 @@ import { type IVector3D } from "@shared/common/utils";
 
 export interface IPedOptions extends IEntityOptions {}
 
+/**
+ * RockSandbox: local preview peds accept cosmetic changes without networking.
+ * The two freemode models require the freemode-clothing pack. Switching models
+ * resets the head, colors, clothing and props, but retains tattoos.
+ * A live handle or a posed bone does not mean textures have finished loading.
+ */
 export interface IPed extends IEntity {
-  /** False when model/transform changes arrive through native server replication. */
+  /** On RockSandbox check this before mutating a ped: authored and server-created NPCs are read-only. */
   readonly isClientMutable?: boolean;
   setDecoration(collection: string, overlay: string): void;
   removeDecoration(collection: string, overlay: string): void;
   clearDecorations(): void;
 
+  /** On RockSandbox a blended head is required to show face features, eye color and face overlays. */
   setHeadBlendData(
     shapeFirstId: number,
     shapeSecondId: number,
@@ -23,9 +30,11 @@ export interface IPed extends IEntity {
     isParent: boolean,
   ): void;
   setFaceFeature(index: number, value: number): void;
+  /** On RockSandbox index 255 clears the slot. Apply colors separately with setHeadOverlayColor. */
   setHeadOverlay(overlayId: number, index: number, opacity: number): void;
   setHeadOverlayColor(overlayId: number, colorTypeId: number, firstColor: number, secondColor: number): void;
   setEyeColor(eyeColor: number): void;
+  /** On RockSandbox both indices are 0..63. Only tintable hair texture variants change color. */
   setHairColor(colorId: number, highlightColorId: number): void;
   setComponentVariation(componentId: number, drawableId: number, textureId: number, paletteId: number): void;
   setPropertyVariation(componentId: number, drawableId: number, textureId: number, attach: boolean): void;

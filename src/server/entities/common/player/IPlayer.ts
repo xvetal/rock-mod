@@ -84,6 +84,7 @@ export interface IPlayer extends IEntity, IConnectionSecurity {
   get seat(): number;
   get weapon(): number;
   get weaponAmmo(): number;
+  /** Throws on RockSandbox: the server does not expose client eye color. */
   get eyeColor(): number;
   get streamedPlayers(): IPlayer[];
   emitEvent<K extends keyof IServerToClientEvents>(
@@ -141,11 +142,17 @@ export interface IPlayer extends IEntity, IConnectionSecurity {
   /** Seats the player; `seat` uses the server-side numbering of `seat`, driver by default. */
   putIntoVehicle(vehicle: IVehicle, seat?: number): void;
   ejectFromVehicle(): void;
+  /** Throws on RockSandbox. The server supports setModel, not full character customization. */
   setCustomization(data: ICustomization): void;
+  /** Throws on RockSandbox; overlays are client-local. */
   setHeadOverlay(overlayID: number, index: number, opacity: number, firstColor: number, secondColor: number): void;
+  /** Throws on RockSandbox; eye color is client-local. */
   setEyeColor(colorID: number): void;
+  /** Throws on RockSandbox; use client setPropertyVariation for a local preview. */
   setProp(propID: number, drawableID: number, textureID: number): void;
+  /** Throws on RockSandbox; use client setComponentVariation for a local preview. */
   setClothes(componentID: number, drawableID: number, textureID: number, paletteID: number): void;
+  /** Throws on RockSandbox; hair colors are client-local. */
   setHairColor(colorID: number, highlightColorID: number): void;
   kick(reason?: string): void;
   playAnimation(dictionary: string, name: string, speed: number, flag: number): void;
