@@ -309,6 +309,46 @@ export class MockPlayer extends MockEntity implements IPlayer {
     throw new Error("Not implemented: ejectFromVehicle");
   }
 
+  public getAppearance(): never {
+    throw new Error("Not implemented: MockPlayer.getAppearance");
+  }
+
+  public setAppearance(): never {
+    throw new Error("Not implemented: MockPlayer.setAppearance");
+  }
+
+  public resetAppearance(): never {
+    throw new Error("Not implemented: MockPlayer.resetAppearance");
+  }
+
+  public setHeadBlendData(): never {
+    throw new Error("Not implemented: MockPlayer.setHeadBlendData");
+  }
+
+  public setFaceFeature(): never {
+    throw new Error("Not implemented: MockPlayer.setFaceFeature");
+  }
+
+  public setHeadOverlayColor(): never {
+    throw new Error("Not implemented: MockPlayer.setHeadOverlayColor");
+  }
+
+  public clearProp(): never {
+    throw new Error("Not implemented: MockPlayer.clearProp");
+  }
+
+  public setDecoration(): never {
+    throw new Error("Not implemented: MockPlayer.setDecoration");
+  }
+
+  public removeDecoration(): never {
+    throw new Error("Not implemented: MockPlayer.removeDecoration");
+  }
+
+  public clearDecorations(): never {
+    throw new Error("Not implemented: MockPlayer.clearDecorations");
+  }
+
   public setCustomization(): void {
     throw new Error("Not implemented: setCustomization");
   }

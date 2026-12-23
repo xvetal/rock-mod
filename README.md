@@ -1,6 +1,6 @@
 # Rock-Mod
 
-Current source RockSandbox compatibility: **server ABI 58 / protocol 57 / CEF IPC 2**.
+Current source RockSandbox compatibility: **server ABI 59 / protocol 58 / CEF IPC 2**.
 
 Server `peds` now delegate physical NPC creation, native readers/commands,
 metadata and destruction. Iterators query native membership and convert RP
@@ -11,8 +11,8 @@ metadata reads. `isClientMutable` is false for remote actors, allowing RP server
 notifications to accept native model/transform replication without issuing a
 forbidden local mutation. Direct remote mutation still throws.
 
-The server assigns a player's model with `setModel(name)`. Client scripts
-can customize the local presentation of streamed players and create preview
+The server assigns a player's model with `setModel(name)` or the full outfit
+with `setAppearance(value)`. Client scripts can create independent preview
 peds. See [RockSandbox models and appearance](#rocksandbox-models-and-appearance).
 
 Protocol 31 adds native weapon ownership and finite reserves. Rebuild server,
@@ -1183,12 +1183,11 @@ On both sides, `player.model` and `ped.model` return the unsigned native
 `modelHash`. **Pass a name, not a hash**, to `setModel(name)`.
 
 - **Server:** `player.setModel(name)` assigns a [registered model](https://github.com/runvane/rock-sandbox/blob/dev/docs/server-player-model.md)
-  for the connection. The roster replicates that model, not an outfit or
-  face. The shared server interface also declares `eyeColor`, `setCustomization`,
-  `setHeadOverlay`, `setEyeColor`, `setHairColor`, `setClothes` and `setProp`.
-  These throw `not implemented` on the RockSandbox server adapter.
+  for the connection. Use [server appearance](#rocksandbox-server-appearance)
+  to replicate the face, clothes, props and tattoos to players in range.
 - **Client:** cosmetic setters change only this client's view of streamed
-  players and local preview peds. `player.setModel()` throws on the client.
+  players and local preview peds. Server outfits take precedence over local
+  player cosmetics. `player.setModel()` throws on the client.
   For a ped from the pool, check `ped.isClientMutable` before changing its
   model or appearance. Authored and server-created NPCs are read-only.
 
@@ -1230,7 +1229,7 @@ overlays require a blended head. Hair color needs a tintable texture variant.
 The SDK forwards calls and native errors directly. A ready [catalog](#rocksandbox-appearance-catalog)
 describes available choices, not a rendered actor. Setters do not wait for
 meshes or textures to load. Neither `isExists` nor a posed bone guarantees
-visual readiness. A model change resets head settings, colors, clothes and
+visual readiness. A local preview model change resets head settings, colors, clothes and
 props, but keeps tattoos; call `clearDecorations()` to remove them. Remote
 player overrides end on stream-out. See the [native appearance reference](https://github.com/runvane/rock-sandbox/blob/dev/docs/client-appearance.md)
 for ranges, resource setup and lifecycle.
@@ -1256,6 +1255,32 @@ function watchPreview(ped: IRockModPed) {
 opaque string `revision` and a `RockModAppearanceStatus` (`loading`, `ready`,
 `missing` or `error`). The SDK forwards callbacks, disposers and errors without
 polling, caching or synthesizing state. Unsubscribe when leaving the editor.
+
+## RockSandbox server appearance
+
+The server player returned by `rock.players.getByID(id)` or passed to
+`rm::playerConnected` can replace the model and outfit in one command:
+
+```ts
+import type { IRockModPlayer, IRockModPlayerAppearanceInput } from "rock-mod";
+
+function dress(player: IRockModPlayer, outfit: IRockModPlayerAppearanceInput) {
+  player.setAppearance(outfit);
+  player.setHairColor(12, 14);
+  return player.getAppearance();
+}
+```
+
+`setAppearance` requires a registered model **name**, not `player.model`
+(the SDK's numeric hash). Omitted fields take their defaults. `getAppearance()`
+returns a frozen `IRockModPlayerAppearance` including queued changes. Pass it
+back to restore the outfit. `resetAppearance()` restores the current model's
+defaults. `eyeColor` reads 255 when the snapshot has `eyeColor: null`.
+
+The [native server contract](https://github.com/runvane/rock-sandbox/blob/dev/docs/server-player-appearance.md)
+defines the partial commands, validation and replication. No client handlers
+or metadata keys are needed. The SDK does not keep a second copy of the outfit.
+Older hosts and other backends do not support the full appearance API.
 
 ## Native server weapon control
 

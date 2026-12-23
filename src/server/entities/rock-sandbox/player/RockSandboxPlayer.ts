@@ -4,6 +4,12 @@ import {
   type IPlayer,
   type ICustomization,
 } from "../../common/player/IPlayer";
+import {
+  type IHeadBlend,
+  type IPlayerAppearance,
+  type IPlayerAppearanceCommands,
+  type IPlayerAppearanceInput,
+} from "../../common/player/IPlayerAppearance";
 import { type IVehicle } from "../../common/vehicle/IVehicle";
 import { type IVector3D } from "../../../../shared/common/utils/math/Vectors";
 import { type IServerToClientEvents } from "../../../../shared";
@@ -206,7 +212,8 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
   }
 
   public get eyeColor(): number {
-    return rockSandboxNotImplemented("server", "RockSandboxPlayer.eyeColor");
+    // The common getter is numeric; 255 restores the model's original eyes.
+    return this.getAppearance().eyeColor ?? 255;
   }
 
   public get streamedPlayers(): IPlayer[] {
@@ -318,34 +325,83 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
     return rockSandboxNotImplemented("server", "RockSandboxPlayer.ejectFromVehicle");
   }
 
-  public setCustomization(_data: ICustomization): void {
-    return rockSandboxNotImplemented("server", "RockSandboxPlayer.setCustomization");
+  public getAppearance(): IPlayerAppearance {
+    return this._appearance.getAppearance();
+  }
+
+  public setAppearance(value: IPlayerAppearanceInput): void {
+    this._appearance.setAppearance(value);
+  }
+
+  public resetAppearance(): void {
+    this._appearance.resetAppearance();
+  }
+
+  public setCustomization(data: ICustomization): void {
+    this._appearance.setCustomization(data);
+  }
+
+  public setHeadBlendData(blend: IHeadBlend): void {
+    this._appearance.setHeadBlendData(blend);
+  }
+
+  public setFaceFeature(index: number, value: number): void {
+    this._appearance.setFaceFeature(index, value);
   }
 
   public setHeadOverlay(
-    _overlayID: number,
-    _index: number,
-    _opacity: number,
-    _firstColor: number,
-    _secondColor: number,
+    overlayID: number,
+    index: number,
+    opacity: number,
+    firstColor: number,
+    secondColor: number,
   ): void {
-    return rockSandboxNotImplemented("server", "RockSandboxPlayer.setHeadOverlay");
+    this._appearance.setHeadOverlay(overlayID, index, opacity, firstColor, secondColor);
   }
 
-  public setEyeColor(_colorID: number): void {
-    return rockSandboxNotImplemented("server", "RockSandboxPlayer.setEyeColor");
+  public setHeadOverlayColor(overlayID: number, ramp: number, firstColor: number, secondColor: number): void {
+    this._appearance.setHeadOverlayColor(overlayID, ramp, firstColor, secondColor);
   }
 
-  public setProp(_propID: number, _drawableID: number, _textureID: number): void {
-    return rockSandboxNotImplemented("server", "RockSandboxPlayer.setProp");
+  public setEyeColor(colorID: number): void {
+    this._appearance.setEyeColor(colorID);
   }
 
-  public setClothes(_componentID: number, _drawableID: number, _textureID: number, _paletteID: number): void {
-    return rockSandboxNotImplemented("server", "RockSandboxPlayer.setClothes");
+  public setProp(propID: number, drawableID: number, textureID: number): void {
+    this._appearance.setProp(propID, drawableID, textureID);
   }
 
-  public setHairColor(_colorID: number, _highlightColorID: number): void {
-    return rockSandboxNotImplemented("server", "RockSandboxPlayer.setHairColor");
+  public clearProp(propID: number): void {
+    this._appearance.clearProp(propID);
+  }
+
+  public setClothes(componentID: number, drawableID: number, textureID: number, paletteID: number): void {
+    this._appearance.setClothes(componentID, drawableID, textureID, paletteID);
+  }
+
+  public setHairColor(colorID: number, highlightColorID: number): void {
+    this._appearance.setHairColor(colorID, highlightColorID);
+  }
+
+  public setDecoration(collection: string, overlay: string): void {
+    this._appearance.setDecoration(collection, overlay);
+  }
+
+  public removeDecoration(collection: string, overlay: string): void {
+    this._appearance.removeDecoration(collection, overlay);
+  }
+
+  public clearDecorations(): void {
+    this._appearance.clearDecorations();
+  }
+
+  // The pinned @rock-sandbox/types 0.9.0 predates the server outfit API.
+  private get _appearance(): IPlayerAppearanceCommands {
+    const player = this._nativePlayer as NativePlayer & IPlayerAppearanceCommands;
+    if (typeof player.getAppearance !== "function") {
+      return rockSandboxNotImplemented("server", "RockSandboxPlayer.getAppearance");
+    }
+    return player;
   }
 
   public kick(reason?: string): void {

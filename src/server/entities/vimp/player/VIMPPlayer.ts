@@ -352,6 +352,46 @@ export class VIMPPlayer extends VIMPEntity implements IPlayer {
     this._vimpPlayer.removeFromVehicle();
   }
 
+  public getAppearance(): never {
+    return notImplemented("VIMPPlayer.getAppearance");
+  }
+
+  public setAppearance(): never {
+    return notImplemented("VIMPPlayer.setAppearance");
+  }
+
+  public resetAppearance(): never {
+    return notImplemented("VIMPPlayer.resetAppearance");
+  }
+
+  public setHeadBlendData(): never {
+    return notImplemented("VIMPPlayer.setHeadBlendData");
+  }
+
+  public setFaceFeature(): never {
+    return notImplemented("VIMPPlayer.setFaceFeature");
+  }
+
+  public setHeadOverlayColor(): never {
+    return notImplemented("VIMPPlayer.setHeadOverlayColor");
+  }
+
+  public clearProp(): never {
+    return notImplemented("VIMPPlayer.clearProp");
+  }
+
+  public setDecoration(): never {
+    return notImplemented("VIMPPlayer.setDecoration");
+  }
+
+  public removeDecoration(): never {
+    return notImplemented("VIMPPlayer.removeDecoration");
+  }
+
+  public clearDecorations(): never {
+    return notImplemented("VIMPPlayer.clearDecorations");
+  }
+
   public setCustomization(_data: ICustomization): void {
     notImplemented("VIMPPlayer.setCustomization");
   }

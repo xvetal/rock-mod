@@ -284,6 +284,46 @@ export class AltVPlayer extends AltVEntity<Player> implements IPlayer {
     return this.mpEntity.clearTasks();
   }
 
+  public getAppearance(): never {
+    throw new Error("Not implemented: AltVPlayer.getAppearance");
+  }
+
+  public setAppearance(): never {
+    throw new Error("Not implemented: AltVPlayer.setAppearance");
+  }
+
+  public resetAppearance(): never {
+    throw new Error("Not implemented: AltVPlayer.resetAppearance");
+  }
+
+  public setHeadBlendData(): never {
+    throw new Error("Not implemented: AltVPlayer.setHeadBlendData");
+  }
+
+  public setFaceFeature(): never {
+    throw new Error("Not implemented: AltVPlayer.setFaceFeature");
+  }
+
+  public setHeadOverlayColor(): never {
+    throw new Error("Not implemented: AltVPlayer.setHeadOverlayColor");
+  }
+
+  public clearProp(): never {
+    throw new Error("Not implemented: AltVPlayer.clearProp");
+  }
+
+  public setDecoration(): never {
+    throw new Error("Not implemented: AltVPlayer.setDecoration");
+  }
+
+  public removeDecoration(): never {
+    throw new Error("Not implemented: AltVPlayer.removeDecoration");
+  }
+
+  public clearDecorations(): never {
+    throw new Error("Not implemented: AltVPlayer.clearDecorations");
+  }
+
   public setCustomization(data: Partial<ICustomization>): void {
     throw new Error(`Not implemented (setCustomization: ${data})`);
   }

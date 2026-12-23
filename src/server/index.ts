@@ -20,6 +20,14 @@ export {
   IWorldObject as IRockModWorldObject,
 } from "./entities";
 export * from "./testing";
+export type {
+  IClothingVariation as IRockModClothingVariation,
+  ICustomization as IRockModPlayerCustomization,
+  IHeadBlend as IRockModHeadBlend,
+  IHeadOverlay as IRockModHeadOverlay,
+  IPlayerAppearance as IRockModPlayerAppearance,
+  IPlayerAppearanceInput as IRockModPlayerAppearanceInput,
+} from "./entities/common/player/IPlayerAppearance";
 export { type IPlayerWeaponShot as IRockModPlayerWeaponShot } from "./net/common/events/types";
 export { type IPlayerWeaponShotCheck as IRockModPlayerWeaponShotCheck } from "./net/common/events/types";
 export { type IWeaponState as IRockModWeaponState } from "./entities/common/player/IPlayer";

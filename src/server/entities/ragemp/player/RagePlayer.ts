@@ -293,6 +293,46 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
     return this.mpEntity.removeFromVehicle();
   }
 
+  public getAppearance(): never {
+    throw new Error("Not implemented: RagePlayer.getAppearance");
+  }
+
+  public setAppearance(): never {
+    throw new Error("Not implemented: RagePlayer.setAppearance");
+  }
+
+  public resetAppearance(): never {
+    throw new Error("Not implemented: RagePlayer.resetAppearance");
+  }
+
+  public setHeadBlendData(): never {
+    throw new Error("Not implemented: RagePlayer.setHeadBlendData");
+  }
+
+  public setFaceFeature(): never {
+    throw new Error("Not implemented: RagePlayer.setFaceFeature");
+  }
+
+  public setHeadOverlayColor(): never {
+    throw new Error("Not implemented: RagePlayer.setHeadOverlayColor");
+  }
+
+  public clearProp(): never {
+    throw new Error("Not implemented: RagePlayer.clearProp");
+  }
+
+  public setDecoration(): never {
+    throw new Error("Not implemented: RagePlayer.setDecoration");
+  }
+
+  public removeDecoration(): never {
+    throw new Error("Not implemented: RagePlayer.removeDecoration");
+  }
+
+  public clearDecorations(): never {
+    throw new Error("Not implemented: RagePlayer.clearDecorations");
+  }
+
   public setCustomization(data: ICustomization): void {
     const {
       gender,
@@ -325,7 +365,7 @@ export class RagePlayer extends RageEntity<PlayerMp> implements IPlayer {
       eyeColor,
       hairColor,
       highlightColor,
-      faceFeatures,
+      [...faceFeatures],
     );
   }
 
