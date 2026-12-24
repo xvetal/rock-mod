@@ -1,17 +1,14 @@
-import { type RockSandboxClient } from "@rock-sandbox/types/client";
-import { type IRockSandboxAppearanceCatalog } from "../../../../shared/common/appearance";
+import { type RockSandboxAppearanceSnapshot } from "@rock-sandbox/types/client";
 import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
 import { getRockSandbox } from "../../../internal/getRockSandbox";
 
-export type RockSandboxAppearanceSnapshot =
-  | { readonly status: "loading" | "unavailable" | "error"; readonly catalog: null }
-  | { readonly status: "ready"; readonly catalog: IRockSandboxAppearanceCatalog };
+export type { RockSandboxAppearanceSnapshot };
 
 /** Sandbox-only extension. Pack discovery and snapshot ownership stay in the native client. */
 export class RockSandboxAppearanceManager {
   public getCatalog(): RockSandboxAppearanceSnapshot {
-    const host: RockSandboxClient & { readonly appearance?: RockSandboxAppearanceManager } = getRockSandbox();
-    if (!host?.appearance) return rockSandboxNotImplemented("client", "RockSandboxAppearanceManager.getCatalog");
-    return host.appearance.getCatalog();
+    const appearance = getRockSandbox()?.appearance;
+    if (!appearance?.getCatalog) return rockSandboxNotImplemented("client", "RockSandboxAppearanceManager.getCatalog");
+    return appearance.getCatalog();
   }
 }

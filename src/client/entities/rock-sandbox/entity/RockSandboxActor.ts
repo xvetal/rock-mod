@@ -1,14 +1,13 @@
-import { type RockSandboxPed, type RockSandboxPlayer } from "@rock-sandbox/types/client";
-import { type IAppearanceReadiness } from "../../common/IAppearanceReadiness";
+import { type RockSandboxAppearanceReadiness } from "@rock-sandbox/types/client";
 import { RockSandboxEntity } from "./RockSandboxEntity";
 
-/** These methods postdate @rock-sandbox/types 0.9.0. Older hosts expose neither. */
+/** Older hosts expose neither method. Do not advertise missing capabilities. */
 export abstract class RockSandboxActor extends RockSandboxEntity {
-  public readonly getAppearanceState?: IAppearanceReadiness["getAppearanceState"];
+  public readonly getAppearanceState?: RockSandboxAppearanceReadiness["getAppearanceState"];
 
-  public readonly observeAppearance?: IAppearanceReadiness["observeAppearance"];
+  public readonly observeAppearance?: RockSandboxAppearanceReadiness["observeAppearance"];
 
-  protected constructor(native: (RockSandboxPlayer | RockSandboxPed) & Partial<IAppearanceReadiness>) {
+  protected constructor(native: RockSandboxAppearanceReadiness) {
     super();
     if (native.getAppearanceState) this.getAppearanceState = native.getAppearanceState.bind(native);
     if (native.observeAppearance) this.observeAppearance = native.observeAppearance.bind(native);

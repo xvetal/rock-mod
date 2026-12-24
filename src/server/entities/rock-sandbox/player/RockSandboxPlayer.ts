@@ -395,9 +395,8 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
     this._appearance.clearDecorations();
   }
 
-  // The pinned @rock-sandbox/types 0.9.0 predates the server outfit API.
   private get _appearance(): IPlayerAppearanceCommands {
-    const player = this._nativePlayer as NativePlayer & IPlayerAppearanceCommands;
+    const player = this._nativePlayer;
     if (typeof player.getAppearance !== "function") {
       return rockSandboxNotImplemented("server", "RockSandboxPlayer.getAppearance");
     }

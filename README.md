@@ -40,9 +40,15 @@ npm ci
 npm run build
 ```
 
-`rock-mod@2.11.0` depends on `@rock-sandbox/types@0.9.0`. The SDK imports its named types
+`rock-mod@2.12.0` depends on `@rock-sandbox/types@0.10.0`. The SDK imports its named types
 without installing global RockSandbox declarations. The package
 is a dependency because the SDK's generated declarations refer to its types.
+
+For [server-owned appearance](#rocksandbox-server-appearance), rebuild the
+RockSandbox server, native addon and clients together for **ABI 59 / protocol 58**.
+The [catalog](#rocksandbox-appearance-catalog), [readiness](#client-appearance-readiness),
+[portraits](#client-ped-portraits) and `game.ui.setOverlayVisible` require
+a matching client. Installing the SDK does not update the native runtime.
 
 ### Usage
 

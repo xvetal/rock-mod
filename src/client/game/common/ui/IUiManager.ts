@@ -1,6 +1,7 @@
+import { type RockSandboxOverlaySection } from "@rock-sandbox/types/client";
 import { type IVector3D } from "@shared/common/utils";
 
-export type RockSandboxOverlaySection = "all" | "panel" | "diagnostics" | "wardrobe" | "hints";
+export type { RockSandboxOverlaySection };
 
 export interface IRadarScreenBounds {
   readonly x: number;

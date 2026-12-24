@@ -12,12 +12,10 @@ export class RockSandboxPed extends RockSandboxActor implements IPed {
   }
 
   public renderPortrait(options?: IPedPortraitOptions): IPedPortraitJob {
-    // Older hosts and @rock-sandbox/types 0.9.0 predate the native method.
-    const ped: NativePed & Partial<Pick<IPed, "renderPortrait">> = this._nativePed;
-    if (typeof ped.renderPortrait !== "function") {
+    if (typeof this._nativePed.renderPortrait !== "function") {
       return rockSandboxNotImplemented("client", "RockSandboxPed.renderPortrait");
     }
-    return ped.renderPortrait(options);
+    return this._nativePed.renderPortrait(options);
   }
 
   public override get id(): number {
