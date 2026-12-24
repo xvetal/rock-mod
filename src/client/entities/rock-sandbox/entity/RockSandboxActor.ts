@@ -7,13 +7,13 @@ export abstract class RockSandboxActor extends RockSandboxEntity {
 
   public readonly observeAppearance?: RockSandboxActorAppearance["observeAppearance"];
 
-  public readonly clearHairColor?: () => void;
+  public readonly clearHairColor?: RockSandboxActorAppearance["clearHairColor"];
 
   protected constructor(native: RockSandboxActorAppearance) {
     super();
     if (native.getAppearanceState) this.getAppearanceState = native.getAppearanceState.bind(native);
     if (native.observeAppearance) this.observeAppearance = native.observeAppearance.bind(native);
-    if ("clearHairColor" in native && typeof native.clearHairColor === "function") {
+    if (typeof native.clearHairColor === "function") {
       this.clearHairColor = native.clearHairColor.bind(native);
     }
   }

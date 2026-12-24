@@ -1,6 +1,6 @@
 # Rock-Mod
 
-Current source RockSandbox compatibility: **server ABI 59 / protocol 58 / CEF IPC 2**.
+Tested with RockSandbox **server ABI 60 / protocol 60 / CEF IPC 2**.
 
 Server `peds` now delegate physical NPC creation, native readers/commands,
 metadata and destruction. Iterators query native membership and convert RP
@@ -40,12 +40,13 @@ npm ci
 npm run build
 ```
 
-`rock-mod@2.12.0` depends on `@rock-sandbox/types@0.10.0`. The SDK imports its named types
+`rock-mod@2.13.0` depends on `@rock-sandbox/types@0.11.0`. The SDK imports its named types
 without installing global RockSandbox declarations. The package
 is a dependency because the SDK's generated declarations refer to its types.
 
 For [server-owned appearance](#rocksandbox-server-appearance), rebuild the
-RockSandbox server, native addon and clients together for **ABI 59 / protocol 58**.
+RockSandbox server, native addon and clients together. Check for
+`clearHairColor()` at runtime: the ABI and protocol numbers alone do not indicate support.
 The [catalog](#rocksandbox-appearance-catalog), [readiness](#client-appearance-readiness),
 [portraits](#client-ped-portraits) and `game.ui.setOverlayVisible` require
 a matching client. Installing the SDK does not update the native runtime.
