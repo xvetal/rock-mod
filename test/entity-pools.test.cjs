@@ -83,6 +83,31 @@ test("RockSandbox player and preview wrappers preserve native appearance snapsho
   }
 });
 
+test("hair tint reset requires native support and preserves native errors on all three handles", (t) => {
+  const failure = new Error("native appearance unavailable");
+  const native = {
+    clearHairColor(...args) {
+      assert.equal(this, native);
+      assert.deepEqual(args, []);
+      throw failure;
+    },
+  };
+  const legacy = { getAppearance: () => ({}), getAppearanceState: () => ({}) };
+  const lookup = (id) => (id === 1 ? native : legacy);
+  globalThis.rockSandbox = {
+    players: { getById: lookup, getConnectedById: lookup },
+    peds: { getById: lookup },
+  };
+  t.after(() => delete globalThis.rockSandbox);
+  for (const pool of [server.players, client.players, client.peds]) {
+    assert.equal(pool.getByID(2).clearHairColor, undefined);
+    assert.throws(
+      () => pool.getByID(1).clearHairColor(),
+      (error) => error === failure,
+    );
+  }
+});
+
 test("older RockSandbox hosts do not advertise appearance readiness", (t) => {
   globalThis.rockSandbox = { players: { local: {} }, peds: { getById: () => ({}) } };
   t.after(() => delete globalThis.rockSandbox);

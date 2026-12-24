@@ -58,9 +58,14 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
 
   private readonly _nativePlayer: NativePlayer;
 
+  public readonly clearHairColor?: () => void;
+
   public constructor(player: NativePlayer) {
     super();
     this._nativePlayer = player;
+    if ("clearHairColor" in player && typeof player.clearHairColor === "function") {
+      this.clearHairColor = player.clearHairColor.bind(player);
+    }
   }
 
   public override get id(): number {

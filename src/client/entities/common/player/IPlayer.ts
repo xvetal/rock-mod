@@ -57,6 +57,8 @@ export interface IPlayer extends IEntity, Partial<IAppearanceReadiness> {
   setEyeColor(eyeColor: number): void;
   /** On RockSandbox both indices are 0..63. Only tintable hair texture variants change color. */
   setHairColor(colorId: number, highlightColorId: number): void;
+  /** RockSandbox: clear both local tints. Server-owned appearance still takes precedence. */
+  readonly clearHairColor?: () => void;
   setComponentVariation(componentId: number, drawableId: number, textureId: number, paletteId: number): void;
   setPropertyVariation(componentId: number, drawableId: number, textureId: number, attach: boolean): void;
   clearProp(componentId: number): void;

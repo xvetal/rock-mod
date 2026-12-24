@@ -55,6 +55,13 @@ client.cameras.count = 0;
 player.isConnected = false;
 
 for (const actor of [player, client.peds.getByID(1)]) {
+  // @ts-expect-error older hosts and other platforms may not support hair tint reset
+  actor.clearHairColor();
+  if (actor.clearHairColor) {
+    actor.clearHairColor();
+    // @ts-expect-error clearing the tint takes no palette index
+    actor.clearHairColor(0);
+  }
   // @ts-expect-error older hosts and other platforms may not support readiness
   actor.getAppearanceState();
   if (!actor.getAppearanceState || !actor.observeAppearance) continue;

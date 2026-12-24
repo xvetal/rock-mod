@@ -57,6 +57,8 @@ export interface IPed extends IEntity, Partial<IAppearanceReadiness> {
   setEyeColor(eyeColor: number): void;
   /** On RockSandbox both indices are 0..63. Only tintable hair texture variants change color. */
   setHairColor(colorId: number, highlightColorId: number): void;
+  /** RockSandbox: restore the selected hair texture without replacing the preview ped. */
+  readonly clearHairColor?: () => void;
   setComponentVariation(componentId: number, drawableId: number, textureId: number, paletteId: number): void;
   setPropertyVariation(componentId: number, drawableId: number, textureId: number, attach: boolean): void;
   clearProp(componentId: number): void;

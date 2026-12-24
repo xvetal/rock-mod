@@ -32,6 +32,13 @@ function customize(player: IRockModPlayer) {
   player.setHeadOverlayColor(1, 1, 2, 3);
   player.setEyeColor(31);
   player.setHairColor(1, 3);
+  // @ts-expect-error check the native capability first
+  player.clearHairColor();
+  if (player.clearHairColor) {
+    player.clearHairColor();
+    // @ts-expect-error clearing the tint takes no palette index
+    player.clearHairColor(0);
+  }
   player.setClothes(2, 1, 0, 0);
   player.setProp(1, 2, 0);
   player.clearProp(1);

@@ -75,6 +75,8 @@ export interface IPlayerAppearanceCommands {
   clearProp(propID: number): void;
   setClothes(componentID: number, drawableID: number, textureID: number, paletteID: number): void;
   setHairColor(colorID: number, highlightColorID: number): void;
+  /** RockSandbox: set hairColor to null without changing any other outfit field. */
+  readonly clearHairColor?: () => void;
   setDecoration(collection: string, overlay: string): void;
   removeDecoration(collection: string, overlay: string): void;
   clearDecorations(): void;

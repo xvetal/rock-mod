@@ -1,15 +1,20 @@
-import { type RockSandboxAppearanceReadiness } from "@rock-sandbox/types/client";
+import { type RockSandboxActorAppearance } from "@rock-sandbox/types/client";
 import { RockSandboxEntity } from "./RockSandboxEntity";
 
-/** Older hosts expose neither method. Do not advertise missing capabilities. */
+/** Expose only the capabilities supported by the native host. */
 export abstract class RockSandboxActor extends RockSandboxEntity {
-  public readonly getAppearanceState?: RockSandboxAppearanceReadiness["getAppearanceState"];
+  public readonly getAppearanceState?: RockSandboxActorAppearance["getAppearanceState"];
 
-  public readonly observeAppearance?: RockSandboxAppearanceReadiness["observeAppearance"];
+  public readonly observeAppearance?: RockSandboxActorAppearance["observeAppearance"];
 
-  protected constructor(native: RockSandboxAppearanceReadiness) {
+  public readonly clearHairColor?: () => void;
+
+  protected constructor(native: RockSandboxActorAppearance) {
     super();
     if (native.getAppearanceState) this.getAppearanceState = native.getAppearanceState.bind(native);
     if (native.observeAppearance) this.observeAppearance = native.observeAppearance.bind(native);
+    if ("clearHairColor" in native && typeof native.clearHairColor === "function") {
+      this.clearHairColor = native.clearHairColor.bind(native);
+    }
   }
 }

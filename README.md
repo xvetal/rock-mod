@@ -1244,6 +1244,12 @@ the client's `freemode-clothing` pack. Other models retain cosmetic settings
 without drawing freemode customizations. Face features, eye color and face
 overlays require a blended head. Hair color needs a tintable texture variant.
 
+On hosts that expose `clearHairColor()`, call it on a local ped or streamed
+player to remove both tints without replacing the actor. `setHairColor(0, 0)`
+selects actual color indices, not a reset. Check `if (ped.clearHairColor)`
+before calling: older hosts and other platforms do not expose this command.
+Clearing an already untinted look does not change its appearance revision.
+
 The SDK forwards calls and native errors directly. A ready [catalog](#rocksandbox-appearance-catalog)
 describes available choices, not a rendered actor. Setters do not wait for
 meshes or textures to load. Neither `isExists` nor a posed bone guarantees
@@ -1319,6 +1325,9 @@ function dress(player: IRockModPlayer, outfit: IRockModPlayerAppearanceInput) {
 returns a frozen `IRockModPlayerAppearance` including queued changes. Pass it
 back to restore the outfit. `resetAppearance()` restores the current model's
 defaults. `eyeColor` reads 255 when the snapshot has `eyeColor: null`.
+On a server with native reset support, `player.clearHairColor()` queues
+only `hairColor: null`. Check for the method before calling it, as on the
+client. Rebuild the server and its addon together.
 
 The [native server contract](https://github.com/runvane/rock-sandbox/blob/dev/docs/server-player-appearance.md)
 defines the partial commands, validation and replication. No client handlers

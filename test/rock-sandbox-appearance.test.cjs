@@ -34,6 +34,7 @@ test("RockSandbox delegates all server appearance commands and reads live snapsh
     ["setHeadOverlayColor", 2, 1, 4, 5],
     ["setEyeColor", 31],
     ["setHairColor", 12, 14],
+    ["clearHairColor"],
     ["setClothes", 2, 7, 0, 1],
     ["setProp", 1, 3, 0],
     ["clearProp", 1],
