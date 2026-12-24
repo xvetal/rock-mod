@@ -34,6 +34,10 @@ export class RageUiManager implements IUiManager {
     mp.game.ui.displayRadar(display);
   }
 
+  public setOverlayVisible(): never {
+    throw new Error("[RAGE:MP] game.ui.setOverlayVisible is not supported");
+  }
+
   public setPauseMenuActive(toggle: boolean): void {
     mp.game.ui.setPauseMenuActive(toggle);
   }

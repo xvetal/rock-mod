@@ -1,4 +1,5 @@
-import { type IUiManager, type IRadarScreenBounds } from "../../common/ui/IUiManager";
+import { type RockSandboxUi } from "@rock-sandbox/types/client";
+import { type IUiManager, type IRadarScreenBounds, type RockSandboxOverlaySection } from "../../common/ui/IUiManager";
 import { type IVector3D, Vector3D } from "../../../../shared/common/utils";
 import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
 import { getRockSandbox } from "../../../internal/getRockSandbox";
@@ -31,6 +32,13 @@ export class RockSandboxUiManager implements IUiManager {
 
   public displayRadar(display: boolean): void {
     getRockSandbox().hud.setRadarVisible(display);
+  }
+
+  public setOverlayVisible(section: RockSandboxOverlaySection, visible: boolean): void {
+    // The pinned @rock-sandbox/types 0.9.0 predates this native method.
+    const ui: RockSandboxUi & Partial<Pick<IUiManager, "setOverlayVisible">> = getRockSandbox()?.ui;
+    if (!ui?.setOverlayVisible) return rockSandboxNotImplemented("client", "RockSandboxUiManager.setOverlayVisible");
+    ui.setOverlayVisible(section, visible);
   }
 
   public setPauseMenuActive(toggle: boolean): void {

@@ -1,5 +1,7 @@
 import { type IVector3D } from "@shared/common/utils";
 
+export type RockSandboxOverlaySection = "all" | "panel" | "diagnostics" | "wardrobe" | "hints";
+
 export interface IRadarScreenBounds {
   readonly x: number;
   readonly y: number;
@@ -16,6 +18,8 @@ export interface IUiManager {
   getLabelText(labelName: string): string;
   hideHudComponentThisFrame(componentIndex: number): void;
   displayRadar(display: boolean): void;
+  /** Persistent Sandbox tools, independent of the HUD, pause menu and input. Throws on unsupported hosts. */
+  setOverlayVisible(section: RockSandboxOverlaySection, visible: boolean): void;
   setPauseMenuActive(toggle: boolean): void;
   setWaypoint(x: number, y: number): void;
   deleteWaypoint(): void;

@@ -40,6 +40,10 @@ export class VIMPUiManager implements IUiManager {
     vimp.natives.hud.displayRadar(display);
   }
 
+  public setOverlayVisible(): never {
+    throw new Error("[VIMP] game.ui.setOverlayVisible is not supported");
+  }
+
   public setPauseMenuActive(toggle: boolean): void {
     vimp.natives.hud.setPauseMenuActive(toggle);
   }

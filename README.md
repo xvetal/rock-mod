@@ -996,6 +996,18 @@ false closes/blocks the Rust menu; true permits opening without opening it.
 No input policy or state is stored in the SDK. Other platforms keep their calls.
 See [native input semantics and checks](../rock-sandbox/docs/client-input.md).
 
+`game.ui.setOverlayVisible(section, visible)` delegates to
+[`rockSandbox.ui.setOverlayVisible`](https://github.com/runvane/rock-sandbox/blob/dev/docs/client-hud.md#sandbox-overlays).
+The `RockSandboxOverlaySection` type is exported from `rock-mod/client`.
+These flags persist across frames and reset with the client runtime. They do
+not affect the pause menu, browser input, gameplay HUD or radar. Older Sandbox
+clients without the native method, RageMP and VIMP throw an explicit error.
+
+```ts
+rockMod.game.ui.setOverlayVisible("all", false);
+rockMod.game.ui.setOverlayVisible("diagnostics", true); // keep only diagnostics
+```
+
 RockSandbox browser handles also expose optional `setInputEnabled(enabled)`;
 it delegates the input gate without changing page visibility. After a successful
 `game.cursor.show` call, the SDK emits its local `rm::cursorVisibilityChanged`
