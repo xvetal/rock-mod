@@ -2,6 +2,8 @@ import { RockMod as Server } from "rock-mod";
 import {
   RockMod as Client,
   type IRockModAppearanceState,
+  type IRockModPedPortraitJob,
+  type IRockModPedPortraitOptions,
   type IRockModPlayer,
   type RockModAppearanceStatus,
 } from "rock-mod/client";
@@ -24,6 +26,27 @@ const counts: number[] = [
 ];
 const player: IRockModPlayer = client.players.getLocalPlayer();
 const connected: boolean = player.isConnected;
+const preview = client.peds.getByID(1);
+const portraitOptions: IRockModPedPortraitOptions = {
+  width: 192,
+  height: 224,
+  yaw: -15,
+  pitch: 0,
+  zoom: 1,
+  lightYaw: -30,
+  lightPitch: 30,
+  intensity: 1,
+};
+const job: IRockModPedPortraitJob = preview.renderPortrait(portraitOptions);
+const png: Promise<`data:image/png;base64,${string}`> = job.result;
+job.cancel();
+preview.renderPortrait().cancel();
+// @ts-expect-error no string coercion
+preview.renderPortrait({ width: "192" });
+// @ts-expect-error frozen job
+job.result = png;
+// @ts-expect-error the server does not render local portraits
+server.peds.getByID(1).renderPortrait();
 // @ts-expect-error collection membership is read-only
 server.players.count = 0;
 // @ts-expect-error collection membership is read-only

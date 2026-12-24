@@ -2,7 +2,7 @@ import { BaseObjectType } from "@shared/entities";
 import { type IVector3D, Vector3D } from "@shared/common/utils";
 import { type Ped as VimpPed } from "@vimp-mp/types/client";
 import { type IBaseObject } from "../../common/baseObject/IBaseObject";
-import { type IPed } from "../../common/ped/IPed";
+import { type IPed, type IPedPortraitOptions } from "../../common/ped/IPed";
 
 export class VIMPPed implements IPed {
   private _destroyed = false;
@@ -11,6 +11,11 @@ export class VIMPPed implements IPed {
     private readonly _vimpPed: VimpPed,
     private readonly _onDestroy: (ped: VIMPPed) => void = () => {},
   ) {}
+
+  public renderPortrait(options?: IPedPortraitOptions): never {
+    void options;
+    throw new Error("[VIMP] ped.renderPortrait is not supported");
+  }
 
   public get id(): number {
     return this._vimpPed.id;

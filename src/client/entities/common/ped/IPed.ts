@@ -4,6 +4,24 @@ import { type IVector3D } from "@shared/common/utils";
 
 export interface IPedOptions extends IEntityOptions {}
 
+/** Offscreen portrait framing and lighting. Angles are in degrees relative to the bust and camera. */
+export interface IPedPortraitOptions {
+  readonly width?: number;
+  readonly height?: number;
+  readonly yaw?: number;
+  readonly pitch?: number;
+  readonly zoom?: number;
+  readonly lightYaw?: number;
+  readonly lightPitch?: number;
+  readonly intensity?: number;
+}
+
+export interface IPedPortraitJob {
+  /** Transparent PNG for an image's src. Rejects on cancellation, stale appearance or rendering failure. */
+  readonly result: Promise<`data:image/png;base64,${string}`>;
+  readonly cancel: () => void;
+}
+
 /**
  * RockSandbox: local preview peds accept cosmetic changes without networking.
  * The two freemode models require the freemode-clothing pack. Switching models
@@ -13,6 +31,8 @@ export interface IPedOptions extends IEntityOptions {}
 export interface IPed extends IEntity, Partial<IAppearanceReadiness> {
   /** On RockSandbox check this before mutating a ped: authored and server-created NPCs are read-only. */
   readonly isClientMutable?: boolean;
+  /** Throws if the host lacks portrait support. Keep the local ped alive until the job settles. */
+  renderPortrait(options?: IPedPortraitOptions): IPedPortraitJob;
   setDecoration(collection: string, overlay: string): void;
   removeDecoration(collection: string, overlay: string): void;
   clearDecorations(): void;

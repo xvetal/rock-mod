@@ -1,4 +1,4 @@
-import { type IPed } from "../../common/ped/IPed";
+import { type IPed, type IPedPortraitJob, type IPedPortraitOptions } from "../../common/ped/IPed";
 import { type IVector3D } from "../../../../shared/common/utils";
 import { RockSandboxActor } from "../entity/RockSandboxActor";
 import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
@@ -9,6 +9,15 @@ import { Vector3D } from "../../../../shared/common/utils/math/Vectors";
 export class RockSandboxPed extends RockSandboxActor implements IPed {
   public constructor(private readonly _nativePed: NativePed) {
     super(_nativePed);
+  }
+
+  public renderPortrait(options?: IPedPortraitOptions): IPedPortraitJob {
+    // Older hosts and @rock-sandbox/types 0.9.0 predate the native method.
+    const ped: NativePed & Partial<Pick<IPed, "renderPortrait">> = this._nativePed;
+    if (typeof ped.renderPortrait !== "function") {
+      return rockSandboxNotImplemented("client", "RockSandboxPed.renderPortrait");
+    }
+    return ped.renderPortrait(options);
   }
 
   public override get id(): number {

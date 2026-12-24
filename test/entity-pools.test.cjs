@@ -11,7 +11,7 @@ before(async () => {
   client = await Client.create({ multiplayer: "RockSandbox" });
 });
 
-test("public SDK types expose read-only counts, connection state and optional client appearance readiness", () => {
+test("public SDK types expose counts, connection state, optional readiness and required client ped portraits", () => {
   execFileSync(
     process.execPath,
     [
@@ -90,6 +90,55 @@ test("older RockSandbox hosts do not advertise appearance readiness", (t) => {
     assert.equal(actor.getAppearanceState, undefined);
     assert.equal(actor.observeAppearance, undefined);
   }
+});
+
+test("RockSandbox peds forward portrait requests and preserve the native job and errors", async (t) => {
+  const options = Object.freeze({ width: 192, height: 224, yaw: -15, lightPitch: 20 });
+  const failure = new Error("portrait queue full");
+  const cancelled = new Error("cancelled");
+  let cancel;
+  const result = new Promise((_, reject) => {
+    cancel = () => reject(cancelled);
+  });
+  const job = Object.freeze({ result, cancel });
+  const native = {
+    isLocal: true,
+    renderPortrait(input) {
+      assert.equal(this, native);
+      if (input === undefined) throw failure;
+      assert.equal(input, options);
+      return job;
+    },
+  };
+  globalThis.rockSandbox = {
+    peds: { create: () => native, getById: (id) => (id === 1 ? native : { isLocal: true }) },
+  };
+  t.after(() => delete globalThis.rockSandbox);
+  const zero = { x: 0, y: 0, z: 0 };
+  const ped = client.peds.create({ model: "mp_f_freemode_01", position: zero, rotation: zero, dimension: 0 });
+  assert.equal(ped, client.peds.getByID(1));
+  const request = ped.renderPortrait(options);
+  assert.equal(request, job);
+  request.cancel();
+  await assert.rejects(request.result, (error) => error === cancelled);
+  assert.throws(
+    () => ped.renderPortrait(),
+    (error) => error === failure,
+  );
+  const legacy = client.peds.getByID(2);
+  assert.throws(
+    () => legacy.renderPortrait(),
+    /\[RockSandbox:client\] RockSandboxPed\.renderPortrait: not implemented/,
+  );
+});
+
+test("RAGE:MP and VIMP peds explicitly reject portrait requests", async () => {
+  const { RagePed } = await loadClientModule(require.resolve("../dist/client/entities/ragemp/ped/RagePed"));
+  const { VIMPPed } = await loadClientModule(require.resolve("../dist/client/entities/vimp/ped/VIMPPed"));
+  const rage = new RagePed({ mpEntity: {} });
+  const vimp = new VIMPPed({});
+  assert.throws(() => rage.renderPortrait(), /\[RAGE:MP\] ped\.renderPortrait is not supported/);
+  assert.throws(() => vimp.renderPortrait(), /\[VIMP\] ped\.renderPortrait is not supported/);
 });
 
 test("RockSandbox reads live counts, including zero, without enumerating native handles", (t) => {

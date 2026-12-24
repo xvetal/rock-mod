@@ -1,5 +1,5 @@
 import { type IRageEntityOptions, RageEntity } from "../entity/RageEntity";
-import { type IPed } from "../../common";
+import { type IPed, type IPedPortraitOptions } from "../../common";
 import { type IVector3D, Vector3D } from "@shared/common/utils";
 
 export interface IRagePedOptions extends IRageEntityOptions<PedMp> {}
@@ -7,6 +7,11 @@ export interface IRagePedOptions extends IRageEntityOptions<PedMp> {}
 export class RagePed extends RageEntity<PedMp> implements IPed {
   public constructor(options: IRagePedOptions) {
     super(options);
+  }
+
+  public renderPortrait(options?: IPedPortraitOptions): never {
+    void options;
+    throw new Error("[RAGE:MP] ped.renderPortrait is not supported");
   }
 
   public setDecoration(collection: string, overlay: string): void {

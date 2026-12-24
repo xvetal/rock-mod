@@ -1256,6 +1256,31 @@ opaque string `revision` and a `RockModAppearanceStatus` (`loading`, `ready`,
 `missing` or `error`). The SDK forwards callbacks, disposers and errors without
 polling, caching or synthesizing state. Unsubscribe when leaving the editor.
 
+### Client ped portraits
+
+`rock-mod/client` exports `IRockModPedPortraitOptions` and `IRockModPedPortraitJob`.
+Every client ped exposes `renderPortrait()`. On RAGE:MP, VIMP and older
+RockSandbox hosts without the native method, the call throws synchronously.
+On supported hosts RockMod forwards the native options, errors and job unchanged.
+
+```ts
+// `ped` is a newly created local freemode ped; `page` is an existing browser.
+try {
+  ped.setVisible(false);
+  // Apply the character's saved appearance here.
+  const job = ped.renderPortrait({ width: 192, height: 224, yaw: -15 });
+  // Keep job.cancel for the slot's teardown handler.
+  page.emit("slotPortrait", await job.result);
+} catch (error) {
+  console.warn(error); // Keep the fallback portrait.
+} finally {
+  ped.destroy();
+}
+```
+
+Use the returned PNG data URL as the page image's `src`. Keep the ped alive
+until the job settles. See [native limits and cancellation](https://github.com/runvane/rock-sandbox/blob/dev/docs/client-local-peds.md#portraits).
+
 ## RockSandbox server appearance
 
 The server player returned by `rock.players.getByID(id)` or passed to

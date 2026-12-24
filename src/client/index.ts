@@ -21,6 +21,8 @@ export {
   IMarker as IRockModMarker,
   IObject as IRockModObject,
   IPed as IRockModPed,
+  type IPedPortraitOptions as IRockModPedPortraitOptions,
+  type IPedPortraitJob as IRockModPedPortraitJob,
   IPlayer as IRockModPlayer,
   IVehicle as IRockModVehicle,
   IWorldObject as IRockModWorldObject,
