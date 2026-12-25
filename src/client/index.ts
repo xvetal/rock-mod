@@ -1,6 +1,7 @@
 import { RockMod } from "./RockMod";
 
 export { RockMod };
+export type { IRockModWorldMap } from "../shared/common/world";
 export { type ClientStoppingHandler } from "./factories/common/IManagersFactory";
 export {
   RockSandboxAppearanceManager,

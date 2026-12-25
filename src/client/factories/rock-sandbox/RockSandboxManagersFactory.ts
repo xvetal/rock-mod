@@ -1,6 +1,8 @@
 import { type ClientStoppingHandler, type IManagersFactory } from "../common/IManagersFactory";
 import { type IClientCapabilities } from "../../capabilities/ICapabilities";
 import { getRockSandbox } from "../../internal/getRockSandbox";
+import { type IRockModWorldMap, type IWorldInfo } from "../../../shared/common/world";
+import { rockSandboxWorldMap } from "../../../shared/internal/rockSandboxWorldMap";
 import { RockSandboxNetManager } from "../../net/rock-sandbox/RockSandboxNetManager";
 import { RockSandboxBlipsManager } from "../../entities/rock-sandbox/blip/RockSandboxBlipsManager";
 import { RockSandboxColshapesManager } from "../../entities/rock-sandbox/colshape/RockSandboxColshapesManager";
@@ -42,6 +44,14 @@ export class RockSandboxManagersFactory implements IManagersFactory {
     if (typeof api?.onStopping !== "function") return false;
     api.onStopping(handler);
     return true;
+  }
+
+  public createWorldManager(): IWorldInfo {
+    return Object.freeze({
+      get map(): IRockModWorldMap | null {
+        return rockSandboxWorldMap(getRockSandbox(), "client");
+      },
+    });
   }
 
   public createNetManager(): RockSandboxNetManager {

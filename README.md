@@ -40,9 +40,11 @@ npm ci
 npm run build
 ```
 
-`rock-mod@2.15.0` depends on `@rock-sandbox/types@0.13.0`. The SDK imports its named types
-without installing global RockSandbox declarations. The package
-is a dependency because the SDK's generated declarations refer to its types.
+`rock-mod@2.16.0` exposes the [active world map](#active-world-map) on both
+the server and client. Its generated declarations import named types from
+`@rock-sandbox/types` without installing ambient globals. The SDK works with
+`0.13.0` and `0.14.0`; use `0.14.0` to access the native
+`rockSandbox.world.map` directly in TypeScript.
 
 For [server-owned appearance](#rocksandbox-server-appearance), rebuild the
 RockSandbox server, native addon and clients together. Check for
@@ -568,6 +570,28 @@ Rebuild the native server/addon for **ABI 24** and Rust clients for **protocol
 21**. Gamemod's existing event-based RPC adapters use this transport; SDK native
 RPC helpers and client JavaScript remain unsupported. See the native
 [API and queue limits](../rock-sandbox/docs/nodejs-server.md#custom-client-events).
+
+### Active world map
+
+On both `rock-mod` and `rock-mod/client`, `rockMod.world.map` returns the
+same frozen snapshot as native `rockSandbox.world.map`. Import the type
+`IRockModWorldMap` from either entry point or `rock-mod/shared`.
+
+```ts
+const map = rockMod.world.map;
+if (map?.id === "playground") {
+  // Use the Playground layout.
+}
+```
+
+`id` is `null` for an unregistered scene. `variant` is nullable and `name`
+is for display only. `contentHash` identifies compatible gameplay data,
+not the map across releases. Read these values locally, not from a peer.
+Client navigation is separate; time and weather commands remain server-only.
+
+Other platforms and standalone runtimes without a project return `null`.
+Reading the property on a RockSandbox build without the [native map API](../rock-sandbox/README.md#active-map-in-scripts)
+throws `not implemented`. Rebuild the server, addon and client together.
 
 ### RockSandbox world time
 

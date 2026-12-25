@@ -36,11 +36,13 @@ import {
 } from "@RockMod/client/game";
 import { type IConsoleManager } from "@RockMod/client/console";
 import { type IClientCapabilities } from "../../capabilities/ICapabilities";
+import { type IWorldInfo } from "../../../shared/common/world";
 
 export type ClientStoppingHandler = (this: void) => void | Promise<void>;
 
 export interface IManagersFactory {
   onStopping?(handler: ClientStoppingHandler): boolean;
+  createWorldManager?(): IWorldInfo;
   createNetManager(): INetManager;
   createBlipsManager(): IBlipsManager;
   createColshapesManager(): IColshapesManager;
