@@ -1,4 +1,4 @@
-import { type WeatherTypeEnum } from "../../../shared/common/world";
+import { type IWorldInfo, type WeatherTypeEnum } from "../../../shared/common/world";
 
 export interface IWorldTime {
   hour: number;
@@ -6,7 +6,7 @@ export interface IWorldTime {
   second: number;
 }
 
-export interface IWorldManager {
+export interface IWorldManager extends IWorldInfo {
   get time(): IWorldTime;
   get weather(): WeatherTypeEnum;
   setTimeHour(value: number): void;

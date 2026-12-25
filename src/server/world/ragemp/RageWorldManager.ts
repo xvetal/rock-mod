@@ -2,6 +2,10 @@ import { type IWorldManager, type IWorldTime } from "../common";
 import type { WeatherTypeEnum } from "../../../shared/common/world";
 
 export class RageWorldManager implements IWorldManager {
+  public get map(): null {
+    return null;
+  }
+
   public get time(): IWorldTime {
     return mp.world.time;
   }

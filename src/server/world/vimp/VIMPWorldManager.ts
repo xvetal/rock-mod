@@ -2,6 +2,10 @@ import { type IWorldManager, type IWorldTime } from "../common";
 import type { WeatherTypeEnum } from "../../../shared/common/world";
 
 export class VIMPWorldManager implements IWorldManager {
+  public get map(): null {
+    return null;
+  }
+
   public get time(): IWorldTime {
     return vimp.world.time;
   }

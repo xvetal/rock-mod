@@ -1,4 +1,5 @@
 export * from "./RockMod";
+export type { IRockModWorldMap } from "../shared/common/world";
 export { IRGBA as IRockModRGBA, RGBA as RockModRGBA } from "../shared/common/utils/color";
 export {
   IVector2D as IRockModVector2D,

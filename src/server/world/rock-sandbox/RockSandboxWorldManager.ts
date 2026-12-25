@@ -1,7 +1,8 @@
 import { type IWorldManager, type IWorldTime } from "../common/IWorldManager";
-import { WeatherTypeEnum } from "../../../shared/common/world";
+import { type IRockModWorldMap, WeatherTypeEnum } from "../../../shared/common/world";
 import { type RockSandboxWeatherPreset } from "@rock-sandbox/types/server";
 import { getRockSandbox } from "../../internal/getRockSandbox";
+import { rockSandboxWorldMap } from "../../../shared/internal/rockSandboxWorldMap";
 
 const fromNative: Record<RockSandboxWeatherPreset, WeatherTypeEnum> = {
   clear: WeatherTypeEnum.CLEAR,
@@ -15,6 +16,10 @@ const toNative = new Map<WeatherTypeEnum, RockSandboxWeatherPreset>([
 ]);
 
 export class RockSandboxWorldManager implements IWorldManager {
+  public get map(): IRockModWorldMap | null {
+    return rockSandboxWorldMap(getRockSandbox(), "server");
+  }
+
   public get time(): IWorldTime {
     return getRockSandbox().world.time;
   }

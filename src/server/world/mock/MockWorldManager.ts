@@ -15,6 +15,10 @@ export class MockWorldManager implements IWorldManager {
     this._weather = WeatherTypeEnum.CLEAR;
   }
 
+  public get map(): null {
+    return null;
+  }
+
   public get time(): IWorldTime {
     return this._time;
   }

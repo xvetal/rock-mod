@@ -2,6 +2,10 @@ import { type IWorldManager, type IWorldTime } from "../common";
 import { type WeatherTypeEnum } from "../../../shared/common/world";
 
 export class AltVWorldManager implements IWorldManager {
+  public get map(): null {
+    return null;
+  }
+
   public get time(): IWorldTime {
     throw new Error("World time was not implemented");
   }

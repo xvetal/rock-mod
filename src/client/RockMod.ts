@@ -15,6 +15,7 @@ import { type IGameManagers } from "@RockMod/client/game";
 import { type IConsoleManager } from "@RockMod/client/console";
 import { type IClientCapabilities } from "./capabilities/ICapabilities";
 import { type IUiPageBridge, UiPageBridge } from "./game/common/browser/UiPageBridge";
+import { type IWorldInfo } from "../shared/common/world";
 
 type MultiplayerType = "RageMP" | "AltV" | "Mock" | "VIMP" | "RockSandbox";
 
@@ -90,6 +91,8 @@ export class RockMod {
 
   private readonly _game: IGameManagers;
 
+  private readonly _world: IWorldInfo;
+
   private readonly _console: IConsoleManager;
 
   private readonly _capabilities: IClientCapabilities;
@@ -142,6 +145,10 @@ export class RockMod {
     return this._game;
   }
 
+  public get world(): IWorldInfo {
+    return this._world;
+  }
+
   public get console(): IConsoleManager {
     return this._console;
   }
@@ -178,6 +185,7 @@ export class RockMod {
     this._utils = managersFactory.createUtilsManager();
     this._vehicles = managersFactory.createVehiclesManager();
     this._cameras = managersFactory.createCameraManager();
+    this._world = managersFactory.createWorldManager?.() ?? Object.freeze({ map: null });
     this._console = managersFactory.createConsoleManager();
     this._capabilities = managersFactory.createCapabilities();
 
