@@ -60,11 +60,20 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
 
   public readonly clearHairColor?: NativePlayer["clearHairColor"];
 
+  public readonly spawnSafe?: NonNullable<IPlayer["spawnSafe"]>;
+
   public constructor(player: NativePlayer) {
     super();
     this._nativePlayer = player;
     if (typeof player.clearHairColor === "function") {
       this.clearHairColor = player.clearHairColor.bind(player);
+    }
+    if (typeof player.spawnSafe === "function") {
+      const spawn = player.spawnSafe.bind(player);
+      this.spawnSafe = (position, dimension, radius): Promise<IVector3D | null> =>
+        spawn(position === null ? null : nativePlayerPosition(position), dimension, radius).then((point) =>
+          point === null ? null : new Vector3D(point.x, -point.z, point.y),
+        );
     }
   }
 

@@ -1,6 +1,6 @@
 # Rock-Mod
 
-Tested with RockSandbox **server ABI 60 / protocol 60 / CEF IPC 2**.
+Tested with RockSandbox **server ABI 61 / protocol 60 / CEF IPC 2**.
 
 Server `peds` now delegate physical NPC creation, native readers/commands,
 metadata and destruction. Iterators query native membership and convert RP
@@ -40,7 +40,7 @@ npm ci
 npm run build
 ```
 
-`rock-mod@2.14.0` depends on `@rock-sandbox/types@0.12.0`. The SDK imports its named types
+`rock-mod@2.15.0` depends on `@rock-sandbox/types@0.13.0`. The SDK imports its named types
 without installing global RockSandbox declarations. The package
 is a dependency because the SDK's generated declarations refer to its types.
 
@@ -305,6 +305,15 @@ their existing `setPosition()` stubs. Other unsupported mutations remain stubs.
 the script's own queued writes at once (see the RockSandbox types).
 There is no SDK calculation or cached life state. Both retain their final
 values until runtime shutdown on ABI 50, like native position.
+
+RockSandbox ABI 61 exposes `await player.spawnSafe(position, dimension, radius)`.
+The optional method is present only on supporting hosts. It converts both the
+requested and resolved centres between SDK Z-up and engine Y-up coordinates.
+Pass `null` for the authored start and an integer radius of 0–4 metres.
+On success the server has already spawned the player in that dimension;
+`null` means no placement, departure or cancellation. Freeze and passive mode
+are preserved. Do not follow this with `spawn()` or substitute an unchecked
+spawn if the method is missing.
 
 `player.spawn(position)` rotates SDK `(x, y, z)` into engine `(x, z, -y)` and
 calls native spawn. It copies coordinates into the same bounded FIFO and uses

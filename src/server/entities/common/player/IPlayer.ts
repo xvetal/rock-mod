@@ -82,6 +82,8 @@ export interface IPlayer extends IEntity, IConnectionSecurity, IPlayerAppearance
     ...args: Parameters<IClientRPCList[K]>
   ): Promise<ReturnType<IClientRPCList[K]>>;
   spawn(position: IVector3D): void;
+  /** RockSandbox ABI 61. Null selects the scene origin. Radius: integer metres 0..4. */
+  readonly spawnSafe?: (position: IVector3D | null, dimension: number, radius: number) => Promise<IVector3D | null>;
   setName(name: string): void;
   setHeading(value: number): void;
   setHealth(value: number): void;
