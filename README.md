@@ -40,7 +40,7 @@ npm ci
 npm run build
 ```
 
-`rock-mod@2.13.0` depends on `@rock-sandbox/types@0.11.0`. The SDK imports its named types
+`rock-mod@2.14.0` depends on `@rock-sandbox/types@0.12.0`. The SDK imports its named types
 without installing global RockSandbox declarations. The package
 is a dependency because the SDK's generated declarations refer to its types.
 
@@ -50,6 +50,16 @@ RockSandbox server, native addon and clients together. Check for
 The [catalog](#rocksandbox-appearance-catalog), [readiness](#client-appearance-readiness),
 [portraits](#client-ped-portraits) and `game.ui.setOverlayVisible` require
 a matching client. Installing the SDK does not update the native runtime.
+
+### Client shutdown
+
+`rockMod.onStopping(handler)` registers a `clientStopping` listener on a
+RockSandbox client with native `rockSandbox.onStopping()` support. It
+returns `false` without subscribing on
+other platforms or when the native hook is absent. Return the cleanup
+promise so the [client runtime](../rock-sandbox/docs/client-js.md#client-shutdown)
+can wait within its shared deadline. This is local cleanup, not a way to send
+one last packet or save player progress.
 
 ### Usage
 

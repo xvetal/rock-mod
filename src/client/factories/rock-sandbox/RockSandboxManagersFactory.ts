@@ -1,5 +1,6 @@
-import { type IManagersFactory } from "../common/IManagersFactory";
+import { type ClientStoppingHandler, type IManagersFactory } from "../common/IManagersFactory";
 import { type IClientCapabilities } from "../../capabilities/ICapabilities";
+import { getRockSandbox } from "../../internal/getRockSandbox";
 import { RockSandboxNetManager } from "../../net/rock-sandbox/RockSandboxNetManager";
 import { RockSandboxBlipsManager } from "../../entities/rock-sandbox/blip/RockSandboxBlipsManager";
 import { RockSandboxColshapesManager } from "../../entities/rock-sandbox/colshape/RockSandboxColshapesManager";
@@ -35,6 +36,14 @@ import { RockSandboxGameObjectManager } from "../../game/rock-sandbox/object/Roc
 import { RockSandboxConsoleManager } from "../../console/rock-sandbox/RockSandboxConsoleManager";
 
 export class RockSandboxManagersFactory implements IManagersFactory {
+  public onStopping(handler: ClientStoppingHandler): boolean {
+    // Older clients accept any local event name, including ones they never dispatch.
+    const api = getRockSandbox();
+    if (typeof api?.onStopping !== "function") return false;
+    api.onStopping(handler);
+    return true;
+  }
+
   public createNetManager(): RockSandboxNetManager {
     return new RockSandboxNetManager();
   }

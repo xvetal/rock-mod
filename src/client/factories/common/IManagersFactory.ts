@@ -37,7 +37,10 @@ import {
 import { type IConsoleManager } from "@RockMod/client/console";
 import { type IClientCapabilities } from "../../capabilities/ICapabilities";
 
+export type ClientStoppingHandler = (this: void) => void | Promise<void>;
+
 export interface IManagersFactory {
+  onStopping?(handler: ClientStoppingHandler): boolean;
   createNetManager(): INetManager;
   createBlipsManager(): IBlipsManager;
   createColshapesManager(): IColshapesManager;

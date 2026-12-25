@@ -1,6 +1,7 @@
 import { RockMod } from "./RockMod";
 
 export { RockMod };
+export { type ClientStoppingHandler } from "./factories/common/IManagersFactory";
 export {
   RockSandboxAppearanceManager,
   type RockSandboxAppearanceSnapshot,

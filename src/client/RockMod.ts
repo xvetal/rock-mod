@@ -10,7 +10,7 @@ import {
   type IVehiclesManager,
 } from "./entities";
 import { type IUtilsManager } from "./utils";
-import { type IManagersFactory } from "./factories/common/IManagersFactory";
+import { type ClientStoppingHandler, type IManagersFactory } from "./factories/common/IManagersFactory";
 import { type IGameManagers } from "@RockMod/client/game";
 import { type IConsoleManager } from "@RockMod/client/console";
 import { type IClientCapabilities } from "./capabilities/ICapabilities";
@@ -94,6 +94,8 @@ export class RockMod {
 
   private readonly _capabilities: IClientCapabilities;
 
+  private readonly _onStopping: IManagersFactory["onStopping"];
+
   private _uiPage?: IUiPageBridge;
 
   public get net(): INetManager {
@@ -155,7 +157,17 @@ export class RockMod {
     return this._capabilities;
   }
 
+  /**
+   * Register cleanup before a ready client context is retired. The host waits
+   * for a returned promise within its shutdown budget. Returns false when
+   * unsupported. Never rely on this hook to save authoritative game state.
+   */
+  public onStopping(handler: ClientStoppingHandler): boolean {
+    return this._onStopping?.(handler) ?? false;
+  }
+
   protected constructor(managersFactory: IManagersFactory) {
+    this._onStopping = managersFactory.onStopping?.bind(managersFactory);
     this._net = managersFactory.createNetManager();
     this._blips = managersFactory.createBlipsManager();
     this._colshapes = managersFactory.createColshapesManager();

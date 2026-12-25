@@ -12,7 +12,12 @@ test("VIMP client membership survives stream-out and ends on remote or local dis
   for (const pool of ["objects", "vehicles", "peds", "colshapes", "markers", "blips"]) host[pool] = { all: [] };
   global.vimp = host;
   t.after(() => delete global.vimp);
-  const { players, net } = await RockMod.create({ multiplayer: "VIMP" });
+  const client = await RockMod.create({ multiplayer: "VIMP" });
+  assert.equal(
+    client.onStopping(() => {}),
+    false,
+  );
+  const { players, net } = client;
   const old = players.getByID(8);
   host.emit("playerStreamOut", remote);
   assert.equal(old.isConnected, true);
