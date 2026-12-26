@@ -1,4 +1,4 @@
-import { RockMod, type RockSandboxOverlaySection } from "rock-mod/client";
+import { RockMod, type INametagConfig, type RockSandboxOverlaySection } from "rock-mod/client";
 
 const ui = RockMod.instance.game.ui;
 const sections: RockSandboxOverlaySection[] = ["all", "panel", "diagnostics", "wardrobe", "hints"];
@@ -13,3 +13,18 @@ ui.setOverlayVisible("pause", false);
 ui.setOverlayVisible("all");
 // @ts-expect-error no numeric flags
 ui.setOverlayVisible("panel", 0);
+
+const tags = RockMod.instance.game.nametags;
+const config: INametagConfig = { mode: "custom", style: { background: true }, showHealth: false };
+tags.configure(config);
+const target = RockMod.instance.players.getByID(42);
+const speaking: boolean = target.isVoiceActive;
+tags.set(target, { text: "Mike", visible: speaking });
+tags.clear(target);
+tags.clearAll();
+// @ts-expect-error labels bind a player, not a numeric ID
+tags.set(42, { text: "Mike" });
+// @ts-expect-error no arbitrary modes
+tags.configure({ mode: "strictRP" });
+// @ts-expect-error voice is a read-only observation
+target.isVoiceActive = true;

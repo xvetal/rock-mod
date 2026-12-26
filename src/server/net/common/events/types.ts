@@ -11,6 +11,8 @@ import { type IVector3D } from "../../../../shared/common/utils/math/Vectors";
 export interface IPlayerConnection extends IConnectionSecurity {
   /** Requested name, possibly empty until the host assigns a name. */
   readonly name: string;
+  /** RockSandbox ABI 62: override the first public name, or use "" for Player <id>. */
+  readonly setName: (name: string) => void;
   /** Peer address without a port. */
   readonly ip: string;
   /** Client-owned profile identifier, not proof of account ownership. */

@@ -40,11 +40,12 @@ npm ci
 npm run build
 ```
 
-`rock-mod@2.16.0` exposes the [active world map](#active-world-map) on both
-the server and client. Its generated declarations import named types from
+`rock-mod@2.17.0` adds [viewer-specific nametags](#rocksandbox-nametags)
+and voice activity to the client, and `connection.setName()` to server
+admission. The [active world map](#active-world-map) is available on both
+the server and client. The generated declarations import named types from
 `@rock-sandbox/types` without installing ambient globals. The SDK works with
-`0.13.0` and `0.14.0`; use `0.14.0` to access the native
-`rockSandbox.world.map` directly in TypeScript.
+`0.13.0`, `0.14.0` and `0.15.0`. Use `0.15.0` for the new native declarations.
 
 For [server-owned appearance](#rocksandbox-server-appearance), rebuild the
 RockSandbox server, native addon and clients together. Check for
@@ -135,7 +136,7 @@ dispatch take effect on the next dispatch, including a nested one.
 
 ### RockSandbox player admission
 
-Use a server and addon built for **ABI 58** for all the guarantees below. Older
+Use a server and addon built for **ABI 62** for all the guarantees below. Older
 hosts without admission support do not fire this event. Register
 `rm::playerConnecting` before calling `markReady()`. The frozen
 `IRockModPlayerConnection` is not a player and has no player ID. The host starts
@@ -147,6 +148,7 @@ rockMod.net.events.onInternal({
   "rm::playerConnecting": async (connection) => {
     if (!connection.isSecure) return connection.reject("Encrypted connection required");
     if (await isBanned(connection.ip)) return connection.reject("Access denied");
+    connection.setName(""); // ABI 62: use Player <id> from the first roster.
     connection.setPosition({ x: 12.5, y: 6, z: 40 });
     connection.setHeading(90);
     connection.setDimension(7);
@@ -894,13 +896,34 @@ bindings; callbacks remain active while a browser has input, as in VIMP. Native
 errors retain their identity. See Sandbox `docs/client-keyboard.md` for focus
 cleanup, limits and smoke. ABI 24 / protocol 24 / CEF IPC 2 remain unchanged.
 
-RockSandbox client `game.nametags.setEnabled(enabled)` directly delegates to
-`rockSandbox.nametags.setEnabled(enabled)`. The native flag controls the existing
-Rust player labels on the next UI pass, defaults to true per connection and is
-discarded on teardown. The SDK has no flag, queue or argument checks; native
-exceptions pass through unchanged. Custom UI overlays retain their own rendering.
-See [native semantics and checks](../rock-sandbox/docs/client-nametags.md).
-ABI 24 / protocol 24 / CEF IPC 2 remain unchanged.
+### RockSandbox nametags
+
+`game.nametags.setEnabled(enabled)` switches native labels on or off. With
+a matching RockSandbox client, use `configure`, `set`, `clear` and `clearAll`
+to change only this viewer's labels. Other adapters reject these extensions.
+
+```ts
+const tags = sdk.game.nametags;
+tags.configure({ mode: "custom", maxDistance: 15, fadeStartDistance: 10 });
+// Apply on each stream-in of a remote SDK player. An empty label can still
+// show native speech without displaying a name, health or ID.
+tags.set(player, {});
+tags.set(player, { text: "Mike", showPlayerId: false });
+tags.clear(player);
+```
+
+In custom mode there is no public-name fallback. The host drops the label on
+stream-out, model lease replacement, mode change or disconnect. Changing a
+label never changes the public roster. Use `connection.setName("")` in
+`rm::playerConnecting` to keep the launcher's nickname out of it from the
+start; `connection.name` stays the original request. The server and addon
+must both support ABI 62. The game protocol is unchanged.
+
+The client `player.isVoiceActive` getter reads native transmission for the
+local player and the native speaker indicator for peers. It is not a key
+state. See [native semantics and checks](../rock-sandbox/docs/client-nametags.md).
+
+### RockSandbox hashing
 
 RockSandbox client `utils.hash(value)` directly delegates to
 `rockSandbox.utils.hash(value)`. The native method returns unsigned JOAAT32 over

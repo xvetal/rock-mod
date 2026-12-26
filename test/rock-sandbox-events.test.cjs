@@ -41,6 +41,7 @@ test("only active admission checks enable the host gate and each returns its own
     name: "Ada",
     ip: "::1",
     profileId: "profile",
+    setName: (name) => writes.push(["name", name]),
     setPosition: (p) => writes.push(p),
     setHeading: (n) => writes.push(n),
     setDimension: (n) => writes.push(n),
@@ -59,12 +60,15 @@ test("only active admission checks enable the host gate and each returns its own
     assert.deepEqual([value.name, value.ip, value.profileId], ["Ada", "::1", "profile"]);
     assert.equal(value.id, undefined);
     assert.equal(value.accept, undefined);
+    value.setName("Pending");
     value.setPosition({ x: 1, y: 2, z: 3 });
     value.setLoadout("default");
   };
   const second = async (value) => {
     assert.equal(value, connection);
     await Promise.resolve();
+    value.setName("");
+    assert.equal(value.name, "Ada");
     value.setHeading(-90);
     value.setDimension(42);
     value.setHealth(1);
@@ -85,8 +89,10 @@ test("only active admission checks enable the host gate and each returns its own
   assert.ok(results[1] instanceof Promise);
   await results[1];
   assert.deepEqual(writes, [
+    ["name", "Pending"],
     { x: 1, y: 3, z: -2 },
     ["loadout", "default"],
+    ["name", ""],
     -90,
     42,
     1,

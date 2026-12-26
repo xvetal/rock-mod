@@ -13,6 +13,11 @@ export class RockSandboxPlayer extends RockSandboxActor implements IPlayer {
     super(_nativePlayer);
   }
 
+  public static unwrap(player: IPlayer): NativePlayer {
+    if (!(player instanceof RockSandboxPlayer)) throw new TypeError("Expected a RockSandbox player");
+    return player._nativePlayer;
+  }
+
   public override get id(): number {
     return this._nativePlayer.id;
   }
@@ -131,7 +136,9 @@ export class RockSandboxPlayer extends RockSandboxActor implements IPlayer {
   }
 
   public get isVoiceActive(): boolean {
-    return rockSandboxNotImplemented("client", "RockSandboxPlayer.isVoiceActive");
+    const active = (this._nativePlayer as NativePlayer & { readonly isVoiceActive?: boolean }).isVoiceActive;
+    if (typeof active !== "boolean") return rockSandboxNotImplemented("client", "RockSandboxPlayer.isVoiceActive");
+    return active;
   }
 
   public setVoice3D(_enable: boolean): void {
