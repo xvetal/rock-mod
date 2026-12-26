@@ -11,6 +11,7 @@ const check = async (connection: IRockModPlayerConnection) => {
   if (!secure) return connection.reject("Encrypted transport required");
   if (!connection.name) return connection.reject("Name required");
   await Promise.resolve();
+  connection.setName("");
   connection.setPosition({ x: 12, y: 6, z: 40 });
   connection.freezePosition(true);
   connection.setPassiveMode(true);
@@ -28,6 +29,10 @@ events.onInternal({
     connection.ip = "127.0.0.1";
     // @ts-expect-error a pending connection has no player ID
     connection.id;
+    // @ts-expect-error the requested nickname never changes
+    connection.name = "Player";
+    // @ts-expect-error no numeric display names
+    connection.setName(1);
     // @ts-expect-error a handler cannot override other admission checks
     connection.accept();
     // @ts-expect-error a boolean is required

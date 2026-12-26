@@ -22,6 +22,7 @@ export interface IPlayer extends IEntity, Partial<IAppearanceReadiness> {
 
   get isVoice3DEnabled(): boolean;
   get voiceVolume(): number;
+  /** RockSandbox: local voice transmission or the remote speaker indicator, not a held key. */
   get isVoiceActive(): boolean;
   setVoice3D(enable: boolean): void;
   setVoiceVolume(volume: number): void;

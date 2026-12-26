@@ -14,6 +14,7 @@ import { wrapColshape } from "../../../entities/rock-sandbox/colshape/RockSandbo
 import { nativePlayerPosition, wrapPlayer } from "../../../entities/rock-sandbox/player/RockSandboxPlayer";
 import { wrapVehicle } from "../../../entities/rock-sandbox/vehicle/RockSandboxVehicle";
 import { isSecureTransport, verifiedSubject } from "../../../internal/rockSandboxSecurity";
+import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
 
 const connections = new WeakMap<RockSandboxConnection, IPlayerConnection>();
 
@@ -22,6 +23,11 @@ function wrapConnection(connection: RockSandboxConnection): IPlayerConnection {
   if (cached) return cached;
   const wrapped = Object.freeze<IPlayerConnection>({
     name: connection.name,
+    setName(name) {
+      const native = connection as RockSandboxConnection & Pick<IPlayerConnection, "setName">;
+      if (!native.setName) return rockSandboxNotImplemented("server", "RockSandboxConnection.setName");
+      native.setName(name);
+    },
     ip: connection.ip ?? "",
     profileId: connection.profileId,
     isSecure: isSecureTransport(connection),
