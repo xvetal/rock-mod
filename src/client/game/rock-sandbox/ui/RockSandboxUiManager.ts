@@ -43,6 +43,15 @@ export class RockSandboxUiManager implements IUiManager {
     getRockSandbox().ui.setPauseMenuEnabled(toggle);
   }
 
+  public isPauseMenuActive(): boolean {
+    // The minimum supported host declarations predate the native menu snapshot.
+    const ui = getRockSandbox().ui as { isPauseMenuOpen?: () => boolean };
+    if (typeof ui?.isPauseMenuOpen !== "function") {
+      return rockSandboxNotImplemented("client", "RockSandboxUiManager.isPauseMenuActive");
+    }
+    return ui.isPauseMenuOpen();
+  }
+
   public setWaypoint(x: number, y: number): void {
     getRockSandbox().map.setWaypoint(x, -y);
   }

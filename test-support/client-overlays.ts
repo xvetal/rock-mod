@@ -1,6 +1,10 @@
 import { RockMod, type INametagConfig, type RockSandboxOverlaySection } from "rock-mod/client";
 
 const ui = RockMod.instance.game.ui;
+const menuOpen: boolean = ui.isPauseMenuActive();
+void menuOpen;
+// @ts-expect-error querying menu state cannot set it
+ui.isPauseMenuActive(true);
 const sections: RockSandboxOverlaySection[] = ["all", "panel", "diagnostics", "wardrobe", "hints"];
 for (const section of sections) {
   const result: void = ui.setOverlayVisible(section, false);

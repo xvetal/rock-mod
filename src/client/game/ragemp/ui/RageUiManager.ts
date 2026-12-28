@@ -42,6 +42,10 @@ export class RageUiManager implements IUiManager {
     mp.game.ui.setPauseMenuActive(toggle);
   }
 
+  public isPauseMenuActive(): boolean {
+    return mp.game.ui.isPauseMenuActive();
+  }
+
   public setWaypoint(x: number, y: number): void {
     mp.game.ui.setNewWaypoint(x, y);
   }

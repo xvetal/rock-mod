@@ -65,6 +65,37 @@ test("RockSandbox delegates every overlay change to the current native UI and pr
   );
 });
 
+test("native menu state is a live read, independent of permission and browser input", async (t) => {
+  const { game } = await sandbox;
+  t.after(() => delete globalThis.rockSandbox);
+  const ui = {
+    open: false,
+    isPauseMenuOpen() {
+      return this.open;
+    },
+    setPauseMenuEnabled(enabled) {
+      assert.equal(enabled, true);
+    },
+  };
+  globalThis.rockSandbox = { ui };
+  game.ui.setPauseMenuActive(true);
+  assert.equal(game.ui.isPauseMenuActive(), false);
+  ui.open = true;
+  assert.equal(game.ui.isPauseMenuActive(), true);
+  const error = new Error("runtime closed");
+  globalThis.rockSandbox.ui = {
+    isPauseMenuOpen() {
+      throw error;
+    },
+  };
+  assert.throws(
+    () => game.ui.isPauseMenuActive(),
+    (caught) => caught === error,
+  );
+  globalThis.rockSandbox.ui = {};
+  assert.throws(() => game.ui.isPauseMenuActive(), /RockSandboxUiManager.isPauseMenuActive: not implemented/);
+});
+
 test("custom nametags pass the original player and voice activity is a live native read", async (t) => {
   const { game, players } = await sandbox;
   t.after(() => delete globalThis.rockSandbox);
@@ -116,6 +147,15 @@ for (const [platform, path, name] of [
   ["RAGE:MP", "ragemp", "RageUiManager"],
   ["VIMP", "vimp", "VIMPUiManager"],
 ]) {
+  test(`${platform} reads its native pause menu`, async (t) => {
+    const { [name]: Manager } = await loadClientModule(require.resolve(`../dist/client/game/${path}/ui/${name}`));
+    const hud = { isPauseMenuActive: () => true };
+    const key = path === "ragemp" ? "mp" : "vimp";
+    globalThis[key] = path === "ragemp" ? { game: { ui: hud } } : { natives: { hud } };
+    t.after(() => delete globalThis[key]);
+    assert.equal(new Manager().isPauseMenuActive(), true);
+  });
+
   test(`${platform} rejects Sandbox overlays instead of changing its HUD or pause menu`, async () => {
     const { [name]: Manager } = await loadClientModule(require.resolve(`../dist/client/game/${path}/ui/${name}`));
     const ui = new Manager();

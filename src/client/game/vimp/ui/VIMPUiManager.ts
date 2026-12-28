@@ -48,6 +48,10 @@ export class VIMPUiManager implements IUiManager {
     vimp.natives.hud.setPauseMenuActive(toggle);
   }
 
+  public isPauseMenuActive(): boolean {
+    return vimp.natives.hud.isPauseMenuActive();
+  }
+
   public setWaypoint(x: number, y: number): void {
     vimp.natives.hud.setNewWaypoint(x, y);
   }
