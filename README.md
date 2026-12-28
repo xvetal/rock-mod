@@ -40,12 +40,11 @@ npm ci
 npm run build
 ```
 
-`rock-mod@2.17.0` adds [viewer-specific nametags](#rocksandbox-nametags)
-and voice activity to the client, and `connection.setName()` to server
-admission. The [active world map](#active-world-map) is available on both
+`rock-mod@2.18.0` adds `game.ui.isPauseMenuActive()` to the client. The
+[active world map](#active-world-map) is available on both
 the server and client. The generated declarations import named types from
 `@rock-sandbox/types` without installing ambient globals. The SDK works with
-`0.13.0`, `0.14.0` and `0.15.0`. Use `0.15.0` for the new native declarations.
+`0.13.0`, `0.14.0`, `0.15.0` and `0.16.0`. Use `0.16.0` for the new native declarations.
 
 For [server-owned appearance](#rocksandbox-server-appearance), rebuild the
 RockSandbox server, native addon and clients together. Check for
@@ -1066,6 +1065,10 @@ actual frozen native pixel snapshot in `Vector2D`; headless pointer reads throw.
 `game.ui.setPauseMenuActive(toggle)` delegates to native
 `ui.setPauseMenuEnabled(toggle)`, following gamemod's use as menu permission:
 false closes/blocks the Rust menu; true permits opening without opening it.
+`game.ui.isPauseMenuActive()` reads the actual pause menu or settings state
+from `ui.isPauseMenuOpen()` each time. This requires a rebuilt RockSandbox
+client; a missing native method throws rather than reporting a closed menu.
+RageMP and VIMP use their native `isPauseMenuActive()` queries.
 No input policy or state is stored in the SDK. Other platforms keep their calls.
 See [native input semantics and checks](../rock-sandbox/docs/client-input.md).
 

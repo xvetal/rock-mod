@@ -22,6 +22,8 @@ export interface IUiManager {
   /** Persistent Sandbox tools, independent of the HUD, pause menu and input. Throws on unsupported hosts. */
   setOverlayVisible(section: RockSandboxOverlaySection, visible: boolean): void;
   setPauseMenuActive(toggle: boolean): void;
+  /** Actual native menu state, including Sandbox settings, not permission to open it. */
+  isPauseMenuActive(): boolean;
   setWaypoint(x: number, y: number): void;
   deleteWaypoint(): void;
   getWaypointCoords(): IVector3D | null;
