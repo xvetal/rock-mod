@@ -40,16 +40,16 @@ npm ci
 npm run build
 ```
 
-This checkout adds [checked live moves and returns](#checked-live-moves-and-returns)
-on top of the `2.19.0` baseline. These methods require an ABI 65 server and addon.
-`rock-mod@2.19.0` adds [server player line of sight](#server-player-line-of-sight)
+`rock-mod@2.20.0` adds [checked live moves and returns](#checked-live-moves-and-returns).
+These methods require an ABI 65 server and addon.
+`rock-mod@2.19.0` added [server player line of sight](#server-player-line-of-sight)
 and [restoration of a saved death](#restoring-a-saved-death) on RockSandbox.
 `rock-mod@2.18.0` added `game.ui.isPauseMenuActive()` to the client. The
 [active world map](#active-world-map) is available on both
 the server and client. The generated declarations import named types from
 `@rock-sandbox/types` without installing ambient globals. The SDK works with
-`0.13.0`, `0.14.0`, `0.15.0`, `0.16.0` and `0.17.0`. Version `0.17.0` covers
-the native declarations through ABI 64.
+`0.13.0`, `0.14.0`, `0.15.0`, `0.16.0`, `0.17.0` and `0.18.0`. Use `0.18.0`
+for the native ABI 65 declarations.
 
 For [server-owned appearance](#rocksandbox-server-appearance), rebuild the
 RockSandbox server, native addon and clients together. Check for
@@ -360,7 +360,7 @@ independently of checked placement. See the [native rules](../rock-sandbox/docs/
 
 #### Checked live moves and returns
 
-On the RockSandbox ABI 65 development host, `await player.moveSafe(anchor.id, 4)`
+On RockSandbox ABI 65, `await player.moveSafe(anchor.id, 4)`
 relocates a living body near a different player in the same dimension. The radius
 is an integer from 1 to 4 metres. The optional method returns `null` on a miss or
 a server-only receipt with `position` in SDK coordinates. `move.isCurrent()`
