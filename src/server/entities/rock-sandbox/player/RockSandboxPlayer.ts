@@ -3,6 +3,7 @@ import {
   type IWeaponState,
   type IPlayer,
   type ICustomization,
+  type LineOfSightResult,
 } from "../../common/player/IPlayer";
 import {
   type IHeadBlend,
@@ -39,6 +40,24 @@ export function nativePlayerPosition(position: RockSandboxVector3): RockSandboxV
   return { x, y: z, z: typeof y === "number" ? -y : y };
 }
 
+function sdkPlayerPosition({ x, y, z }: RockSandboxVector3): IVector3D {
+  return new Vector3D(x, -z, y);
+}
+
+function placementResult(point: RockSandboxVector3 | null): IVector3D | null {
+  return point === null ? null : sdkPlayerPosition(point);
+}
+
+// Earlier supported releases of @rock-sandbox/types lack the ABI 63 and 64 methods.
+type PlayerWithPhysicsQueries = NativePlayer & {
+  readonly restoreDeadSafe?: (
+    position: RockSandboxVector3,
+    dimension: number,
+    radius: number,
+  ) => Promise<RockSandboxVector3 | null>;
+  readonly checkLineOfSight?: (target: NativePlayer, maxDistance: number) => Promise<LineOfSightResult>;
+};
+
 export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
   public override get model(): number {
     return this._nativePlayer.modelHash;
@@ -62,6 +81,10 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
 
   public readonly spawnSafe?: NonNullable<IPlayer["spawnSafe"]>;
 
+  public readonly restoreDeadSafe?: NonNullable<IPlayer["restoreDeadSafe"]>;
+
+  public readonly checkLineOfSight?: NonNullable<IPlayer["checkLineOfSight"]>;
+
   public constructor(player: NativePlayer) {
     super();
     this._nativePlayer = player;
@@ -71,9 +94,22 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
     if (typeof player.spawnSafe === "function") {
       const spawn = player.spawnSafe.bind(player);
       this.spawnSafe = (position, dimension, radius): Promise<IVector3D | null> =>
-        spawn(position === null ? null : nativePlayerPosition(position), dimension, radius).then((point) =>
-          point === null ? null : new Vector3D(point.x, -point.z, point.y),
-        );
+        spawn(position === null ? null : nativePlayerPosition(position), dimension, radius).then(placementResult);
+    }
+    const host: PlayerWithPhysicsQueries = player;
+    if (typeof host.restoreDeadSafe === "function") {
+      const restore = host.restoreDeadSafe.bind(host);
+      this.restoreDeadSafe = (position, dimension, radius): Promise<IVector3D | null> =>
+        restore(nativePlayerPosition(position), dimension, radius).then(placementResult);
+    }
+    if (typeof host.checkLineOfSight === "function") {
+      const check = host.checkLineOfSight.bind(host);
+      this.checkLineOfSight = (target, maxDistance): Promise<LineOfSightResult> => {
+        if (!(target instanceof RockSandboxPlayer)) {
+          throw new TypeError("checkLineOfSight requires a RockSandbox server player");
+        }
+        return check(target._nativePlayer, maxDistance);
+      };
     }
   }
 
@@ -90,9 +126,7 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
   }
 
   public override get position(): IVector3D {
-    const { x, y, z } = this._nativePlayer.position;
-    // Rotate the engine's Y-up coordinates into rock-mod's Z-up coordinates.
-    return new Vector3D(x, -z, y);
+    return sdkPlayerPosition(this._nativePlayer.position);
   }
 
   public override setPosition(value: IVector3D): void {

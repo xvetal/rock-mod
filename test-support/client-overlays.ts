@@ -22,6 +22,8 @@ const tags = RockMod.instance.game.nametags;
 const config: INametagConfig = { mode: "custom", style: { background: true }, showHealth: false };
 tags.configure(config);
 const target = RockMod.instance.players.getByID(42);
+// @ts-expect-error only the server can check authoritative line of sight
+target.checkLineOfSight(target, 3);
 const speaking: boolean = target.isVoiceActive;
 tags.set(target, { text: "Mike", visible: speaking });
 tags.clear(target);

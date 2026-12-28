@@ -30,3 +30,44 @@ test("safe spawn never substitutes ordinary spawn or coerces invalid inputs", ()
   });
   assert.throws(() => player.spawnSafe({ x: 1, y: "5", z: 2 }, 0, 0), /invalid coordinate/);
 });
+
+test("dead restoration uses only the native restore command and returns the chosen SDK centre", async () => {
+  const native = {
+    spawn: assert.fail,
+    spawnSafe: assert.fail,
+    setHealth: assert.fail,
+    setAutoRespawn: assert.fail,
+    restoreDeadSafe(point, dimension, radius) {
+      assert.equal(this, native);
+      assert.deepEqual(point, { x: 10.5, y: 1.5, z: 17 });
+      assert.equal(dimension, 0xffffffff);
+      return Promise.resolve(radius === 0 ? null : { x: 11.5, y: 0.92, z: 17 });
+    },
+  };
+  const { restoreDeadSafe } = wrapPlayer(native);
+  const saved = new RockModVector3D(10.5, -17, 1.5);
+  assert.equal(await restoreDeadSafe(saved, 0xffffffff, 0), null);
+  assert.deepEqual(await restoreDeadSafe(saved, 0xffffffff, 1), new RockModVector3D(11.5, -17, 0.92));
+});
+
+test("dead restoration is optional and preserves synchronous errors and promise rejections", async () => {
+  assert.equal(wrapPlayer({ spawnSafe: assert.fail, setHealth: assert.fail }).restoreDeadSafe, undefined);
+  const invalid = new TypeError("invalid point");
+  const failure = new Error("host failure");
+  const player = wrapPlayer({
+    restoreDeadSafe(point) {
+      if (point === null || point.z === "5") throw invalid;
+      return Promise.reject(failure);
+    },
+  });
+  assert.equal(player.spawnSafe, undefined);
+  assert.throws(
+    () => player.restoreDeadSafe(null, 0, 0),
+    (error) => error === invalid,
+  );
+  assert.throws(
+    () => player.restoreDeadSafe({ x: 1, y: "5", z: 2 }, 0, 0),
+    (error) => error === invalid,
+  );
+  await assert.rejects(player.restoreDeadSafe(new RockModVector3D(1, 2, 3), 0, 0), (error) => error === failure);
+});
