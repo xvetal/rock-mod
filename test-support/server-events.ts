@@ -1,4 +1,10 @@
-import { RockMod, type IRockModPlayerConnection, type IRockModPlayer } from "rock-mod";
+import {
+  RockMod,
+  type IRockModPlayerConnection,
+  type IRockModPlayer,
+  type IRockModVector3D,
+  type RockModLineOfSightResult,
+} from "rock-mod";
 
 const events = RockMod.instance.net.events;
 
@@ -29,6 +35,10 @@ events.onInternal({
     connection.ip = "127.0.0.1";
     // @ts-expect-error a pending connection has no player ID
     connection.id;
+    // @ts-expect-error only an admitted player can be restored
+    connection.restoreDeadSafe(player.position, 0, 0);
+    // @ts-expect-error a pending connection has no body
+    connection.checkLineOfSight(player, 3);
     // @ts-expect-error the requested nickname never changes
     connection.name = "Player";
     // @ts-expect-error no numeric display names
@@ -47,6 +57,45 @@ events.onInternal({
 
 declare const player: IRockModPlayer;
 readSecurity(player);
+// @ts-expect-error the platform must support dead restoration
+player.restoreDeadSafe(player.position, 0, 1);
+if (player.restoreDeadSafe) {
+  const result: Promise<IRockModVector3D | null> = player.restoreDeadSafe(player.position, 0, 1);
+  void result;
+  // @ts-expect-error unlike spawnSafe, restoration has no origin sentinel
+  player.restoreDeadSafe(null, 0, 0);
+  // @ts-expect-error restoration can miss
+  const guaranteed: Promise<IRockModVector3D> = player.restoreDeadSafe(player.position, 0, 0);
+  // @ts-expect-error radius is required
+  player.restoreDeadSafe(player.position, 0);
+}
+// @ts-expect-error native commands cannot be replaced
+player.restoreDeadSafe = async () => null;
+declare const target: IRockModPlayer;
+// @ts-expect-error other backends need not provide this method
+player.checkLineOfSight(target, 3);
+if (player.checkLineOfSight) {
+  const result: Promise<RockModLineOfSightResult> = player.checkLineOfSight(target, 3);
+  const outcomes: Record<RockModLineOfSightResult, boolean> = {
+    visible: true,
+    blocked: false,
+    ineligible: false,
+    unavailable: false,
+  };
+  void result.then((status) => outcomes[status]);
+  // @ts-expect-error the result is not a boolean
+  const clear: Promise<boolean> = player.checkLineOfSight(target, 3);
+  // @ts-expect-error an ID is not a player
+  player.checkLineOfSight(target.id, 3);
+  // @ts-expect-error no caller-provided endpoints
+  player.checkLineOfSight(target.position, 3);
+  // @ts-expect-error a distance is required
+  player.checkLineOfSight(target);
+  // @ts-expect-error no string coercion
+  player.checkLineOfSight(target, "3");
+}
+// @ts-expect-error the SDK method is readonly
+player.checkLineOfSight = player.checkLineOfSight;
 // @ts-expect-error an encrypted session can be anonymous
 const identity: string = player.verifiedId;
 // @ts-expect-error a player cannot upgrade the transport

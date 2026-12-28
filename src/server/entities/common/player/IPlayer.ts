@@ -10,6 +10,8 @@ export type { ICustomization } from "./IPlayerAppearance";
 
 export interface IPlayerOptions extends IEntityOptions {}
 
+export type LineOfSightResult = "visible" | "blocked" | "ineligible" | "unavailable";
+
 export interface IWeaponDamageProfile {
   readonly baseDamage: number;
   readonly maxRange: number;
@@ -84,6 +86,18 @@ export interface IPlayer extends IEntity, IConnectionSecurity, IPlayerAppearance
   spawn(position: IVector3D): void;
   /** RockSandbox ABI 61. Null selects the scene origin. Radius: integer metres 0..4. */
   readonly spawnSafe?: (position: IVector3D | null, dimension: number, radius: number) => Promise<IVector3D | null>;
+  /**
+   * RockSandbox ABI 63. Restore a dead player at a checked Z-up body centre
+   * without a new life or death event. Shares the pending slot with spawnSafe.
+   * Success disables automatic respawn. A miss returns null without changes.
+   */
+  readonly restoreDeadSafe?: (position: IVector3D, dimension: number, radius: number) => Promise<IVector3D | null>;
+  /**
+   * RockSandbox ABI 64. Check two living players on foot using server physics.
+   * Range in metres: (0, 16]. Only "visible" confirms sight. Recheck action
+   * permissions after awaiting. One pending check per observer, separate from placement.
+   */
+  readonly checkLineOfSight?: (target: IPlayer, maxDistance: number) => Promise<LineOfSightResult>;
   setName(name: string): void;
   setHeading(value: number): void;
   setHealth(value: number): void;

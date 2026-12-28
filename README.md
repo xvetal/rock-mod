@@ -1,6 +1,6 @@
 # Rock-Mod
 
-Tested with RockSandbox **server ABI 61 / protocol 60 / CEF IPC 2**.
+Targets RockSandbox **server ABI 64 / protocol 60 / CEF IPC 2**.
 
 Server `peds` now delegate physical NPC creation, native readers/commands,
 metadata and destruction. Iterators query native membership and convert RP
@@ -40,11 +40,13 @@ npm ci
 npm run build
 ```
 
-`rock-mod@2.18.0` adds `game.ui.isPauseMenuActive()` to the client. The
+`rock-mod@2.19.0` adds [server player line of sight](#server-player-line-of-sight)
+and [restoration of a saved death](#restoring-a-saved-death) on RockSandbox.
+`rock-mod@2.18.0` added `game.ui.isPauseMenuActive()` to the client. The
 [active world map](#active-world-map) is available on both
 the server and client. The generated declarations import named types from
 `@rock-sandbox/types` without installing ambient globals. The SDK works with
-`0.13.0`, `0.14.0`, `0.15.0` and `0.16.0`. Use `0.16.0` for the new native declarations.
+`0.13.0`, `0.14.0`, `0.15.0`, `0.16.0` and `0.17.0`. Use `0.17.0` for the new native declarations.
 
 For [server-owned appearance](#rocksandbox-server-appearance), rebuild the
 RockSandbox server, native addon and clients together. Check for
@@ -215,10 +217,10 @@ before acting on the player. With ABI 50, `rm::playerQuit` and
 `rm::playerDisconnected` receive the original wrapper with readable final
 values. Lookup returns null and `isExists` is false.
 
-`rm::playerDeath(player, reason, killer)` now forwards native deaths from
-`setHealth(0)` and combat. Reasons are RockSandbox native codes: **0** for scripted
-health zero, **1** pistol, **2** MP5, **3** shotgun. They are not GTA weapon hashes.
-The killer is null for scripted deaths and the actual wrapped shooter for combat,
+`rm::playerDeath(player, reason, killer)` forwards native deaths from
+`setHealth(0)` and combat. The reason is **0** for scripted health zero or
+the unsigned GTA weapon hash for combat, including `weapon_unarmed` for bare hands.
+The killer is null for scripted deaths and the actual wrapped attacker for combat,
 even if already disconnected when delivered. Both supplied handles preserve
 identity; the bridge never looks them up again or computes gameplay data.
 
@@ -317,6 +319,43 @@ On success the server has already spawned the player in that dimension;
 `null` means no placement, departure or cancellation. Freeze and passive mode
 are preserved. Do not follow this with `spawn()` or substitute an unchecked
 spawn if the method is missing.
+
+#### Restoring a saved death
+
+On RockSandbox ABI 63 or later, use `await player.restoreDeadSafe(position, dimension, radius)`
+for a character saved dead. Set heading and armour while still alive in isolation.
+Pass an explicit SDK Z-up body centre, not `null`, and an integer radius of 0–4 metres.
+The returned centre is also Z-up. A miss returns `null` without changing the player.
+This method shares the pending request slot with `spawnSafe`.
+
+On success the first snapshot in the destination already shows a dead player
+with automatic respawn disabled. The host retains freeze and passive mode and
+does not emit another death. Check that the method exists before use. The SDK
+never substitutes `spawnSafe()` followed by `setHealth(0)`.
+
+#### Server player line of sight
+
+RockSandbox ABI 64 exposes `checkLineOfSight` on server players. The SDK
+passes the original native target handle and a server-chosen range in metres
+(greater than 0, at most 16). It does not look up a player by ID or use
+coordinates from the script or camera.
+
+```ts
+import type { IRockModPlayer } from "rock-mod";
+
+async function hasSight(observer: IRockModPlayer, target: IRockModPlayer): Promise<boolean> {
+  if (!observer.checkLineOfSight) throw new Error("RockSandbox ABI 64 required");
+  return (await observer.checkLineOfSight(target, 3)) === "visible";
+}
+```
+
+Only `"visible"` confirms the segment. The other `RockModLineOfSightResult`
+values (`"blocked"`, `"ineligible"`, `"unavailable"`) are also truthy strings.
+Never allow an action on missing support or an error. Recheck both sessions,
+range and permissions after awaiting. One query per observer can be pending,
+independently of checked placement. See the [native rules](../rock-sandbox/docs/nodejs-server.md#server-player-line-of-sight).
+
+#### Starting a new life
 
 `player.spawn(position)` rotates SDK `(x, y, z)` into engine `(x, z, -y)` and
 calls native spawn. It copies coordinates into the same bounded FIFO and uses
