@@ -12,6 +12,13 @@ export interface IPlayerOptions extends IEntityOptions {}
 
 export type LineOfSightResult = "visible" | "blocked" | "ineligible" | "unavailable";
 
+/** Server-only receipt. A successful return consumes it; a blocked search does not. */
+export interface ISafeMove<TPosition = IVector3D> {
+  readonly position: TPosition;
+  readonly isCurrent: () => boolean;
+  readonly returnSafe: () => Promise<TPosition | null>;
+}
+
 export interface IWeaponDamageProfile {
   readonly baseDamage: number;
   readonly maxRange: number;
@@ -98,6 +105,8 @@ export interface IPlayer extends IEntity, IConnectionSecurity, IPlayerAppearance
    * permissions after awaiting. One pending check per observer, separate from placement.
    */
   readonly checkLineOfSight?: (target: IPlayer, maxDistance: number) => Promise<LineOfSightResult>;
+  /** RockSandbox ABI 65. Move a live body near a different player, radius 1..4 metres. */
+  readonly moveSafe?: (anchorId: number, radius: number) => Promise<ISafeMove | null>;
   setName(name: string): void;
   setHeading(value: number): void;
   setHealth(value: number): void;

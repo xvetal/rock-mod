@@ -2,6 +2,7 @@ import {
   type IWeaponDamageProfile,
   type IWeaponState,
   type IPlayer,
+  type ISafeMove,
   type ICustomization,
   type LineOfSightResult,
 } from "../../common/player/IPlayer";
@@ -48,7 +49,7 @@ function placementResult(point: RockSandboxVector3 | null): IVector3D | null {
   return point === null ? null : sdkPlayerPosition(point);
 }
 
-// Earlier supported releases of @rock-sandbox/types lack the ABI 63 and 64 methods.
+// Earlier supported releases of @rock-sandbox/types lack some physics methods.
 type PlayerWithPhysicsQueries = NativePlayer & {
   readonly restoreDeadSafe?: (
     position: RockSandboxVector3,
@@ -56,6 +57,7 @@ type PlayerWithPhysicsQueries = NativePlayer & {
     radius: number,
   ) => Promise<RockSandboxVector3 | null>;
   readonly checkLineOfSight?: (target: NativePlayer, maxDistance: number) => Promise<LineOfSightResult>;
+  readonly moveSafe?: (anchorId: number, radius: number) => Promise<ISafeMove<RockSandboxVector3> | null>;
 };
 
 export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
@@ -85,6 +87,8 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
 
   public readonly checkLineOfSight?: NonNullable<IPlayer["checkLineOfSight"]>;
 
+  public readonly moveSafe?: NonNullable<IPlayer["moveSafe"]>;
+
   public constructor(player: NativePlayer) {
     super();
     this._nativePlayer = player;
@@ -110,6 +114,19 @@ export class RockSandboxPlayer extends RockSandboxEntity implements IPlayer {
         }
         return check(target._nativePlayer, maxDistance);
       };
+    }
+    if (typeof host.moveSafe === "function") {
+      const move = host.moveSafe.bind(host);
+      this.moveSafe = (anchorId, radius): Promise<ISafeMove | null> =>
+        move(anchorId, radius).then((receipt) =>
+          receipt === null
+            ? null
+            : Object.freeze({
+                position: sdkPlayerPosition(receipt.position),
+                isCurrent: (): boolean => receipt.isCurrent(),
+                returnSafe: (): Promise<IVector3D | null> => receipt.returnSafe().then(placementResult),
+              }),
+        );
     }
   }
 
