@@ -2,6 +2,7 @@ import {
   RockMod,
   type IRockModPlayerConnection,
   type IRockModPlayer,
+  type IRockModSafeMove,
   type IRockModVector3D,
   type RockModLineOfSightResult,
 } from "rock-mod";
@@ -39,6 +40,8 @@ events.onInternal({
     connection.restoreDeadSafe(player.position, 0, 0);
     // @ts-expect-error a pending connection has no body
     connection.checkLineOfSight(player, 3);
+    // @ts-expect-error live moves require an admitted player
+    connection.moveSafe(player.id, 4);
     // @ts-expect-error the requested nickname never changes
     connection.name = "Player";
     // @ts-expect-error no numeric display names
@@ -96,6 +99,24 @@ if (player.checkLineOfSight) {
 }
 // @ts-expect-error the SDK method is readonly
 player.checkLineOfSight = player.checkLineOfSight;
+// @ts-expect-error the platform must support live moves
+player.moveSafe(target.id, 4);
+if (player.moveSafe) {
+  const result: Promise<IRockModSafeMove | null> = player.moveSafe(target.id, 4);
+  void result.then((receipt) => {
+    if (!receipt) return;
+    const position: IRockModVector3D = receipt.position;
+    const current: boolean = receipt.isCurrent();
+    const returned: Promise<IRockModVector3D | null> = receipt.returnSafe();
+    void [position, current, returned];
+    // @ts-expect-error the SDK never accepts a caller-selected return point
+    receipt.returnSafe(position);
+  });
+  // @ts-expect-error a move takes an anchor ID, not coordinates
+  player.moveSafe(target.position, 4);
+  // @ts-expect-error a checked move may miss
+  const guaranteed: Promise<IRockModSafeMove> = player.moveSafe(target.id, 4);
+}
 // @ts-expect-error an encrypted session can be anonymous
 const identity: string = player.verifiedId;
 // @ts-expect-error a player cannot upgrade the transport

@@ -1,6 +1,6 @@
 # Rock-Mod
 
-Targets RockSandbox **server ABI 64 / protocol 60 / CEF IPC 2**.
+Targets RockSandbox **server ABI 65 / protocol 60 / CEF IPC 2**.
 
 Server `peds` now delegate physical NPC creation, native readers/commands,
 metadata and destruction. Iterators query native membership and convert RP
@@ -40,13 +40,16 @@ npm ci
 npm run build
 ```
 
-`rock-mod@2.19.0` adds [server player line of sight](#server-player-line-of-sight)
+`rock-mod@2.20.0` adds [checked live moves and returns](#checked-live-moves-and-returns).
+These methods require an ABI 65 server and addon.
+`rock-mod@2.19.0` added [server player line of sight](#server-player-line-of-sight)
 and [restoration of a saved death](#restoring-a-saved-death) on RockSandbox.
 `rock-mod@2.18.0` added `game.ui.isPauseMenuActive()` to the client. The
 [active world map](#active-world-map) is available on both
 the server and client. The generated declarations import named types from
 `@rock-sandbox/types` without installing ambient globals. The SDK works with
-`0.13.0`, `0.14.0`, `0.15.0`, `0.16.0` and `0.17.0`. Use `0.17.0` for the new native declarations.
+`0.13.0`, `0.14.0`, `0.15.0`, `0.16.0`, `0.17.0` and `0.18.0`. Use `0.18.0`
+for the native ABI 65 declarations.
 
 For [server-owned appearance](#rocksandbox-server-appearance), rebuild the
 RockSandbox server, native addon and clients together. Check for
@@ -354,6 +357,19 @@ values (`"blocked"`, `"ineligible"`, `"unavailable"`) are also truthy strings.
 Never allow an action on missing support or an error. Recheck both sessions,
 range and permissions after awaiting. One query per observer can be pending,
 independently of checked placement. See the [native rules](../rock-sandbox/docs/nodejs-server.md#server-player-line-of-sight).
+
+#### Checked live moves and returns
+
+On RockSandbox ABI 65, `await player.moveSafe(anchor.id, 4)`
+relocates a living body near a different player in the same dimension. The radius
+is an integer from 1 to 4 metres. The optional method returns `null` on a miss or
+a server-only receipt with `position` in SDK coordinates. `move.isCurrent()`
+checks its connection and control generation; `await move.returnSafe()` searches
+around the actual departure point and returns the chosen SDK position or `null`.
+Success consumes the receipt. Neither direction starts a new life. Do not retry
+automatically or substitute an unchecked position write. Both directions share
+the mover's pending request slot with `spawnSafe` and `restoreDeadSafe`, not
+with `checkLineOfSight`.
 
 #### Starting a new life
 

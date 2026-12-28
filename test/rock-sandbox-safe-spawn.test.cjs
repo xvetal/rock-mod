@@ -3,6 +3,45 @@ const { test } = require("node:test");
 const { wrapPlayer } = require("../dist/server/entities/rock-sandbox/player/RockSandboxPlayer");
 const { RockModVector3D } = require("rock-mod");
 
+test("live moves preserve the native return handle and convert both published positions", async () => {
+  let current = true;
+  const receipt = {
+    position: { x: 2, y: 1.5, z: 7 },
+    isCurrent() {
+      assert.equal(this, receipt);
+      return current;
+    },
+    returnSafe(...args) {
+      assert.equal(this, receipt);
+      assert.deepEqual(args, []);
+      if (!current) return Promise.resolve(null);
+      current = false;
+      return Promise.resolve({ x: 8, y: 0.92, z: -6 });
+    },
+  };
+  const native = {
+    spawnSafe: assert.fail,
+    setPosition: assert.fail,
+    moveSafe(id, radius) {
+      assert.equal(this, native);
+      if (typeof id !== "number") throw new Error("invalid anchor");
+      assert.equal(radius, 4);
+      return Promise.resolve(id === 42 ? receipt : null);
+    },
+  };
+  const { moveSafe } = wrapPlayer(native);
+  assert.throws(() => moveSafe("42", 4), /invalid anchor/);
+  assert.equal(await moveSafe(43, 4), null);
+  const move = await moveSafe(42, 4);
+  assert.ok(Object.isFrozen(move));
+  assert.deepEqual(move.position, new RockModVector3D(2, -7, 1.5));
+  assert.equal(move.isCurrent(), true);
+  assert.deepEqual(await move.returnSafe(), new RockModVector3D(8, 6, 0.92));
+  assert.equal(move.isCurrent(), false);
+  assert.equal(await move.returnSafe(), null);
+  assert.equal(wrapPlayer({ spawnSafe: assert.fail, setPosition: assert.fail }).moveSafe, undefined);
+});
+
 test("safe spawn converts both coordinate frames and waits for the native decision", async () => {
   const native = {
     spawnSafe(point, dimension, radius) {
