@@ -6,8 +6,14 @@ import { type RockSandboxCamera as NativeCamera } from "@rock-sandbox/types/clie
 import { BaseObjectType, Vector3D as Vector } from "../../../../shared";
 
 export class RockSandboxCamera extends RockSandboxBaseObject implements ICamera {
+  public readonly setStudioSubject?: NonNullable<ICamera["setStudioSubject"]>;
+
   public constructor(private readonly _nativeCamera: NativeCamera) {
     super();
+    const native = _nativeCamera as NativeCamera & Pick<ICamera, "setStudioSubject">;
+    if (typeof native.setStudioSubject === "function") {
+      this.setStudioSubject = native.setStudioSubject.bind(native);
+    }
   }
 
   public override get id(): number {
