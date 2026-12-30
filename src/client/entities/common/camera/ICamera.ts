@@ -17,6 +17,8 @@ export interface ICamera extends IBaseObject {
   get direction(): IVector3D;
   get fov(): number;
   setFov(value: number): void;
+  /** RockSandbox: isolate a local ped by ID while rendering this camera. Null restores the scene. */
+  readonly setStudioSubject?: (localPedId: number | null) => void;
   pointAtCoord(value: IVector3D): void;
   setPosition(value: Vector3D): void;
   get position(): Vector3D;

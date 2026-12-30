@@ -1198,6 +1198,10 @@ RockSandbox `game.camera.setWorldRenderingEnabled(false)` skips drawing the worl
 behind UI until `true` or disconnect. It calls `rockSandbox.screen.setWorldRenderingEnabled`
 without changing fades, input or HUD state. Unsupported hosts throw.
 
+On hosts with studio support, `camera.setStudioSubject(localPed.id)` limits
+that scripted camera to the local actor with neutral lighting. Pass `null`
+to restore the scene. The method is absent on older clients and other backends.
+
 RockSandbox `game.camera.screenFadeIn/Out(duration)` directly calls native
 `screen.fadeIn/Out(duration)`. Required integer milliseconds, interpolation,
 interruptions, layer ordering, closed-host checks and reset are native. The SDK
