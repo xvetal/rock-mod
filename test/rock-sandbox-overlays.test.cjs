@@ -104,6 +104,24 @@ test("touch button visibility delegates to the current host without caching or c
   );
 });
 
+test("world rendering delegates to the current screen without emulating a fade", async (t) => {
+  const { game } = await sandbox;
+  t.after(() => delete globalThis.rockSandbox);
+  globalThis.rockSandbox = { screen: {} };
+  assert.throws(() => game.camera.setWorldRenderingEnabled(false), /setWorldRenderingEnabled: not implemented/);
+  const calls = [];
+  const screen = {
+    setWorldRenderingEnabled(enabled) {
+      assert.equal(this, screen);
+      calls.push(enabled);
+    },
+  };
+  globalThis.rockSandbox.screen = screen;
+  game.camera.setWorldRenderingEnabled(false);
+  game.camera.setWorldRenderingEnabled(true);
+  assert.deepEqual(calls, [false, true]);
+});
+
 test("native menu state is a live read, independent of permission and browser input", async (t) => {
   const { game } = await sandbox;
   t.after(() => delete globalThis.rockSandbox);
@@ -203,6 +221,13 @@ for (const [platform, path, name] of [
     });
     assert.throws(() => ui.setTouchButtonVisible("secondaryFire", false), {
       message: `[${platform}] game.ui.setTouchButtonVisible is not supported`,
+    });
+    const cameraManager = name.replace("UiManager", "GameCameraManager");
+    const { [cameraManager]: Camera } = await loadClientModule(
+      require.resolve(`../dist/client/game/${path}/camera/${cameraManager}`),
+    );
+    assert.throws(() => new Camera().setWorldRenderingEnabled(false), {
+      message: `[${platform}] game.camera.setWorldRenderingEnabled is not supported`,
     });
     const tagManager = name.replace("UiManager", "NametagsManager");
     const { [tagManager]: Tags } = await loadClientModule(

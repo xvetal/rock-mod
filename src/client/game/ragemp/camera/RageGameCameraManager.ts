@@ -12,6 +12,10 @@ export class RageGameCameraManager implements IGameCameraManager {
     mp.game.cam.doScreenFadeOut(duration);
   }
 
+  public setWorldRenderingEnabled(): never {
+    throw new Error("[RAGE:MP] game.camera.setWorldRenderingEnabled is not supported");
+  }
+
   public shakeGameplayCam(shakeName: string, intensity: number): void {
     mp.game.cam.shakeGameplayCam(shakeName, intensity);
   }

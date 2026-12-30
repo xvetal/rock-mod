@@ -1194,6 +1194,10 @@ application browser between an interactive menu and a HUD that lets input reach
 the game. Other browser owners keep their own input flags. This adds no native
 API or protocol version; the handle method remains optional for other backends.
 
+RockSandbox `game.camera.setWorldRenderingEnabled(false)` skips drawing the world
+behind UI until `true` or disconnect. It calls `rockSandbox.screen.setWorldRenderingEnabled`
+without changing fades, input or HUD state. Unsupported hosts throw.
+
 RockSandbox `game.camera.screenFadeIn/Out(duration)` directly calls native
 `screen.fadeIn/Out(duration)`. Required integer milliseconds, interpolation,
 interruptions, layer ordering, closed-host checks and reset are native. The SDK

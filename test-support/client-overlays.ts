@@ -5,6 +5,13 @@ import {
   type RockSandboxTouchButton,
 } from "rock-mod/client";
 
+const camera = RockMod.instance.game.camera;
+camera.setWorldRenderingEnabled(false);
+// @ts-expect-error no numeric flags
+camera.setWorldRenderingEnabled(0);
+// @ts-expect-error not a toggle
+camera.setWorldRenderingEnabled();
+
 const ui = RockMod.instance.game.ui;
 const menuOpen: boolean = ui.isPauseMenuActive();
 void menuOpen;
