@@ -11,6 +11,10 @@ export class VIMPGameCameraManager implements IGameCameraManager {
     vimp.natives.cam.doScreenFadeOut(duration);
   }
 
+  public setWorldRenderingEnabled(): never {
+    throw new Error("[VIMP] game.camera.setWorldRenderingEnabled is not supported");
+  }
+
   public shakeGameplayCam(shakeName: string, intensity: number): void {
     vimp.natives.cam.shakeGameplayCam(shakeName, intensity);
   }
