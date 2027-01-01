@@ -70,7 +70,7 @@
     "type:ui:check": "tsc --noEmit --project src/ui/tsconfig.json",
     "type:check": "npm run type:server:check && npm run type:client:check && npm run type:ui:check",
     "test": "npm run build && node --test",
-    "prepare": "husky"
+    "prepare": "husky && npm run build"
   },
   "husky": {
     "hooks": {

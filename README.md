@@ -33,14 +33,16 @@ To get started, simply install the package:
 npm install rock-mod
 ```
 
-To build this checkout locally, install dependencies and build:
+`npm ci` also builds this checkout. The `prepare` step generates `dist`
+when npm installs the SDK from a Git commit, before it packs the files.
+Run `npm run build` again after editing the sources.
 
 ```sh
 npm ci
-npm run build
 ```
 
-`rock-mod@2.21.0` adds [Android HUD touch regions and native buttons](#android-hud-touch-regions-and-native-buttons).
+`rock-mod@2.21.0` adds [Android HUD touch regions and native buttons](#android-hud-touch-regions-and-native-buttons),
+`game.camera.setWorldRenderingEnabled()` and scripted `camera.setStudioSubject()`.
 `rock-mod@2.20.0` added [checked live moves and returns](#checked-live-moves-and-returns).
 These methods require an ABI 65 server and addon.
 `rock-mod@2.19.0` added [server player line of sight](#server-player-line-of-sight)
@@ -50,7 +52,7 @@ and [restoration of a saved death](#restoring-a-saved-death) on RockSandbox.
 the server and client. The generated declarations import named types from
 `@rock-sandbox/types` without installing ambient globals. The SDK works with
 `0.13.0`, `0.14.0`, `0.15.0`, `0.16.0`, `0.17.0`, `0.18.0` and `0.19.0`.
-Use `0.19.0` for the native HUD touch declarations.
+Use `0.19.0` for the native HUD touch, world rendering and studio camera declarations.
 
 For [server-owned appearance](#rocksandbox-server-appearance), rebuild the
 RockSandbox server, native addon and clients together. Check for
