@@ -33,14 +33,17 @@ To get started, simply install the package:
 npm install rock-mod
 ```
 
-To build this checkout locally, install dependencies and build:
+`npm ci` also builds this checkout. The `prepare` step generates `dist`
+when npm installs the SDK from a Git commit, before it packs the files.
+Run `npm run build` again after editing the sources.
 
 ```sh
 npm ci
-npm run build
 ```
 
-`rock-mod@2.20.0` adds [checked live moves and returns](#checked-live-moves-and-returns).
+`rock-mod@2.21.0` adds [Android HUD touch regions and native buttons](#android-hud-touch-regions-and-native-buttons),
+`game.camera.setWorldRenderingEnabled()` and scripted `camera.setStudioSubject()`.
+`rock-mod@2.20.0` added [checked live moves and returns](#checked-live-moves-and-returns).
 These methods require an ABI 65 server and addon.
 `rock-mod@2.19.0` added [server player line of sight](#server-player-line-of-sight)
 and [restoration of a saved death](#restoring-a-saved-death) on RockSandbox.
@@ -48,8 +51,8 @@ and [restoration of a saved death](#restoring-a-saved-death) on RockSandbox.
 [active world map](#active-world-map) is available on both
 the server and client. The generated declarations import named types from
 `@rock-sandbox/types` without installing ambient globals. The SDK works with
-`0.13.0`, `0.14.0`, `0.15.0`, `0.16.0`, `0.17.0` and `0.18.0`. Use `0.18.0`
-for the native ABI 65 declarations.
+`0.13.0`, `0.14.0`, `0.15.0`, `0.16.0`, `0.17.0`, `0.18.0` and `0.19.0`.
+Use `0.19.0` for the native HUD touch, world rendering and studio camera declarations.
 
 For [server-owned appearance](#rocksandbox-server-appearance), rebuild the
 RockSandbox server, native addon and clients together. Check for
@@ -918,8 +921,54 @@ loopback Vite origin. The page uses `rockSandboxUI.on/off/emitClient`, declared 
 `@rock-sandbox/types/ui` and `/ui/global`. See the
 [native API and lifecycle](../rock-sandbox/docs/client-ui.md). Server ABI 24 and
 game protocol 24 stay unchanged; helper/client must both use CEF IPC 2.
-Creating RockMod without a host still succeeds. Other client gameplay bindings,
-full gamemod UI and Android client JS remain later stages.
+Creating RockMod without a host still succeeds.
+
+### Android HUD touch regions and native buttons
+
+On a matching RockSandbox client, use a browser instance to opt into
+[selective HUD touches](../rock-sandbox/docs/client-ui.md#android-hud-touch-regions).
+Full browser input takes priority. The permission is independent of page
+visibility and does not change the keyboard or camera settings.
+
+```ts
+// Client script
+const hud = rm.game.browser.createInstance("package://ui/hud.html");
+if (!hud.setInputEnabled || !hud.setHudTouchEnabled) throw new Error("HUD touch support required");
+hud.setInputEnabled(false);
+hud.setHudTouchEnabled(true);
+```
+
+```ts
+// Inside the page, after mount
+import { getUiTransport } from "rock-mod/ui";
+
+const ui = getUiTransport();
+const chat = document.querySelector("#chat")!;
+if (ui?.setHudTouchRegions) {
+  const publish = () => {
+    const r = chat.getBoundingClientRect();
+    ui.setHudTouchRegions?.(r.width && r.height ? [r] : []);
+  };
+  ui.on("viewportChanged", publish);
+  window.addEventListener("resize", publish);
+  publish();
+  // On teardown remove both listeners and call ui.setHudTouchRegions([]).
+}
+```
+
+`hud.hudTouchEnabled` reads the accepted permission, not device support.
+The page method is available only in the Android gameplay WebView. Send
+one snapshot of up to 64 `IHudTouchRegion` rectangles in viewport CSS pixels.
+`false` means layout is not yet available; `true` means queued. Republish
+when buttons move, appear or disappear. No RPC, polling or SDK hit map is involved.
+
+`rm.game.ui.setTouchButtonVisible("secondaryFire", false)` hides the left
+attack button and its hit target without hiding `fire` on the right.
+The [native button list](../rock-sandbox/docs/client-hud.md#native-touch-buttons)
+is typed as `RockSandboxTouchButton` in `rock-mod/client`. `"all"` sets each
+gameplay button independently of pause, stick and camera. The call throws
+on older RockSandbox clients, RAGE:MP and VIMP. Rebuild the graphical
+client for these features; no server or protocol change is needed.
 
 ### RockSandbox client storage
 
@@ -1146,6 +1195,14 @@ notification with the visible flag. Gamemod consumes it to switch only its own
 application browser between an interactive menu and a HUD that lets input reach
 the game. Other browser owners keep their own input flags. This adds no native
 API or protocol version; the handle method remains optional for other backends.
+
+RockSandbox `game.camera.setWorldRenderingEnabled(false)` skips drawing the world
+behind UI until `true` or disconnect. It calls `rockSandbox.screen.setWorldRenderingEnabled`
+without changing fades, input or HUD state. Unsupported hosts throw.
+
+On hosts with studio support, `camera.setStudioSubject(localPed.id)` limits
+that scripted camera to the local actor with neutral lighting. Pass `null`
+to restore the scene. The method is absent on older clients and other backends.
 
 RockSandbox `game.camera.screenFadeIn/Out(duration)` directly calls native
 `screen.fadeIn/Out(duration)`. Required integer milliseconds, interpolation,

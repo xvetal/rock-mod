@@ -11,6 +11,15 @@ export class RockSandboxGameCameraManager implements IGameCameraManager {
     getRockSandbox().screen.fadeOut(duration);
   }
 
+  public setWorldRenderingEnabled(enabled: boolean): void {
+    // The minimum supported host declarations predate UI-only frames.
+    const screen = getRockSandbox().screen as { setWorldRenderingEnabled?: (enabled: boolean) => void };
+    if (typeof screen?.setWorldRenderingEnabled !== "function") {
+      return rockSandboxNotImplemented("client", "RockSandboxGameCameraManager.setWorldRenderingEnabled");
+    }
+    screen.setWorldRenderingEnabled(enabled);
+  }
+
   public shakeGameplayCam(_shakeName: string, _intensity: number): void {
     return rockSandboxNotImplemented("client", "RockSandboxGameCameraManager.shakeGameplayCam");
   }
