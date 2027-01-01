@@ -38,6 +38,10 @@ export class RageUiManager implements IUiManager {
     throw new Error("[RAGE:MP] game.ui.setOverlayVisible is not supported");
   }
 
+  public setTouchButtonVisible(): never {
+    throw new Error("[RAGE:MP] game.ui.setTouchButtonVisible is not supported");
+  }
+
   public setPauseMenuActive(toggle: boolean): void {
     mp.game.ui.setPauseMenuActive(toggle);
   }

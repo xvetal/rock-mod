@@ -44,6 +44,10 @@ export class VIMPUiManager implements IUiManager {
     throw new Error("[VIMP] game.ui.setOverlayVisible is not supported");
   }
 
+  public setTouchButtonVisible(): never {
+    throw new Error("[VIMP] game.ui.setTouchButtonVisible is not supported");
+  }
+
   public setPauseMenuActive(toggle: boolean): void {
     vimp.natives.hud.setPauseMenuActive(toggle);
   }
