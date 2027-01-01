@@ -1,11 +1,24 @@
 import { type IBrowserHandle } from "../../common/browser/IBrowserManager";
 import { type RockSandboxBrowser } from "@rock-sandbox/types/client";
 
+// The minimum supported host declarations predate Android HUD regions.
+type NativeBrowser = RockSandboxBrowser & Pick<IBrowserHandle, "hudTouchEnabled" | "setHudTouchEnabled">;
+
 export class RockSandboxBrowserHandle implements IBrowserHandle {
-  public constructor(private readonly _nativeBrowser: RockSandboxBrowser) {}
+  public readonly setHudTouchEnabled?: (enabled: boolean) => void;
+
+  public constructor(private readonly _nativeBrowser: NativeBrowser) {
+    if (typeof _nativeBrowser.setHudTouchEnabled === "function") {
+      this.setHudTouchEnabled = _nativeBrowser.setHudTouchEnabled.bind(_nativeBrowser);
+    }
+  }
 
   public get isAlive(): boolean {
     return this._nativeBrowser.isAlive;
+  }
+
+  public get hudTouchEnabled(): boolean | undefined {
+    return this._nativeBrowser.hudTouchEnabled;
   }
 
   public execute(code: string): void {

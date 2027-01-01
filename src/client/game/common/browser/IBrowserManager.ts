@@ -7,6 +7,10 @@ export interface IBrowserHandle {
   setOrderId?(orderId: number): void;
   /** Optional native overlay input gate; visibility is unchanged. */
   setInputEnabled?(enabled: boolean): void;
+  /** Accepted Android HUD permission, not the current hit map. Absent on unsupported hosts. */
+  readonly hudTouchEnabled?: boolean | undefined;
+  /** Permit touch regions on a passive page without changing full browser input. */
+  setHudTouchEnabled?(enabled: boolean): void;
 }
 
 export interface IBrowserManager {

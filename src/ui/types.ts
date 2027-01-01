@@ -1,11 +1,21 @@
 /** Handler of an event delivered to the page; handlers with typed parameters are accepted as-is. */
 export type UiEventHandler = (...args: never[]) => unknown;
 
+/** Positive-size CSS viewport rectangle, e.g. a button's getBoundingClientRect(). */
+export interface IHudTouchRegion {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 /** Raw page events, without the channels, envelopes or RPC of IUiBridge. */
 export interface IUiTransport<Listener extends UiEventHandler = (...args: unknown[]) => void> {
   on(eventName: string, listener: Listener): void;
   off(eventName: string, listener: Listener): void;
   emitClient(eventName: string, ...args: unknown[]): void;
+  /** Android gameplay WebView only. Replace all hit regions; false until native layout, [] clears. */
+  readonly setHudTouchRegions?: (regions: readonly IHudTouchRegion[]) => boolean;
 }
 
 /** Handler of an RPC addressed to the page; may return a value or a promise of it. */

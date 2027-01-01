@@ -1,4 +1,9 @@
-import { type IUiManager, type IRadarScreenBounds, type RockSandboxOverlaySection } from "../../common/ui/IUiManager";
+import {
+  type IUiManager,
+  type IRadarScreenBounds,
+  type RockSandboxOverlaySection,
+  type RockSandboxTouchButton,
+} from "../../common/ui/IUiManager";
 import { type IVector3D, Vector3D } from "../../../../shared/common/utils";
 import { rockSandboxNotImplemented } from "../../../../shared/internal/rockSandboxNotImplemented";
 import { getRockSandbox } from "../../../internal/getRockSandbox";
@@ -37,6 +42,14 @@ export class RockSandboxUiManager implements IUiManager {
     const ui = getRockSandbox()?.ui;
     if (!ui?.setOverlayVisible) return rockSandboxNotImplemented("client", "RockSandboxUiManager.setOverlayVisible");
     ui.setOverlayVisible(section, visible);
+  }
+
+  public setTouchButtonVisible(button: RockSandboxTouchButton, visible: boolean): void {
+    const ui = getRockSandbox()?.ui as Partial<Pick<IUiManager, "setTouchButtonVisible">>;
+    if (typeof ui?.setTouchButtonVisible !== "function") {
+      return rockSandboxNotImplemented("client", "RockSandboxUiManager.setTouchButtonVisible");
+    }
+    ui.setTouchButtonVisible(button, visible);
   }
 
   public setPauseMenuActive(toggle: boolean): void {

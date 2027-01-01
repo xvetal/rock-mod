@@ -65,6 +65,45 @@ test("RockSandbox delegates every overlay change to the current native UI and pr
   );
 });
 
+test("touch button visibility delegates to the current host without caching or coercion", async (t) => {
+  const { game } = await sandbox;
+  t.after(() => delete globalThis.rockSandbox);
+  globalThis.rockSandbox = { ui: {} };
+  assert.throws(
+    () => game.ui.setTouchButtonVisible("all", false),
+    /RockSandboxUiManager.setTouchButtonVisible: not implemented/,
+  );
+  const calls = [];
+  const native = {
+    setTouchButtonVisible(...args) {
+      assert.equal(this, native);
+      calls.push(args);
+    },
+  };
+  globalThis.rockSandbox.ui = native;
+  const changes = [
+    ["all", false],
+    ["fire", true],
+    ["secondaryFire", false],
+    ["secondaryFire", false],
+    ["all", true],
+  ];
+  for (const [button, visible] of changes) assert.equal(game.ui.setTouchButtonVisible(button, visible), undefined);
+  assert.deepEqual(calls, changes);
+  const failure = new TypeError("invalid visibility");
+  globalThis.rockSandbox.ui = {
+    setTouchButtonVisible(button, visible) {
+      assert.equal(button, "jump");
+      assert.equal(visible, 0);
+      throw failure;
+    },
+  };
+  assert.throws(
+    () => game.ui.setTouchButtonVisible("jump", 0),
+    (error) => error === failure,
+  );
+});
+
 test("native menu state is a live read, independent of permission and browser input", async (t) => {
   const { game } = await sandbox;
   t.after(() => delete globalThis.rockSandbox);
@@ -161,6 +200,9 @@ for (const [platform, path, name] of [
     const ui = new Manager();
     assert.throws(() => ui.setOverlayVisible("all", false), {
       message: `[${platform}] game.ui.setOverlayVisible is not supported`,
+    });
+    assert.throws(() => ui.setTouchButtonVisible("secondaryFire", false), {
+      message: `[${platform}] game.ui.setTouchButtonVisible is not supported`,
     });
     const tagManager = name.replace("UiManager", "NametagsManager");
     const { [tagManager]: Tags } = await loadClientModule(

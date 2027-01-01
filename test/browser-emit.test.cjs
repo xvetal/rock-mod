@@ -54,6 +54,39 @@ test("emit targets the primary browser or one independent page without executing
   assert.equal(calls[3][2], payload);
 });
 
+test("HUD permission is per browser, reads live state and never toggles full input", (t) => {
+  const failure = new TypeError("invalid native argument");
+  const calls = [];
+  const native = {
+    hudTouchEnabled: false,
+    setHudTouchEnabled(enabled) {
+      assert.equal(this, native);
+      if (typeof enabled !== "boolean") throw failure;
+      calls.push(enabled);
+      this.hudTouchEnabled = enabled;
+    },
+    setInputEnabled() {
+      assert.fail("HUD permission must not change full input");
+    },
+  };
+  useHost(t, (url) => (url.endsWith("hud.html") ? native : {}));
+  const page = browser.createInstance("package://ui/hud.html");
+  assert.equal(page.hudTouchEnabled, false);
+  assert.equal(page.setHudTouchEnabled(true), undefined);
+  assert.equal(page.hudTouchEnabled, true);
+  native.hudTouchEnabled = false;
+  assert.equal(page.hudTouchEnabled, false);
+  page.setHudTouchEnabled(false);
+  assert.deepEqual(calls, [true, false]);
+  assert.throws(
+    () => page.setHudTouchEnabled(1),
+    (error) => error === failure,
+  );
+  const old = browser.createInstance("package://ui/old.html");
+  assert.equal(old.setHudTouchEnabled, undefined);
+  assert.equal(old.hudTouchEnabled, undefined);
+});
+
 test("native emit errors propagate unchanged, including validation on a retired handle", (t) => {
   const failure = new Error("native queue full");
   useHost(t, () => ({
@@ -109,6 +142,8 @@ for (const [platform, globalName, factory, managerName, path] of [
     manager.create("package://ui/menu.html");
     assert.throws(() => manager.emit("menu:open"), error);
     const page = manager.createInstance("package://ui/hud.html");
+    assert.equal(page.setHudTouchEnabled, undefined);
+    assert.equal(page.hudTouchEnabled, undefined);
     assert.throws(() => page.emit("hud:update", { health: 80 }), error);
   });
 }
